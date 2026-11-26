@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { Field, FormError } from "@kentos/components/common/field";
+import { PasswordInput } from "@kentos/components/common/input-group";
 import { Button } from "@kentos/components/ui/button";
 import { Input } from "@kentos/components/ui/input";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -113,9 +114,8 @@ function SignupPage() {
             />
           </Field>
           <Field label="Parola" htmlFor="password" error={fieldError("password")} hint="En az 10 karakter.">
-            <Input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="new-password"
               minLength={10}
               required
@@ -133,8 +133,8 @@ function SignupPage() {
           <FormError
             message={signup.error && !errorField(signup.error) ? errorMessage(signup.error) : undefined}
           />
-          <Button type="submit" className="h-10" disabled={signup.isPending}>
-            {signup.isPending ? "Gönderiliyor…" : "Hesap aç"}
+          <Button type="submit" className="h-10" loading={signup.isPending} loadingText="Gönderiliyor…">
+            Hesap aç
           </Button>
           <p className="text-md text-muted-foreground">
             Hesabınız var mı?{" "}

@@ -82,10 +82,11 @@ export function ProjectSetup({ project }: { project: Project }) {
               variant="outline"
               size="sm"
               onClick={() => test.mutate({ project: project.slug })}
-              disabled={test.isPending}
+              loading={test.isPending}
+              loadingText="Gönderiliyor…"
             >
               <SendIcon className="size-4" />
-              {test.isPending ? "Gönderiliyor…" : "Test olayı gönder"}
+              Test olayı gönder
             </Button>
           ) : null}
         </div>

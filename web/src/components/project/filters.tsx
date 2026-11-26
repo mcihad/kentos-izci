@@ -237,8 +237,8 @@ export function ProjectFilters({ project }: { project: Project }) {
         </section>
         {admin ? (
           <div>
-            <Button type="submit" disabled={update.isPending}>
-              {update.isPending ? "Kaydediliyor…" : "Filtreleri kaydet"}
+            <Button type="submit" loading={update.isPending} loadingText="Kaydediliyor…">
+              Filtreleri kaydet
             </Button>
           </div>
         ) : null}

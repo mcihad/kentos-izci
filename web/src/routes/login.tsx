@@ -1,5 +1,6 @@
 import { createQueryOptions, useMutation, useQuery } from "@connectrpc/connect-query";
 import { Field, FormError } from "@kentos/components/common/field";
+import { PasswordInput } from "@kentos/components/common/input-group";
 import { Button } from "@kentos/components/ui/button";
 import { Input } from "@kentos/components/ui/input";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
@@ -156,9 +157,8 @@ function LoginPage() {
                 ) : undefined
               }
             >
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 required
                 value={password}
@@ -166,8 +166,8 @@ function LoginPage() {
               />
             </Field>
             <FormError message={login.error ? errorMessage(login.error) : undefined} />
-            <Button type="submit" className="h-10" disabled={login.isPending}>
-              {login.isPending ? "Giriş yapılıyor…" : "Giriş yap"}
+            <Button type="submit" className="h-10" loading={login.isPending} loadingText="Giriş yapılıyor…">
+              Giriş yap
             </Button>
           </form>
         ) : null}
@@ -238,8 +238,8 @@ function SecondStep({
           />
         </Field>
         <FormError message={verify.error ? errorMessage(verify.error) : undefined} />
-        <Button type="submit" className="h-10" disabled={verify.isPending}>
-          {verify.isPending ? "Doğrulanıyor…" : "Doğrula"}
+        <Button type="submit" className="h-10" loading={verify.isPending} loadingText="Doğrulanıyor…">
+          Doğrula
         </Button>
       </form>
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-2 text-md">

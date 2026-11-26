@@ -1,6 +1,7 @@
 import { createQueryOptions, useMutation } from "@connectrpc/connect-query";
 import { SecretValue } from "@kentos/components/common/copy-button";
 import { Field, FormError } from "@kentos/components/common/field";
+import { PasswordInput } from "@kentos/components/common/input-group";
 import { cn } from "@kentos/components/lib/utils";
 import { Button } from "@kentos/components/ui/button";
 import { Input } from "@kentos/components/ui/input";
@@ -210,9 +211,8 @@ function SetupPage() {
                 error={fieldError("password")}
                 hint="En az 10 karakter. Uzun bir cümle hem güvenli hem akılda kalıcıdır."
               >
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
                   autoComplete="new-password"
                   required
                   minLength={10}
@@ -300,8 +300,8 @@ function SetupPage() {
             ) : (
               <span />
             )}
-            <Button type="submit" disabled={setup.isPending}>
-              {step < steps.length - 1 ? "Devam et" : setup.isPending ? "Kuruluyor…" : "Kurulumu tamamla"}
+            <Button type="submit" loading={setup.isPending} loadingText="Kuruluyor…">
+              {step < steps.length - 1 ? "Devam et" : "Kurulumu tamamla"}
             </Button>
           </div>
         </form>

@@ -1,12 +1,12 @@
 import { useInfiniteQuery } from "@connectrpc/connect-query";
+import { SearchInput } from "@kentos/components/common/input-group";
 import { tdClass, thClass, theadClass, trClass } from "@kentos/components/common/table";
 import { cn } from "@kentos/components/lib/utils";
 import { Button } from "@kentos/components/ui/button";
-import { Input } from "@kentos/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Skeleton } from "@kentos/components/ui/skeleton";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Building2Icon, SearchIcon } from "lucide-react";
+import { Building2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PeriodSelect, parsePeriod } from "@/components/app/filters";
 import { gutter, Page } from "@/components/app/page";
@@ -67,20 +67,21 @@ function CustomersPage() {
         <div className="card overflow-hidden max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
           <div className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center">
             <form
-              className="relative flex-1"
+              className="flex-1"
               onSubmit={(e) => {
                 e.preventDefault();
                 setSearch({ query: text.trim() || undefined });
               }}
             >
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
+              <SearchInput
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onValueChange={(v) => {
+                  setText(v);
+                  if (v === "") setSearch({ query: undefined });
+                }}
                 onBlur={() => setSearch({ query: text.trim() || undefined })}
                 placeholder="Müşteri adı ya da anahtarı"
                 aria-label="Müşteri ara"
-                className="pl-8"
               />
             </form>
             <div className="flex gap-2">

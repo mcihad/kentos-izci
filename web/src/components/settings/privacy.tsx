@@ -254,9 +254,14 @@ export function PrivacyRequests() {
           </Select>
         </Field>
         <div>
-          <Button type="submit" disabled={!filled || busy !== undefined}>
+          <Button
+            type="submit"
+            disabled={!filled || (busy !== undefined && busy !== "find")}
+            loading={busy === "find"}
+            loadingText="Aranıyor…"
+          >
             <SearchIcon className="size-4" />
-            {busy === "find" ? "Aranıyor…" : "Verileri bul"}
+            Verileri bul
           </Button>
         </div>
       </form>
@@ -300,11 +305,15 @@ export function PrivacyRequests() {
           ) : null}
           {found.events > 0n || found.feedback > 0n ? (
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={busy !== undefined} onClick={() => void exportData()}>
+              <Button
+                variant="outline"
+                disabled={busy !== undefined}
+                loading={busy === "export"}
+                loadingText={`Dışa aktarılıyor… ${formatNumber(progress)} olay`}
+                onClick={() => void exportData()}
+              >
                 <DownloadIcon className="size-4" />
-                {busy === "export"
-                  ? `Dışa aktarılıyor… ${formatNumber(progress)} olay`
-                  : "JSON olarak dışa aktar"}
+                JSON olarak dışa aktar
               </Button>
               <Button variant="destructive" disabled={busy !== undefined} onClick={() => setConfirming(true)}>
                 <Trash2Icon className="size-4" />

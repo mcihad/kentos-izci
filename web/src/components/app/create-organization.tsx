@@ -70,8 +70,8 @@ export function CreateOrganizationForm({ onDone }: { onDone?: () => void }) {
       <FormError
         message={create.error && !errorField(create.error) ? errorMessage(create.error) : undefined}
       />
-      <Button type="submit" disabled={create.isPending}>
-        {create.isPending ? "Oluşturuluyor…" : "Organizasyonu oluştur"}
+      <Button type="submit" loading={create.isPending} loadingText="Oluşturuluyor…">
+        Organizasyonu oluştur
       </Button>
     </form>
   );

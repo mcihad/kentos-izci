@@ -1,4 +1,10 @@
 import { useQuery } from "@connectrpc/connect-query";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@kentos/components/common/input-group";
 import { cn } from "@kentos/components/lib/utils";
 import { SearchIcon, XIcon } from "lucide-react";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
@@ -60,57 +66,61 @@ export const SearchBar = forwardRef<
           onSubmit(text.trim());
         }}
       >
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          ref={inputRef}
-          value={text}
-          spellCheck={false}
-          autoComplete="off"
-          role="combobox"
-          aria-expanded={items.length > 0}
-          aria-controls="issue-search-suggestions"
-          aria-label="Hatalarda ara"
-          placeholder={placeholder ?? 'is:unresolved level:error customer:sivas-belediyesi "timeout"'}
-          className="h-[max(var(--control-h-md),2.5rem)] w-full rounded-md border border-(--input-border) bg-(--input-bg) text-base outline-none transition-[color,box-shadow,border-color] duration-(--duration-fast) placeholder:text-subtle hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none md:h-(--control-h-md) md:text-sm pr-9 pl-9 font-mono placeholder:font-sans"
-          onChange={(e) => {
-            setText(e.target.value);
-            setCursor(e.target.selectionStart ?? e.target.value.length);
-            setOpen(true);
-            setActive(-1);
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 120)}
-          onClick={(e) => setCursor(e.currentTarget.selectionStart ?? text.length)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown" && items.length) {
-              e.preventDefault();
-              setActive((a) => (a + 1) % items.length);
-            } else if (e.key === "ArrowUp" && items.length) {
-              e.preventDefault();
-              setActive((a) => (a <= 0 ? items.length - 1 : a - 1));
-            } else if ((e.key === "Enter" || e.key === "Tab") && active >= 0) {
-              e.preventDefault();
-              accept(active);
-            } else if (e.key === "Escape") {
-              if (open) setOpen(false);
-              else inputRef.current?.blur();
-            }
-          }}
-        />
-        {text ? (
-          <button
-            type="button"
-            aria-label="Aramayı temizle"
-            className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground"
-            onClick={() => {
-              setText("");
-              onSubmit("");
-              inputRef.current?.focus();
+        <InputGroup className="font-mono">
+          <InputGroupAddon>
+            <SearchIcon />
+          </InputGroupAddon>
+          <InputGroupInput
+            ref={inputRef}
+            value={text}
+            spellCheck={false}
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={items.length > 0}
+            aria-controls="issue-search-suggestions"
+            aria-label="Hatalarda ara"
+            placeholder={placeholder ?? 'is:unresolved level:error customer:sivas-belediyesi "timeout"'}
+            className="placeholder:font-sans"
+            onChange={(e) => {
+              setText(e.target.value);
+              setCursor(e.target.selectionStart ?? e.target.value.length);
+              setOpen(true);
+              setActive(-1);
             }}
-          >
-            <XIcon className="size-4" />
-          </button>
-        ) : null}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setTimeout(() => setOpen(false), 120)}
+            onClick={(e) => setCursor(e.currentTarget.selectionStart ?? text.length)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown" && items.length) {
+                e.preventDefault();
+                setActive((a) => (a + 1) % items.length);
+              } else if (e.key === "ArrowUp" && items.length) {
+                e.preventDefault();
+                setActive((a) => (a <= 0 ? items.length - 1 : a - 1));
+              } else if ((e.key === "Enter" || e.key === "Tab") && active >= 0) {
+                e.preventDefault();
+                accept(active);
+              } else if (e.key === "Escape") {
+                if (open) setOpen(false);
+                else inputRef.current?.blur();
+              }
+            }}
+          />
+          {text ? (
+            <InputGroupAddon align="end">
+              <InputGroupButton
+                aria-label="Aramayı temizle"
+                onClick={() => {
+                  setText("");
+                  onSubmit("");
+                  inputRef.current?.focus();
+                }}
+              >
+                <XIcon />
+              </InputGroupButton>
+            </InputGroupAddon>
+          ) : null}
+        </InputGroup>
       </form>
       {items.length > 0 ? (
         <div

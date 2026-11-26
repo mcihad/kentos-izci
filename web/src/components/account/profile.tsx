@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field, FormError } from "@kentos/components/common/field";
+import { PasswordInput } from "@kentos/components/common/input-group";
 import { Button } from "@kentos/components/ui/button";
 import { Input } from "@kentos/components/ui/input";
 import { useQueryClient } from "@tanstack/react-query";
@@ -71,9 +72,8 @@ export function Profile() {
         >
           <h2 className="font-semibold text-lg">Parola</h2>
           <Field label="Şu anki parola" htmlFor="pw-current">
-            <Input
+            <PasswordInput
               id="pw-current"
-              type="password"
               autoComplete="current-password"
               required
               value={current}
@@ -90,9 +90,8 @@ export function Profile() {
                 : undefined
             }
           >
-            <Input
+            <PasswordInput
               id="pw-new"
-              type="password"
               autoComplete="new-password"
               minLength={10}
               required

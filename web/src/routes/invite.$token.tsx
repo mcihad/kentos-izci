@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { Field, FormError } from "@kentos/components/common/field";
+import { PasswordInput } from "@kentos/components/common/input-group";
 import { Button } from "@kentos/components/ui/button";
 import { Input } from "@kentos/components/ui/input";
 import { Skeleton } from "@kentos/components/ui/skeleton";
@@ -91,8 +92,12 @@ function InvitePage() {
               <span className="text-foreground">{signedInAs}</span> olarak oturum açtınız.
             </p>
             <FormError message={accept.error ? errorMessage(accept.error) : undefined} />
-            <Button disabled={accept.isPending} onClick={() => accept.mutate({ token })}>
-              {accept.isPending ? "Katılınıyor…" : `${org} organizasyonuna katıl`}
+            <Button
+              loading={accept.isPending}
+              loadingText="Katılınıyor…"
+              onClick={() => accept.mutate({ token })}
+            >
+              {org} organizasyonuna katıl
             </Button>
           </div>
         ) : (
@@ -116,9 +121,8 @@ function InvitePage() {
               }
               hint="En az 10 karakter."
             >
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="new-password"
                 minLength={10}
                 required
@@ -133,8 +137,8 @@ function InvitePage() {
                   : undefined
               }
             />
-            <Button type="submit" disabled={accept.isPending}>
-              {accept.isPending ? "Hesap açılıyor…" : "Hesabı aç ve katıl"}
+            <Button type="submit" loading={accept.isPending} loadingText="Hesap açılıyor…">
+              Hesabı aç ve katıl
             </Button>
           </form>
         )}

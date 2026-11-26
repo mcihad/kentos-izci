@@ -227,6 +227,12 @@ A change is done when:
   `ProgressDialog`… from `common/dialogs`. Pass `onConfirm` a promise whose
   rejection is an `Error` with `errorMessage(err)`, so the dialog shows it.
   Never `window.confirm`/`prompt`/`alert`.
+- **Buttons and inputs:** a pending action is `<Button loading={m.isPending}
+  loadingText="Kaydediliyor…">`, not a hand-written ternary or spinner.
+  Fields with an icon or button inside use the kit's `common/input-group`
+  (`SearchInput`, `PasswordInput`, `NumberInput`, or `InputGroup` with
+  addons), never absolutely positioned icons; authenticator codes use
+  `CodeInput` (`OtpInput` boxes; recovery mode stays a text field).
 - **Frame:** `components/app/app-shell.tsx` builds the frame from the kit's
   `layout/app-shell`: `AppShellSidebar` (in `sidebar.tsx`), `AppShellHeader`
   with the menu button, brand (phones), search and actions, and

@@ -1,7 +1,8 @@
 import { useQuery } from "@connectrpc/connect-query";
+import { SearchInput } from "@kentos/components/common/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { createFileRoute } from "@tanstack/react-router";
-import { MessageSquareTextIcon, SearchIcon } from "lucide-react";
+import { MessageSquareTextIcon } from "lucide-react";
 import { useState } from "react";
 import { gutter, Page } from "@/components/app/page";
 import { FeedbackList } from "@/components/feedback/feedback-list";
@@ -51,19 +52,20 @@ function FeedbackPage() {
       <div className={gutter}>
         <div className="card overflow-hidden max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
           <form
-            className="relative border-b px-4 py-3"
+            className="border-b px-4 py-3"
             onSubmit={(e) => {
               e.preventDefault();
               void navigate({ search: (p) => ({ ...p, q: draft.trim() || undefined }) });
             }}
           >
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-6.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input
+            <SearchInput
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onValueChange={(v) => {
+                setDraft(v);
+                if (v === "") void navigate({ search: (p) => ({ ...p, q: undefined }) });
+              }}
               placeholder="Mesajda, adda ya da e-postada ara"
               aria-label="Geri bildirimlerde ara"
-              className="h-[max(var(--control-h-md),2.5rem)] w-full rounded-md border border-(--input-border) bg-(--input-bg) text-base outline-none transition-[color,box-shadow,border-color] duration-(--duration-fast) placeholder:text-subtle hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none md:h-(--control-h-md) md:text-sm pr-3 pl-8"
             />
           </form>
           <div className="px-4 sm:px-(--card-p)">

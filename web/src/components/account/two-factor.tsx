@@ -1,6 +1,7 @@
 import { createConnectQueryKey, useMutation } from "@connectrpc/connect-query";
 import { CopyButton, copyText } from "@kentos/components/common/copy-button";
 import { Field, FormError } from "@kentos/components/common/field";
+import { OtpInput } from "@kentos/components/common/otp-input";
 import { Button } from "@kentos/components/ui/button";
 import {
   Dialog,
@@ -24,9 +25,9 @@ import { useSensitiveMutation } from "@/lib/reauth";
 import { sessionQuery, useSession } from "@/lib/session";
 
 /**
- * A one-time code field: six digits from an authenticator app or, when
- * recovery is set, a recovery code. Password managers fill it through
- * autocomplete="one-time-code".
+ * A one-time code field: six digit boxes for an authenticator app code or,
+ * when recovery is set, a text field that also takes a recovery code. Both
+ * accept autofill through autocomplete="one-time-code".
  */
 export function CodeInput({
   id,
@@ -41,18 +42,23 @@ export function CodeInput({
   recovery?: boolean;
   autoFocus?: boolean;
 }) {
+  if (!recovery) {
+    return (
+      <OtpInput id={id} value={value} onValueChange={onChange} groupSize={3} required autoFocus={autoFocus} />
+    );
+  }
   return (
     <Input
       id={id}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      inputMode={recovery ? "text" : "numeric"}
+      inputMode="text"
       autoComplete="one-time-code"
       autoCapitalize="none"
       autoCorrect="off"
       spellCheck={false}
-      maxLength={recovery ? 32 : 7}
-      placeholder={recovery ? "xxxxx-xxxxx" : undefined}
+      maxLength={32}
+      placeholder="xxxxx-xxxxx"
       required
       autoFocus={autoFocus}
       className="h-10 font-mono text-lg tabular tracking-[0.2em]"
@@ -172,13 +178,16 @@ export function TwoFactorSetup({ onEnabled }: { onEnabled: (codes: string[]) => 
             htmlFor="tf-enable-code"
             error={wrong ? errorMessage(enable.error) : undefined}
           >
-            <div className="max-w-48">
-              <CodeInput id="tf-enable-code" value={code} onChange={setCode} />
-            </div>
+            <CodeInput id="tf-enable-code" value={code} onChange={setCode} />
           </Field>
           <div>
-            <Button type="submit" disabled={enable.isPending || cleanCode(code).length < 6}>
-              {enable.isPending ? "Doğrulanıyor…" : "Doğrula ve aç"}
+            <Button
+              loading={enable.isPending}
+              loadingText="Doğrulanıyor…"
+              type="submit"
+              disabled={cleanCode(code).length < 6}
+            >
+              Doğrula ve aç
             </Button>
           </div>
         </form>

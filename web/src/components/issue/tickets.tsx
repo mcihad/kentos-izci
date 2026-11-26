@@ -74,18 +74,25 @@ export function IssueTickets({ issue, writable }: { issue: Issue; writable: bool
           variant="outline"
           size="sm"
           className="w-full"
-          disabled={create.isPending}
+          loading={create.isPending}
+          loadingText="Jira'ya gönderiliyor…"
           onClick={() => open(available[0].id)}
         >
           <TicketIcon className="size-4" />
-          {create.isPending ? "Jira'ya gönderiliyor…" : "Jira'da kayıt aç"}
+          Jira'da kayıt aç
         </Button>
       ) : writable && available.length > 1 ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="w-full" disabled={create.isPending}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              loading={create.isPending}
+              loadingText="Jira'ya gönderiliyor…"
+            >
               <TicketIcon className="size-4" />
-              {create.isPending ? "Jira'ya gönderiliyor…" : "Jira'da kayıt aç"}
+              Jira'da kayıt aç
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

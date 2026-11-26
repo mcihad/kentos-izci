@@ -2,6 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { SecretValue } from "@kentos/components/common/copy-button";
 import { Field, FormError } from "@kentos/components/common/field";
+import { PasswordInput } from "@kentos/components/common/input-group";
 import { Button } from "@kentos/components/ui/button";
 import {
   Dialog,
@@ -366,9 +367,10 @@ export function ChannelDialog({
                         : "Kaydederken Jira'ya bağlanıp projeyi kontrol ederiz; anahtar şifreli saklanır."
                     }
                   >
-                    <Input
+                    <PasswordInput
                       id="jira-token"
-                      type="password"
+                      showLabel="Anahtarı göster"
+                      hideLabel="Anahtarı gizle"
                       autoComplete="off"
                       required={!editing}
                       value={form.token}

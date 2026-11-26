@@ -1,9 +1,9 @@
 import { useInfiniteQuery } from "@connectrpc/connect-query";
+import { SearchInput } from "@kentos/components/common/input-group";
 import { thClass, theadClass, trClass } from "@kentos/components/common/table";
 import { cn } from "@kentos/components/lib/utils";
 import { Button } from "@kentos/components/ui/button";
 import { Link } from "@tanstack/react-router";
-import { SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
@@ -25,19 +25,21 @@ export function IssueEvents({ issueId, shortId }: { issueId: string; shortId: st
   return (
     <div className="py-4">
       <form
-        className="relative mb-3"
+        className="mb-3"
         onSubmit={(e) => {
           e.preventDefault();
           setQuery(draft.trim());
         }}
       >
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input
+        <SearchInput
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onValueChange={(v) => {
+            setDraft(v);
+            if (v === "") setQuery("");
+          }}
           placeholder="environment:production customer:sivas-belediyesi release:1.4.2 browser:Chrome*"
           aria-label="Olaylarda ara"
-          className="h-[max(var(--control-h-md),2.5rem)] w-full rounded-md border border-(--input-border) bg-(--input-bg) text-base outline-none transition-[color,box-shadow,border-color] duration-(--duration-fast) placeholder:text-subtle hover:border-(--input-border-hover) focus-visible:border-(--input-border-focus) focus-visible:shadow-(--focus-shadow) focus-visible:outline-none md:h-(--control-h-md) md:text-sm pr-3 pl-8 font-mono placeholder:font-sans"
+          className="font-mono [&_input]:placeholder:font-sans"
         />
       </form>
       {events.error ? (

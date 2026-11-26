@@ -1,6 +1,7 @@
 import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connect-query";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field, FormError } from "@kentos/components/common/field";
+import { PasswordInput } from "@kentos/components/common/input-group";
 import { UserAvatar } from "@kentos/components/common/user-avatar";
 import { cn } from "@kentos/components/lib/utils";
 import { Button } from "@kentos/components/ui/button";
@@ -286,9 +287,10 @@ function ConnectTokenDialog({
             />
           </Field>
           <Field label="Erişim anahtarı" htmlFor="gh-token" error={tokenError}>
-            <Input
+            <PasswordInput
               id="gh-token"
-              type="password"
+              showLabel="Anahtarı göster"
+              hideLabel="Anahtarı gizle"
               required
               autoComplete="off"
               spellCheck={false}

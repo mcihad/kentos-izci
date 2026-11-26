@@ -67,8 +67,8 @@ function ForgotPasswordPage() {
             />
           </Field>
           <FormError message={request.error ? errorMessage(request.error) : undefined} />
-          <Button type="submit" className="h-10" disabled={request.isPending}>
-            {request.isPending ? "Gönderiliyor…" : "Bağlantı gönder"}
+          <Button type="submit" className="h-10" loading={request.isPending} loadingText="Gönderiliyor…">
+            Bağlantı gönder
           </Button>
           <p className="text-md text-muted-foreground">
             <Link to="/login" className="font-medium text-foreground underline-offset-4 hover:underline">

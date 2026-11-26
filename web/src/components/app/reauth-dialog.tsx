@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { Field, FormError } from "@kentos/components/common/field";
+import { PasswordInput } from "@kentos/components/common/input-group";
 import { Button } from "@kentos/components/ui/button";
 import {
   Dialog,
@@ -9,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@kentos/components/ui/dialog";
-import { Input } from "@kentos/components/ui/input";
 import { useQueryClient } from "@tanstack/react-query";
 import { KeyRoundIcon } from "lucide-react";
 import { useState } from "react";
@@ -93,9 +93,8 @@ function ReauthForm({ onClose }: { onClose: (ok: boolean) => void }) {
       >
         {form && method === "password" ? (
           <Field label="Parola" htmlFor="reauth-password">
-            <Input
+            <PasswordInput
               id="reauth-password"
-              type="password"
               autoComplete="current-password"
               required
               autoFocus
@@ -149,12 +148,12 @@ function ReauthForm({ onClose }: { onClose: (ok: boolean) => void }) {
           </Button>
           {form ? (
             <Button
+              loading={reauth.isPending}
+              loadingText="Doğrulanıyor…"
               type="submit"
-              disabled={
-                reauth.isPending || (method === "password" ? password === "" : cleanCode(code).length < 6)
-              }
+              disabled={method === "password" ? password === "" : cleanCode(code).length < 6}
             >
-              {reauth.isPending ? "Doğrulanıyor…" : "Doğrula"}
+              Doğrula
             </Button>
           ) : null}
         </DialogFooter>
