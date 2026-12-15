@@ -72,10 +72,11 @@ jobs:
         run: make setup
       - name: Create the database role and databases
         run: make db-setup
+      # go.work.sum is not generated: `go mod download` adds checksums to it.
       - name: Generated code is up to date
         run: |
           make gen
-          git diff --exit-code || { echo "::error::run 'make gen' and commit the result"; exit 1; }
+          git diff --exit-code -- . ':!go.work.sum' || { echo "::error::run 'make gen' and commit the result"; exit 1; }
       - name: Quality gate
         run: make check
       - name: Build
