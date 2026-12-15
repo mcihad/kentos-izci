@@ -2,6 +2,7 @@ package sentry
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -120,63 +121,70 @@ func (h *Handler) envelope(w http.ResponseWriter, r *http.Request) {
 		aggregates []ingest.SessionAggregate
 		checkIns   []monitor.CheckIn
 	)
+	// An item that cannot be read is skipped, like Sentry does; the others
+	// are processed.
+	var invalid, invalidEvent error
 	for _, it := range items {
+		var err error
 		switch it.typ {
 		case "event":
-			ev, err := Decode(it.payload)
-			if err != nil {
-				writeError(w, http.StatusBadRequest, err.Error())
-				return
+			var ev *ingestv1.Event
+			if ev, err = Decode(it.payload); errors.Is(err, errTransaction) {
+				metrics.SentryItemDropped("transaction")
+				err = nil
+				break
+			} else if err != nil {
+				invalidEvent = err
+				break
 			}
 			shiftEvent(ev, drift)
 			if ev.EventId == "" {
 				ev.EventId = id
 			}
 			events = append(events, ev)
+			caller.NoIPInference = caller.NoIPInference || forbidsIPInference(it.payload)
 		case "attachment":
 			files = append(files, ingest.AttachmentFile{Name: it.header.Filename, ContentType: it.header.ContentType,
 				Type: it.header.AttachmentType, Data: it.payload})
 		case "feedback":
-			fb, err := DecodeFeedback(it.payload, drift)
-			if err != nil {
-				writeError(w, http.StatusBadRequest, err.Error())
-				return
+			var fb ingest.FeedbackInput
+			if fb, err = DecodeFeedback(it.payload, drift); err == nil {
+				feedback = append(feedback, fb)
+				caller.NoIPInference = caller.NoIPInference || forbidsIPInference(it.payload)
 			}
-			feedback = append(feedback, fb)
 		case "user_report":
-			fb, err := DecodeUserReport(it.payload)
-			if err != nil {
-				writeError(w, http.StatusBadRequest, err.Error())
-				return
+			var fb ingest.FeedbackInput
+			if fb, err = DecodeUserReport(it.payload); err == nil {
+				feedback = append(feedback, fb)
 			}
-			feedback = append(feedback, fb)
 		case "session":
-			u, err := DecodeSession(it.payload, drift)
-			if err != nil {
-				writeError(w, http.StatusBadRequest, err.Error())
-				return
+			var u ingest.SessionUpdate
+			if u, err = DecodeSession(it.payload, drift); err == nil {
+				sessions = append(sessions, u)
 			}
-			sessions = append(sessions, u)
 		case "sessions":
-			a, err := DecodeSessionAggregates(it.payload, drift)
-			if err != nil {
-				writeError(w, http.StatusBadRequest, err.Error())
-				return
+			var a []ingest.SessionAggregate
+			if a, err = DecodeSessionAggregates(it.payload, drift); err == nil {
+				aggregates = append(aggregates, a...)
 			}
-			aggregates = append(aggregates, a...)
 		case "check_in":
-			in, err := DecodeCheckIn(it.payload, drift)
-			if err != nil {
-				writeError(w, http.StatusBadRequest, err.Error())
-				return
+			var in monitor.CheckIn
+			if in, err = DecodeCheckIn(it.payload, drift); err == nil {
+				checkIns = append(checkIns, in)
 			}
-			checkIns = append(checkIns, in)
 		case "client_report":
 			recordClientReport(it.payload)
 		default:
 			// transaction, span, profile(_chunk), replay_*, log, statsd …:
 			// other Sentry products than error monitoring.
 			metrics.SentryItemDropped(it.typ)
+		}
+		if err != nil {
+			metrics.SentryItemInvalid(it.typ)
+			h.log.Debug("envelope item skipped", slog.String("type", it.typ), slog.Any("err", err))
+			if invalid == nil {
+				invalid = err
+			}
 		}
 	}
 	if len(events) > maxEventsPerRequest {
@@ -210,11 +218,16 @@ func (h *Handler) envelope(w http.ResponseWriter, r *http.Request) {
 	// an event sent earlier.
 	if len(files) > 0 {
 		attachTo, err := uuid.Parse(id)
-		if err != nil || !res.stored {
+		if err != nil || !res.stored || invalidEvent != nil {
 			metrics.AttachmentsDiscarded.Add(len(files))
 		} else if _, err := h.svc.StoreAttachments(r.Context(), caller, attachTo, files); err != nil {
 			h.log.Error("store attachments", slog.Any("err", err))
 		}
+	}
+	// The sender learns that its event, or everything it sent, was unreadable.
+	nothing := len(events)+len(files)+len(feedback)+len(sessions)+len(aggregates)+len(checkIns) == 0
+	if invalid != nil && res.status == http.StatusOK && (invalidEvent != nil || nothing) {
+		res.status, res.detail = http.StatusBadRequest, cmp.Or(invalidEvent, invalid).Error()
 	}
 	res.write(w, id)
 }
@@ -238,7 +251,11 @@ func (res response) write(w http.ResponseWriter, id string) {
 		writeError(w, res.status, res.detail)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"id": id})
+	body := map[string]string{}
+	if id != "" {
+		body["id"] = id
+	}
+	writeJSON(w, http.StatusOK, body)
 }
 
 func (h *Handler) store(w http.ResponseWriter, r *http.Request) {
@@ -257,9 +274,9 @@ func (h *Handler) store(w http.ResponseWriter, r *http.Request) {
 		writeError(w, status, err.Error())
 		return
 	}
-	ev, err := Decode(body)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
+	ev, decodeErr := Decode(body)
+	if decodeErr != nil && !errors.Is(decodeErr, errTransaction) {
+		writeError(w, http.StatusBadRequest, decodeErr.Error())
 		return
 	}
 	caller, err := h.svc.AuthenticateForProject(r.Context(), authToken(r), projectID, r.Header, r.RemoteAddr)
@@ -267,6 +284,12 @@ func (h *Handler) store(w http.ResponseWriter, r *http.Request) {
 		writeConnectError(w, err)
 		return
 	}
+	if decodeErr != nil {
+		metrics.SentryItemDropped("transaction")
+		response{status: http.StatusOK}.write(w, "")
+		return
+	}
+	caller.NoIPInference = forbidsIPInference(body)
 	res := h.acceptEvents(r, caller, []*ingestv1.Event{ev})
 	res.write(w, res.id)
 }
@@ -282,6 +305,7 @@ func (h *Handler) acceptEvents(r *http.Request, caller *ingest.Caller, events []
 	for _, er := range results {
 		switch er.GetOutcome() {
 		case ingestv1.EventOutcome_EVENT_OUTCOME_RATE_LIMITED:
+			res.stored = false
 			scope := "project"
 			if strings.Contains(er.GetError(), "quota") {
 				scope = "organization:usage_exceeded"
@@ -295,6 +319,7 @@ func (h *Handler) acceptEvents(r *http.Request, caller *ingest.Caller, events []
 			res.status, res.detail = http.StatusTooManyRequests, er.GetError()
 			return res
 		case ingestv1.EventOutcome_EVENT_OUTCOME_INVALID:
+			res.stored = false
 			if strings.HasPrefix(er.GetError(), "temporarily unavailable") {
 				res.header.Set("Retry-After", "1")
 				res.status, res.detail = http.StatusServiceUnavailable, er.GetError()

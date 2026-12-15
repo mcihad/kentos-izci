@@ -5,15 +5,18 @@
 // store endpoints decode the Sentry event format, map it onto
 // izci.ingest.v1.Event and hand it to the regular ingest service, so grouping,
 // alerts and AI analysis are identical for both transports. Item types izci
-// does not store (transactions, sessions, replays, attachments, …) are
+// does not store (transactions, spans, profiles, replays, logs, …) are
 // accepted and dropped.
 package sentry
 
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"iter"
 	"math"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,21 +30,25 @@ import (
 )
 
 // sentryEvent is the subset of the Sentry event payload izci understands.
-// Polymorphic fields are kept raw and decoded by helpers.
+// Polymorphic fields are kept raw and decoded by helpers; the others use the
+// tolerant types of lenient.go.
 type sentryEvent struct {
-	EventID     string                     `json:"event_id"`
+	EventID     text                       `json:"event_id"`
+	Type        text                       `json:"type"`
 	Timestamp   json.RawMessage            `json:"timestamp"`
-	Platform    string                     `json:"platform"`
-	Level       string                     `json:"level"`
-	Logger      string                     `json:"logger"`
-	Transaction string                     `json:"transaction"`
-	ServerName  string                     `json:"server_name"`
-	Release     string                     `json:"release"`
-	Dist        string                     `json:"dist"`
-	Environment string                     `json:"environment"`
+	Platform    text                       `json:"platform"`
+	Level       text                       `json:"level"`
+	Logger      text                       `json:"logger"`
+	Transaction text                       `json:"transaction"`
+	Culprit     text                       `json:"culprit"` // transaction of legacy SDKs
+	ServerName  text                       `json:"server_name"`
+	Release     text                       `json:"release"`
+	Dist        text                       `json:"dist"`
+	Environment text                       `json:"environment"`
 	Message     json.RawMessage            `json:"message"`
 	LogEntry    *logEntry                  `json:"logentry"`
 	Exception   json.RawMessage            `json:"exception"`
+	Stacktrace  *stacktrace                `json:"stacktrace"`
 	Threads     json.RawMessage            `json:"threads"`
 	Breadcrumbs json.RawMessage            `json:"breadcrumbs"`
 	Request     *request                   `json:"request"`
@@ -49,7 +56,7 @@ type sentryEvent struct {
 	Contexts    map[string]json.RawMessage `json:"contexts"`
 	Tags        json.RawMessage            `json:"tags"`
 	Extra       map[string]any             `json:"extra"`
-	Fingerprint []string                   `json:"fingerprint"`
+	Fingerprint []text                     `json:"fingerprint"`
 	SDK         *sdkInfo                   `json:"sdk"`
 	Modules     map[string]any             `json:"modules"`
 	DebugMeta   *debugMeta                 `json:"debug_meta"`
@@ -62,131 +69,142 @@ type debugMeta struct {
 // debugImage is an entry of debug_meta.images: a script with a debug id
 // ("sourcemap") or a native image.
 type debugImage struct {
-	Type      string          `json:"type"`
-	DebugID   string          `json:"debug_id"`
-	UUID      string          `json:"uuid"` // older Apple SDKs
-	CodeID    string          `json:"code_id"`
-	CodeFile  string          `json:"code_file"`
+	Type      text            `json:"type"`
+	DebugID   text            `json:"debug_id"`
+	UUID      text            `json:"uuid"` // older Apple SDKs
+	CodeID    text            `json:"code_id"`
+	CodeFile  text            `json:"code_file"`
 	ImageAddr json.RawMessage `json:"image_addr"`
-	ImageSize json.Number     `json:"image_size"`
-	Arch      string          `json:"arch"`
+	ImageSize integer         `json:"image_size"`
+	Arch      text            `json:"arch"`
 }
 
 type logEntry struct {
-	Formatted string `json:"formatted"`
-	Message   string `json:"message"`
-	Params    []any  `json:"params"`
+	Formatted jsonText `json:"formatted"`
+	Message   jsonText `json:"message"`
+	// Params is a list, or an object for named placeholders.
+	Params json.RawMessage `json:"params"`
 }
 
 type exception struct {
-	Type       string      `json:"type"`
-	Value      string      `json:"value"`
-	Module     string      `json:"module"`
+	Type       text        `json:"type"`
+	Value      jsonText    `json:"value"`
+	Module     text        `json:"module"`
 	ThreadID   any         `json:"thread_id"`
 	Mechanism  *mechanism  `json:"mechanism"`
 	Stacktrace *stacktrace `json:"stacktrace"`
 }
 
 type mechanism struct {
-	Type             string         `json:"type"`
-	Handled          *bool          `json:"handled"`
-	Synthetic        bool           `json:"synthetic"`
-	Description      string         `json:"description"`
-	HelpLink         string         `json:"help_link"`
+	Type             text           `json:"type"`
+	Handled          flag           `json:"handled"`
+	Synthetic        flag           `json:"synthetic"`
+	Description      text           `json:"description"`
+	HelpLink         text           `json:"help_link"`
 	Data             map[string]any `json:"data"`
-	ExceptionID      *int32         `json:"exception_id"`
-	ParentID         *int32         `json:"parent_id"`
-	IsExceptionGroup bool           `json:"is_exception_group"`
-	Source           string         `json:"source"`
+	ExceptionID      integer        `json:"exception_id"`
+	ParentID         integer        `json:"parent_id"`
+	IsExceptionGroup flag           `json:"is_exception_group"`
+	Source           text           `json:"source"`
 }
 
 type stacktrace struct {
-	Frames    []frame        `json:"frames"`
+	Frames    []*frame       `json:"frames"`
 	Registers map[string]any `json:"registers"`
 }
 
 type frame struct {
-	Function        string         `json:"function"`
-	RawFunction     string         `json:"raw_function"`
-	Module          string         `json:"module"`
-	Package         string         `json:"package"`
-	Filename        string         `json:"filename"`
-	AbsPath         string         `json:"abs_path"`
-	Lineno          json.Number    `json:"lineno"`
-	Colno           json.Number    `json:"colno"`
-	ContextLine     string         `json:"context_line"`
-	PreContext      []string       `json:"pre_context"`
-	PostContext     []string       `json:"post_context"`
-	InApp           *bool          `json:"in_app"`
-	Vars            map[string]any `json:"vars"`
-	InstructionAddr string         `json:"instruction_addr"`
-	Symbol          string         `json:"symbol"`
-	Platform        string         `json:"platform"`
+	Function        text            `json:"function"`
+	RawFunction     text            `json:"raw_function"`
+	Module          text            `json:"module"`
+	Package         text            `json:"package"`
+	Filename        text            `json:"filename"`
+	AbsPath         text            `json:"abs_path"`
+	Lineno          integer         `json:"lineno"`
+	Colno           integer         `json:"colno"`
+	ContextLine     text            `json:"context_line"`
+	PreContext      []text          `json:"pre_context"`
+	PostContext     []text          `json:"post_context"`
+	InApp           flag            `json:"in_app"`
+	Vars            map[string]any  `json:"vars"`
+	InstructionAddr json.RawMessage `json:"instruction_addr"`
+	Symbol          text            `json:"symbol"`
+	Platform        text            `json:"platform"`
 }
 
 type thread struct {
 	ID         any         `json:"id"`
-	Name       string      `json:"name"`
-	Crashed    bool        `json:"crashed"`
-	Current    bool        `json:"current"`
-	Main       bool        `json:"main"`
-	State      string      `json:"state"`
+	Name       text        `json:"name"`
+	Crashed    flag        `json:"crashed"`
+	Current    flag        `json:"current"`
+	Main       flag        `json:"main"`
+	State      text        `json:"state"`
 	Stacktrace *stacktrace `json:"stacktrace"`
 }
 
 type breadcrumb struct {
 	Timestamp json.RawMessage `json:"timestamp"`
-	Type      string          `json:"type"`
-	Category  string          `json:"category"`
-	Level     string          `json:"level"`
-	Message   string          `json:"message"`
+	Type      text            `json:"type"`
+	Category  text            `json:"category"`
+	Level     text            `json:"level"`
+	Message   jsonText        `json:"message"`
 	Data      map[string]any  `json:"data"`
 }
 
 type request struct {
-	Method      string          `json:"method"`
-	URL         string          `json:"url"`
+	Method      text            `json:"method"`
+	URL         text            `json:"url"`
 	QueryString json.RawMessage `json:"query_string"`
 	Data        json.RawMessage `json:"data"`
 	Cookies     json.RawMessage `json:"cookies"`
 	Headers     json.RawMessage `json:"headers"`
 	Env         map[string]any  `json:"env"`
-	Fragment    string          `json:"fragment"`
+	Fragment    text            `json:"fragment"`
 }
 
 type sdkInfo struct {
-	Name         string   `json:"name"`
-	Version      string   `json:"version"`
-	Integrations []string `json:"integrations"`
+	Name         text   `json:"name"`
+	Version      text   `json:"version"`
+	Integrations []text `json:"integrations"`
 	Packages     []struct {
-		Name    string `json:"name"`
-		Version string `json:"version"`
+		Name    text `json:"name"`
+		Version text `json:"version"`
 	} `json:"packages"`
 }
 
-// Decode parses a Sentry event JSON document into an izci event.
+// errTransaction is returned for performance data sent as an event, as SDKs
+// older than the envelope format do.
+var errTransaction = errors.New("transactions are not stored")
+
+// Decode parses a Sentry event JSON document into an izci event. Values of
+// an unexpected type are dropped, as Sentry does; the rest of the event is
+// kept.
 func Decode(data []byte) (*ingestv1.Event, error) {
 	var se sentryEvent
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.UseNumber()
-	if err := dec.Decode(&se); err != nil {
+	if err := unmarshalObject(data, &se); err != nil {
 		return nil, fmt.Errorf("invalid Sentry event JSON: %w", err)
+	}
+	if se.Type == "transaction" {
+		return nil, errTransaction
 	}
 	return convert(&se), nil
 }
 
 func convert(se *sentryEvent) *ingestv1.Event {
 	ev := &ingestv1.Event{
-		EventId:     se.EventID,
-		Platform:    platform(se.Platform, se.SDK),
-		Level:       level(se.Level),
-		Logger:      se.Logger,
-		Transaction: se.Transaction,
-		ServerName:  se.ServerName,
-		Release:     se.Release,
-		Dist:        se.Dist,
-		Environment: se.Environment,
-		Fingerprint: se.Fingerprint,
+		EventId:     string(se.EventID),
+		Platform:    platform(string(se.Platform), se.SDK),
+		Level:       level(string(se.Level)),
+		Logger:      string(se.Logger),
+		Transaction: string(se.Transaction),
+		ServerName:  string(se.ServerName),
+		Release:     string(se.Release),
+		Dist:        string(se.Dist),
+		Environment: string(se.Environment),
+		Fingerprint: stringsOf(se.Fingerprint),
+	}
+	if ev.Transaction == "" {
+		ev.Transaction = string(se.Culprit)
 	}
 	if t, ok := parseTime(se.Timestamp); ok {
 		ev.Timestamp = timestamppb.New(t)
@@ -202,14 +220,13 @@ func convert(se *sentryEvent) *ingestv1.Event {
 		ev.Exceptions = append(ev.Exceptions, convertException(ex))
 	}
 	for _, th := range listOf[thread](se.Threads) {
-		t := &ingestv1.Thread{Id: anyString(th.ID), Name: th.Name, Crashed: th.Crashed, Current: th.Current, Main: th.Main, State: th.State}
-		if th.Stacktrace != nil {
-			t.Stacktrace = convertStacktrace(th.Stacktrace)
-		}
-		ev.Threads = append(ev.Threads, t)
+		ev.Threads = append(ev.Threads, &ingestv1.Thread{Id: anyString(th.ID), Name: string(th.Name),
+			Crashed: th.Crashed.value, Current: th.Current.value, Main: th.Main.value, State: string(th.State),
+			Stacktrace: convertStacktrace(th.Stacktrace)})
 	}
+	attachStacktrace(ev, convertStacktrace(se.Stacktrace))
 	for _, b := range listOf[breadcrumb](se.Breadcrumbs) {
-		bc := &ingestv1.Breadcrumb{Type: b.Type, Category: b.Category, Level: level(b.Level), Message: b.Message}
+		bc := &ingestv1.Breadcrumb{Type: string(b.Type), Category: string(b.Category), Level: level(string(b.Level)), Message: string(b.Message)}
 		if t, ok := parseTime(b.Timestamp); ok {
 			bc.Timestamp = timestamppb.New(t)
 		}
@@ -237,31 +254,46 @@ func convert(se *sentryEvent) *ingestv1.Event {
 		ev.Extra, _ = structpb.NewStruct(jsonSafe(se.Extra))
 	}
 	if se.SDK != nil {
-		ev.Sdk = &ingestv1.Sdk{Name: se.SDK.Name, Version: se.SDK.Version, Integrations: se.SDK.Integrations}
+		ev.Sdk = &ingestv1.Sdk{Name: string(se.SDK.Name), Version: string(se.SDK.Version), Integrations: stringsOf(se.SDK.Integrations)}
 		for _, p := range se.SDK.Packages {
-			ev.Sdk.Packages = append(ev.Sdk.Packages, &ingestv1.SdkPackage{Name: p.Name, Version: p.Version})
+			ev.Sdk.Packages = append(ev.Sdk.Packages, &ingestv1.SdkPackage{Name: string(p.Name), Version: string(p.Version)})
 		}
 	}
 	if len(se.Modules) > 0 {
-		ev.Modules = map[string]string{}
-		for k, v := range se.Modules {
-			ev.Modules[k] = anyString(v)
-		}
+		ev.Modules = stringMap(se.Modules)
 	}
 	if se.DebugMeta != nil {
 		for _, im := range se.DebugMeta.Images {
-			img := &ingestv1.DebugImage{Type: im.Type, DebugId: im.DebugID, CodeId: im.CodeID, CodeFile: im.CodeFile,
-				ImageAddr: address(im.ImageAddr), Arch: im.Arch}
+			img := &ingestv1.DebugImage{Type: string(im.Type), DebugId: string(im.DebugID), CodeId: string(im.CodeID),
+				CodeFile: string(im.CodeFile), ImageAddr: address(im.ImageAddr), ImageSize: uint64(im.ImageSize.positive()),
+				Arch: string(im.Arch)}
 			if img.DebugId == "" {
-				img.DebugId = im.UUID
-			}
-			if n := number(im.ImageSize); n > 0 {
-				img.ImageSize = uint64(n)
+				img.DebugId = string(im.UUID)
 			}
 			ev.DebugImages = append(ev.DebugImages, img)
 		}
 	}
 	return ev
+}
+
+// attachStacktrace places the event-level "stacktrace" some SDKs send
+// (sentry-php with attach_stacktrace, older clients). As in Sentry it belongs
+// to the only exception when that has none; otherwise it is where the event
+// was captured, which newer SDKs report as the current thread.
+func attachStacktrace(ev *ingestv1.Event, st *ingestv1.Stacktrace) {
+	if len(st.GetFrames()) == 0 {
+		return
+	}
+	if len(ev.Exceptions) == 1 && len(ev.Exceptions[0].GetStacktrace().GetFrames()) == 0 {
+		ev.Exceptions[0].Stacktrace = st
+		return
+	}
+	for _, th := range ev.Threads {
+		if th.GetCurrent() && len(th.GetStacktrace().GetFrames()) > 0 {
+			return
+		}
+	}
+	ev.Threads = append(ev.Threads, &ingestv1.Thread{Current: true, Stacktrace: st})
 }
 
 // address reads an address given as a hex string or as a number.
@@ -325,35 +357,39 @@ func applyIzciMapping(ev *ingestv1.Event, tags map[string]string, contexts map[s
 }
 
 func convertException(ex exception) *ingestv1.Exception {
-	out := &ingestv1.Exception{Type: ex.Type, Value: ex.Value, Module: ex.Module, ThreadId: anyString(ex.ThreadID)}
+	out := &ingestv1.Exception{Type: string(ex.Type), Value: string(ex.Value), Module: string(ex.Module),
+		ThreadId: anyString(ex.ThreadID), Stacktrace: convertStacktrace(ex.Stacktrace)}
 	if m := ex.Mechanism; m != nil {
 		out.Mechanism = &ingestv1.Mechanism{
-			Type: m.Type, Handled: m.Handled, Synthetic: m.Synthetic, Description: m.Description,
-			HelpLink: m.HelpLink, IsExceptionGroup: m.IsExceptionGroup, Source: m.Source,
-			ParentId: m.ParentID,
+			Type: string(m.Type), Handled: m.Handled.ptr(), Synthetic: m.Synthetic.value, Description: string(m.Description),
+			HelpLink: string(m.HelpLink), IsExceptionGroup: m.IsExceptionGroup.value, Source: string(m.Source),
+			ParentId: m.ParentID.int32Ptr(),
 		}
-		if m.ExceptionID != nil {
-			out.Mechanism.ExceptionId = *m.ExceptionID
+		if id := m.ExceptionID.int32Ptr(); id != nil {
+			out.Mechanism.ExceptionId = *id
 		}
 		if len(m.Data) > 0 {
 			out.Mechanism.Data = stringMap(m.Data)
 		}
 	}
-	if ex.Stacktrace != nil {
-		out.Stacktrace = convertStacktrace(ex.Stacktrace)
-	}
 	return out
 }
 
 func convertStacktrace(st *stacktrace) *ingestv1.Stacktrace {
+	if st == nil {
+		return nil
+	}
 	out := &ingestv1.Stacktrace{}
 	for _, f := range st.Frames {
+		if f == nil {
+			continue
+		}
 		fr := &ingestv1.Frame{
-			Function: f.Function, RawFunction: f.RawFunction, Module: f.Module, Package: f.Package,
-			Filename: f.Filename, AbsPath: f.AbsPath, ContextLine: f.ContextLine,
-			PreContext: f.PreContext, PostContext: f.PostContext, InApp: f.InApp,
-			InstructionAddr: f.InstructionAddr, Symbol: f.Symbol, Platform: f.Platform,
-			Lineno: uint32(number(f.Lineno)), Colno: uint32(number(f.Colno)),
+			Function: string(f.Function), RawFunction: string(f.RawFunction), Module: string(f.Module), Package: string(f.Package),
+			Filename: string(f.Filename), AbsPath: string(f.AbsPath), ContextLine: string(f.ContextLine),
+			PreContext: stringsOf(f.PreContext), PostContext: stringsOf(f.PostContext), InApp: f.InApp.ptr(),
+			InstructionAddr: address(f.InstructionAddr), Symbol: string(f.Symbol), Platform: string(f.Platform),
+			Lineno: uint32(f.Lineno.positive()), Colno: uint32(f.Colno.positive()),
 		}
 		if len(f.Vars) > 0 {
 			fr.Vars = stringMap(f.Vars)
@@ -367,19 +403,26 @@ func convertStacktrace(st *stacktrace) *ingestv1.Stacktrace {
 }
 
 func convertRequest(r *request) *ingestv1.Request {
-	out := &ingestv1.Request{Method: r.Method, Url: r.URL, Fragment: r.Fragment}
+	out := &ingestv1.Request{Method: string(r.Method), Url: string(r.URL), Fragment: string(r.Fragment)}
 	switch q := rawString(r.QueryString); {
 	case q != "":
 		out.QueryString = strings.TrimPrefix(q, "?")
 	default:
 		var parts []string
 		for k, v := range pairsOrdered(r.QueryString) {
-			parts = append(parts, k+"="+v)
+			for _, one := range listValue(v) {
+				parts = append(parts, k+"="+anyString(one))
+			}
 		}
 		out.QueryString = strings.Join(parts, "&")
 	}
 	for name, value := range pairsOrdered(r.Headers) {
-		out.Headers = append(out.Headers, &ingestv1.Header{Name: name, Value: value})
+		// PHP sends every header as a list of values.
+		var values []string
+		for _, one := range listValue(value) {
+			values = append(values, anyString(one))
+		}
+		out.Headers = append(out.Headers, &ingestv1.Header{Name: name, Value: strings.Join(values, ", ")})
 	}
 	if c := rawString(r.Cookies); c != "" {
 		out.Cookies = map[string]string{}
@@ -392,14 +435,9 @@ func convertRequest(r *request) *ingestv1.Request {
 	} else if m := pairs(r.Cookies); len(m) > 0 {
 		out.Cookies = m
 	}
-	if len(r.Data) > 0 && string(r.Data) != "null" {
-		if s := rawString(r.Data); s != "" {
-			out.Body = s
-		} else {
-			out.Body = string(r.Data)
-		}
-		out.BodySize = int64(len(out.Body))
-	}
+	var body jsonText
+	_ = body.UnmarshalJSON(r.Data)
+	out.Body, out.BodySize = string(body), int64(len(body))
 	if len(r.Env) > 0 {
 		out.Env = stringMap(r.Env)
 		out.RemoteAddr = out.Env["REMOTE_ADDR"]
@@ -479,9 +517,7 @@ func convertContexts(ctxs map[string]json.RawMessage, ev *ingestv1.Event) *inges
 	custom := map[string]*structpb.Struct{}
 	for name, raw := range ctxs {
 		var m map[string]any
-		dec := json.NewDecoder(bytes.NewReader(raw))
-		dec.UseNumber()
-		if dec.Decode(&m) != nil {
+		if unmarshalObject(raw, &m) != nil {
 			continue
 		}
 		typ := strings.ToLower(anyString(m["type"]))
@@ -611,50 +647,64 @@ func convertDevice(m map[string]any) *ingestv1.DeviceContext {
 
 // ── helpers ──────────────────────────────────────────────────────────────
 
-// listOf decodes {"values":[…]} or […].
+// listOf decodes {"values":[…]}, […] or a single object. Entries that are
+// not objects are skipped.
 func listOf[T any](raw json.RawMessage) []T {
-	if len(raw) == 0 || string(raw) == "null" {
+	raw = bytes.TrimSpace(raw)
+	if len(raw) == 0 {
 		return nil
 	}
-	var wrapped struct {
-		Values []T `json:"values"`
-	}
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	if raw[0] == '{' && dec.Decode(&wrapped) == nil {
-		return wrapped.Values
+	entries := []json.RawMessage{raw}
+	if raw[0] == '[' {
+		entries = nil
+		_ = unmarshal(raw, &entries)
+	} else {
+		var obj map[string]json.RawMessage
+		if unmarshalObject(raw, &obj) != nil || len(obj) == 0 {
+			return nil
+		}
+		if values, ok := obj["values"]; ok {
+			entries = nil
+			_ = unmarshal(values, &entries)
+		}
 	}
 	var list []T
-	dec = json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	if dec.Decode(&list) == nil {
-		return list
+	for _, e := range entries {
+		var v T
+		if unmarshalObject(e, &v) == nil {
+			list = append(list, v)
+		}
 	}
-	return nil
+	return list
 }
 
+// message builds the event message from "message" (text or a log entry) and
+// "logentry".
 func message(raw json.RawMessage, le *logEntry) *ingestv1.Message {
 	m := &ingestv1.Message{}
-	if s := rawString(raw); s != "" {
-		m.Formatted = s
-	} else if len(raw) > 0 && raw[0] == '{' {
-		var obj logEntry
-		if json.Unmarshal(raw, &obj) == nil {
-			le = mergeLogEntry(le, &obj)
-		}
+	var obj logEntry
+	if unmarshalObject(raw, &obj) == nil {
+		le = mergeLogEntry(le, &obj)
+	} else {
+		var s text
+		_ = s.UnmarshalJSON(raw)
+		m.Formatted = string(s)
 	}
 	if le != nil {
+		params := logParams(le.Params)
+		for _, p := range params {
+			if p.name != "" {
+				m.Params = append(m.Params, p.name+"="+p.value)
+			} else {
+				m.Params = append(m.Params, p.value)
+			}
+		}
+		m.Template = string(le.Message)
 		if m.Formatted == "" {
-			m.Formatted = le.Formatted
-		}
-		if le.Message != "" {
-			m.Template = le.Message
-		}
-		for _, p := range le.Params {
-			m.Params = append(m.Params, anyString(p))
+			m.Formatted = string(le.Formatted)
 		}
 		if m.Formatted == "" {
-			m.Formatted = le.Message
+			m.Formatted = formatTemplate(m.Template, params)
 		}
 	}
 	if m.Formatted == "" && m.Template == "" {
@@ -679,29 +729,100 @@ func mergeLogEntry(a, b *logEntry) *logEntry {
 	return a
 }
 
+// logParam is a message parameter; name is set for named placeholders.
+type logParam struct{ name, value string }
+
+// logParams reads the parameters of a log entry: a list, or an object as
+// Python's logger.error("%(id)s", {"id": 7}) sends it.
+func logParams(raw json.RawMessage) []logParam {
+	raw = bytes.TrimSpace(raw)
+	var out []logParam
+	if len(raw) > 0 && raw[0] == '[' {
+		var list []any
+		_ = unmarshal(raw, &list)
+		for _, v := range list {
+			out = append(out, logParam{value: anyString(v)})
+		}
+		return out
+	}
+	for k, v := range pairsOrdered(raw) {
+		out = append(out, logParam{name: k, value: anyString(v)})
+	}
+	return out
+}
+
+// rePlaceholder matches printf (%s, %(name)s) and brace ({}, {0}, {name})
+// placeholders.
+var rePlaceholder = regexp.MustCompile(`%%|%(?:\((\w+)\))?[-+#0]*\d*(?:\.\d+)?[a-zA-Z]|\{(\w*)\}`)
+
+// Bounds of formatTemplate, so that a small request cannot ask for a huge
+// message: messages are cut to a few KiB later anyway.
+const (
+	maxFormatTemplate = 16 << 10
+	maxFormatParams   = 100
+	maxFormatParam    = 1 << 10
+)
+
+// formatTemplate fills a message template with its parameters, for SDKs that
+// leave this to the server (Sentry.parameterize in JavaScript). Placeholders
+// without a parameter stay as they are.
+func formatTemplate(template string, params []logParam) string {
+	if len(params) == 0 || len(template) > maxFormatTemplate {
+		return template
+	}
+	params = slices.Clone(params[:min(len(params), maxFormatParams)])
+	for i, p := range params {
+		if len(p.value) > maxFormatParam {
+			params[i].value = strings.ToValidUTF8(p.value[:maxFormatParam], "") + "…"
+		}
+	}
+	next := 0
+	return rePlaceholder.ReplaceAllStringFunc(template, func(ph string) string {
+		if ph == "%%" {
+			return "%"
+		}
+		sub := rePlaceholder.FindStringSubmatch(ph)
+		key := sub[1] + sub[2]
+		if key == "" {
+			if next++; next <= len(params) {
+				return params[next-1].value
+			}
+			return ph
+		}
+		if i, err := strconv.Atoi(key); err == nil && i < len(params) {
+			return params[i].value
+		}
+		for _, p := range params {
+			if p.name == key {
+				return p.value
+			}
+		}
+		return ph
+	})
+}
+
 // pairs decodes {"k":"v"} or [["k","v"], …] into a map.
 func pairs(raw json.RawMessage) map[string]string {
 	out := map[string]string{}
 	for k, v := range pairsOrdered(raw) {
-		out[k] = v
+		out[k] = anyString(v)
 	}
 	return out
 }
 
 // pairsOrdered yields key/value pairs in document order.
-func pairsOrdered(raw json.RawMessage) func(yield func(string, string) bool) {
-	return func(yield func(string, string) bool) {
-		if len(raw) == 0 || string(raw) == "null" {
+func pairsOrdered(raw json.RawMessage) iter.Seq2[string, any] {
+	return func(yield func(string, any) bool) {
+		raw := bytes.TrimSpace(raw)
+		if len(raw) == 0 {
 			return
 		}
 		switch raw[0] {
 		case '[':
 			var list [][]any
-			if json.Unmarshal(raw, &list) != nil {
-				return
-			}
+			_ = unmarshal(raw, &list)
 			for _, p := range list {
-				if len(p) == 2 && !yield(anyString(p[0]), anyString(p[1])) {
+				if len(p) == 2 && !yield(anyString(p[0]), p[1]) {
 					return
 				}
 			}
@@ -720,12 +841,20 @@ func pairsOrdered(raw json.RawMessage) func(yield func(string, string) bool) {
 				if dec.Decode(&v) != nil {
 					return
 				}
-				if !yield(anyString(kt), anyString(v)) {
+				if !yield(anyString(kt), v) {
 					return
 				}
 			}
 		}
 	}
+}
+
+// listValue returns the entries of a list, or v itself as the only one.
+func listValue(v any) []any {
+	if list, ok := v.([]any); ok {
+		return list
+	}
+	return []any{v}
 }
 
 func rawString(raw json.RawMessage) string {
@@ -746,46 +875,57 @@ func rawOf(v any) json.RawMessage {
 }
 
 // parseTime accepts RFC 3339 strings (with or without zone) and Unix
-// seconds as numbers.
+// seconds as numbers. Times outside the years 1970 to 9999, such as .NET's
+// DateTimeOffset.MinValue, count as absent.
 func parseTime(raw json.RawMessage) (time.Time, bool) {
+	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 || string(raw) == "null" {
 		return time.Time{}, false
 	}
 	if raw[0] == '"' {
 		s := rawString(raw)
-		for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05.999999999", "2006-01-02T15:04:05"} {
+		for _, layout := range timeLayouts {
 			if t, err := time.Parse(layout, s); err == nil {
-				return t.UTC(), true
+				return t.UTC(), t.Unix() > 0 && t.Unix() < maxUnixTime
 			}
 		}
-		if f, err := strconv.ParseFloat(s, 64); err == nil {
-			return unixFloat(f), true
-		}
-		return time.Time{}, false
+		raw = json.RawMessage(s)
 	}
 	f, err := strconv.ParseFloat(string(raw), 64)
-	if err != nil || f <= 0 {
+	if err != nil || !(f > 0 && f < maxUnixTime) {
 		return time.Time{}, false
 	}
 	return unixFloat(f), true
 }
+
+// timeLayouts are the text formats of timestamps; each also takes a fraction
+// after the seconds.
+var timeLayouts = []string{
+	time.RFC3339, "2006-01-02T15:04:05", "2006-01-02T15:04:05Z0700",
+	"2006-01-02 15:04:05", "2006-01-02 15:04:05Z07:00",
+}
+
+// maxUnixTime is the year 10000, the end of what protobuf timestamps hold.
+const maxUnixTime = 253402300800
 
 func unixFloat(f float64) time.Time {
 	sec, frac := math.Modf(f)
 	return time.Unix(int64(sec), int64(frac*1e9)).UTC()
 }
 
+// level maps a level name, or a Python logging number as legacy clients send
+// it.
 func level(s string) ingestv1.Level {
 	switch strings.ToLower(s) {
-	case "fatal", "critical":
+	case "fatal", "critical", "50":
 		return ingestv1.Level_LEVEL_FATAL
-	case "error":
+	case "error", "40":
 		return ingestv1.Level_LEVEL_ERROR
-	case "warning", "warn":
+	case "warning", "warn", "30":
 		return ingestv1.Level_LEVEL_WARNING
-	case "info", "log":
+	case "info", "log", "20":
 		return ingestv1.Level_LEVEL_INFO
-	case "debug":
+	case "debug", "10":
 		return ingestv1.Level_LEVEL_DEBUG
 	}
 	return ingestv1.Level_LEVEL_UNSPECIFIED
@@ -811,9 +951,13 @@ var sdkPlatforms = []struct{ prefix, platform string }{
 // platform maps Sentry platform names onto izci's well-known values.
 func platform(p string, sdk *sdkInfo) string {
 	p = strings.ToLower(p)
-	if (p == "" || p == "other" || p == "native") && sdk != nil {
+	name := ""
+	if sdk != nil {
+		name = strings.ToLower(string(sdk.Name))
+	}
+	if (p == "" || p == "other" || p == "native") && name != "" {
 		for _, sp := range sdkPlatforms {
-			if strings.HasPrefix(strings.ToLower(sdk.Name), sp.prefix) {
+			if strings.HasPrefix(name, sp.prefix) {
 				return sp.platform
 			}
 		}
@@ -822,7 +966,7 @@ func platform(p string, sdk *sdkInfo) string {
 	case "csharp", "dotnet":
 		return "dotnet"
 	case "javascript":
-		if sdk != nil && (strings.Contains(sdk.Name, "node") || strings.Contains(sdk.Name, "nestjs") || strings.Contains(sdk.Name, "bun")) {
+		if strings.Contains(name, "node") || strings.Contains(name, "nestjs") || strings.Contains(name, "bun") {
 			return "node"
 		}
 		return "javascript"
@@ -868,16 +1012,6 @@ func toFloat(v any) float64 {
 	case string:
 		f, _ := strconv.ParseFloat(x, 64)
 		return f
-	}
-	return 0
-}
-
-func number(n json.Number) int64 {
-	if n == "" {
-		return 0
-	}
-	if i, err := n.Int64(); err == nil && i > 0 {
-		return i
 	}
 	return 0
 }
@@ -933,7 +1067,12 @@ func jsonSafe(m map[string]any) map[string]any {
 func jsonSafeValue(v any) any {
 	switch x := v.(type) {
 	case json.Number:
-		f, _ := x.Float64()
+		// Struct numbers are doubles: whole numbers they cannot hold exactly
+		// (64-bit ids) and numbers out of range are kept as text.
+		f, err := x.Float64()
+		if whole := !strings.ContainsAny(x.String(), ".eE"); err != nil || (whole && math.Abs(f) > 1<<53-1) {
+			return x.String()
+		}
 		return f
 	case map[string]any:
 		return jsonSafe(x)

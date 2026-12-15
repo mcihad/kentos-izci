@@ -56,25 +56,25 @@ func TestSDKEnvelopesEndToEnd(t *testing.T) {
 	}
 	// Events are written in batches after the response; wait for them.
 	deadline := time.Now().Add(10 * time.Second)
-	for count(`SELECT count(*) FROM events`) < 21 && time.Now().Before(deadline) {
+	for count(`SELECT count(*) FROM events`) < 27 && time.Now().Before(deadline) {
 		time.Sleep(50 * time.Millisecond)
 	}
-	if n := count(`SELECT count(*) FROM events`); n != 21 {
-		t.Errorf("stored %d events, want 21 (every event item of the fixtures)", n)
+	if n := count(`SELECT count(*) FROM events`); n != 27 {
+		t.Errorf("stored %d events, want 27 (every event item of the fixtures)", n)
 	}
-	if n := count(`SELECT count(*) FROM event_attachments`); n != 4 {
-		t.Errorf("stored %d attachments, want 4", n)
+	if n := count(`SELECT count(*) FROM event_attachments`); n != 5 {
+		t.Errorf("stored %d attachments, want 5", n)
 	}
 	if n := count(`SELECT count(*) FROM event_attachments a WHERE EXISTS (
-		SELECT 1 FROM events e WHERE e.project_id = a.project_id AND e.event_id = a.event_id)`); n != 4 {
-		t.Errorf("%d attachments are linked to a stored event, want 4", n)
+		SELECT 1 FROM events e WHERE e.project_id = a.project_id AND e.event_id = a.event_id)`); n != 5 {
+		t.Errorf("%d attachments are linked to a stored event, want 5", n)
 	}
-	if n := count(`SELECT count(*) FROM user_feedback`); n != 4 {
-		t.Errorf("stored %d feedback messages, want 4", n)
+	if n := count(`SELECT count(*) FROM user_feedback`); n != 5 {
+		t.Errorf("stored %d feedback messages, want 5", n)
 	}
 	// Every feedback names an event that the SDK sent too.
-	if n := count(`SELECT count(*) FROM user_feedback WHERE issue_id IS NOT NULL`); n != 4 {
-		t.Errorf("%d feedback messages are linked to an issue, want 4", n)
+	if n := count(`SELECT count(*) FROM user_feedback WHERE issue_id IS NOT NULL`); n != 5 {
+		t.Errorf("%d feedback messages are linked to an issue, want 5", n)
 	}
 	if n := count(`SELECT count(*) FROM user_feedback WHERE message = 'Ödeme sayfası dondu, iki kez denedim.' AND email = 'ayse@example.com'`); n != 1 {
 		t.Error("the .NET feedback was not stored as sent")
@@ -106,6 +106,14 @@ func TestSDKEnvelopesEndToEnd(t *testing.T) {
 	if h := byRelease["kalem@2.0.0"]; h.started != 2 || h.crashed != 1 || h.errored < 2 {
 		t.Errorf(".NET release health: %+v", h)
 	}
+	// .NET 7: a handled error, a crash and a session that ended as
+	// "unhandled", which is an error but not a crash.
+	if h := byRelease["kalem@2.1.0"]; h.errored != 3 || h.crashed != 1 {
+		t.Errorf(".NET 7 release health: %+v", h)
+	}
+	if st := monitorEnv(t, e, "gece-yedegi", "production"); st.status != "ok" {
+		t.Errorf("the .NET 7 check-ins created the monitor and finished its run: %+v", st)
+	}
 	if h := byRelease["kalem-web@5.0.0"]; h.started != 1 || h.errored != 1 {
 		t.Errorf("browser release health: %+v", h)
 	}
@@ -129,7 +137,7 @@ func TestSDKEnvelopesEndToEnd(t *testing.T) {
 	if n := count(`SELECT sum(started) FROM release_sessions WHERE release = 'kalem@2.0.0'`); n != 2 {
 		t.Errorf("retried sessions counted again: %d", n)
 	}
-	if n := count(`SELECT count(*) FROM user_feedback`); n != 4 {
+	if n := count(`SELECT count(*) FROM user_feedback`); n != 5 {
 		t.Errorf("retried feedback stored again: %d", n)
 	}
 }

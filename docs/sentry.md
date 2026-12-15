@@ -10,13 +10,15 @@ Uyumluluk, gerçek SDK'ların gönderdiği zarflarla denenir. Bu zarflar depoda 
 
 | SDK | Sürüm | Denenenler |
 |---|---|---|
-| Sentry .NET (konsol, ASP.NET Core) | 6.11.1 | istisna zinciri, `ILogger` hataları, istek bilgisi, ek, geri bildirim, oturum, yakalanmamış çökme |
+| Sentry .NET (konsol, ASP.NET Core) | 6.11.1, 7.0.1 | istisna zinciri, `AggregateException`, `ILogger` hataları, istek bilgisi, ek, geri bildirim, oturum, yakalanmamış çökme, cron kontrolü |
 | `@sentry/browser` | 11.0.0 | yakalanan ve yakalanmamış hata, reddedilen promise, geri bildirim, oturum |
 | `@sentry/node` | 11.0.0 | hata, ek, geri bildirim, oturum, span |
 | `sentry-python` | 2.70.0 | hata (kod bağlamı ve yerel değişkenlerle), ek, işlem |
 | `sentry` (Dart, Flutter'ın temeli) | 9.30.1 | hata, ek, geri bildirim |
 | `sentry` (Rust) | 0.49.3 | hata, mesaj, panic |
 | `sentry-go` | 0.49.0 | hata, mesaj, panic |
+
+PHP, Ruby, Java/Android ve Apple SDK'ları gerçek SDK ile denenmedi. `sentry-php`'nin kendine özgü biçimleri (dizi olarak gelen başlıklar, boş nesne yerine `[]`, mesajlarda olay düzeyindeki `stacktrace`) elle hazırlanmış örneklerle sınanır.
 
 ## DSN
 
@@ -152,7 +154,7 @@ Geri bildirim metni olaylardaki gibi maskelenir (kart numarası, TCKN, parola vb
 
 Bir oturum; mobil ya da masaüstü uygulamanın bir çalışması, tarayıcıda bir sayfa ziyareti ya da sunucuda bir istektir. İzci her sürüm ve ortam için saatlik olarak başlayan, hata içeren, çöken ve anormal biten oturumları sayar:
 
-- **Çökmesiz oturum:** çökmeyen oturumların oranı.
+- **Çökmesiz oturum:** çökmeyen oturumların oranı. `unhandled` durumu (yakalanmamış ama uygulamayı kapatmayan hata) hata sayılır, çökme sayılmaz.
 - **Çökmesiz kullanıcı:** hiç çökme yaşamayan kullanıcıların oranı. Kullanıcı, oturumun `did` değeridir (kullanıcı kimliği ya da kurulum kimliği) ve yalnız anahtarlı özeti saklanır.
 - **Benimsenme:** projenin dönem içindeki oturumlarının bu sürümden gelen payı.
 
@@ -164,18 +166,30 @@ Bir oturum; mobil ya da masaüstü uygulamanın bir çalışması, tarayıcıda 
 |---|---|
 | `exception.values[]` | `exceptions[]` (sıra aynı: kök neden ilk) |
 | `stacktrace.frames[]` | `frames[]` (sıra aynı: en eski çağrı ilk) |
+| olay düzeyindeki `stacktrace` (`sentry-php`, eski SDK'lar) | tek istisnanın yığın izi; istisna yoksa geçerli iş parçacığının yığını |
 | `threads` | `threads`; istisnanın yığın izi yoksa mevcut iş parçacığının yığını gösterilir |
 | `breadcrumbs` (dizi ya da `values`) | `breadcrumbs` |
-| `message`, `logentry` | `message.formatted`, `message.template` |
+| `message`, `logentry` | `message.formatted`, `message.template`, `message.params`. SDK yalnız şablonu ve parametreleri gönderirse (JavaScript'te `parameterize`) metni İzci oluşturur |
 | `request` | `request` (başlıklar sunucuda da maskelenir) |
 | `user` | `user`; `ip_address: "{{auto}}"` isteği gönderen adres olur |
+| `sdk.settings.infer_ip: "never"` | isteği gönderen adres kullanıcının IP'si olarak saklanmaz; uygulamanın kendisinin yazdığı adres saklanır |
 | `contexts.device`, `os`, `runtime`, `browser`, `app`, `gpu`, `culture`, `trace`, `cloud_resource` | aynı adlı İzci bağlamları; İzci'nin ayrı alan olarak tutmadığı bilgiler (ör. .NET'in `device.timezone`) kaybolmaz, ilgili kartta gösterilir |
 | .NET `contexts["Current Culture"]` | `culture` |
 | `contexts.response` | `response.status_code` |
 | diğer `contexts.*` | `contexts.custom` |
-| `tags`, `extra`, `fingerprint`, `sdk`, `modules` | aynı alanlar |
+| `tags`, `extra`, `sdk`, `modules` | aynı alanlar; `extra`, `contexts` ve iz verilerinde 2⁵³'ten büyük tam sayılar değişmesin diye metin olarak saklanır |
+| `fingerprint` | `fingerprint`; `{{ default }}`, `{{ type }}`, `{{ transaction }}` gibi değişkenler [gruplamada](gruplama.md#1-özel-parmak-izi) çözülür |
 | `level`: `fatal`/`critical`, `error`, `warning`, `info`/`log`, `debug` | `LEVEL_*` karşılıkları |
 | `platform: "other"` ya da `"native"` | SDK adından: Dart, Rust, .NET … |
+
+### Beklenmeyen biçimler
+
+Sentry'nin kendi sunucusu gibi İzci de olayı tek bir hatalı alan yüzünden reddetmez:
+
+- **Alanlar:** Sayı ya da doğru/yanlış değeri metin beklenen yerde metne çevrilir (`release: 12`, `fingerprint: ["sipariş", 5]`). Uymayan değer atılır, olayın kalanı saklanır. Listelerde yalnız bozuk öğe atlanır.
+- **Zarf öğeleri:** Okunamayan bir öğe (ör. bozuk bir oturum) atlanır, diğerleri işlenir ve `izci_sentry_items_invalid_total` [metriği](operasyon.md#metrikler) artar. SDK yalnız olayın kendisi ya da zarftaki hiçbir öğe okunamadığında `400` alır.
+- **NUL karakterleri** (`\u0000`, ör. PHP'nin anonim sınıf adlarında) metinlerden çıkarılır; PostgreSQL bunları saklayamaz.
+- **Performans işlemleri** eski SDK'lardaki gibi `/store/` adresine gelirse kabul edilir, saklanmaz.
 
 ## Uç noktalar
 

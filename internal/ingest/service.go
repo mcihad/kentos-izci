@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"time"
@@ -94,6 +95,18 @@ type Caller struct {
 	Key         *store.ResolvedKey
 	TransportIP string
 	Origin      string
+	// NoIPInference is set when the sender asked not to record TransportIP as
+	// the address of the event's user. Filters still see it.
+	NoIPInference bool
+}
+
+// userTransportIP is the sender's address as a candidate for the address of
+// the event's user.
+func (c *Caller) userTransportIP() netip.Addr {
+	if c.NoIPInference {
+		return netip.Addr{}
+	}
+	return parseAddrLoose(c.TransportIP)
 }
 
 // Authenticate resolves and checks the key of a request.
@@ -254,7 +267,7 @@ func (s *Service) Accept(ctx context.Context, c *Caller, events []*ingestv1.Even
 		if s.symbols != nil {
 			s.symbols.Symbolicate(ctx, project.OrgID, project.ProjectID, ev)
 		}
-		p, err := Normalize(ev, NormalizeOptions{Project: project, TransportIP: transport, Retention: s.cfg.Retention})
+		p, err := Normalize(ev, NormalizeOptions{Project: project, TransportIP: c.userTransportIP(), Retention: s.cfg.Retention})
 		if err != nil {
 			results[i].Outcome, results[i].Error = ingestv1.EventOutcome_EVENT_OUTCOME_INVALID, err.Error()
 			continue

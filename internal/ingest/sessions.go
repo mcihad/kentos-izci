@@ -26,6 +26,9 @@ const (
 	SessionCrashed  = "crashed"
 	SessionAbnormal = "abnormal"
 	SessionErrored  = "errored"
+	// SessionUnhandled is a session with an unhandled error the application
+	// survived: it counts as errored, not as crashed.
+	SessionUnhandled = "unhandled"
 )
 
 // Sessions older than this are dropped, like Sentry does: release health
@@ -101,15 +104,12 @@ func NewSessionRecorder(key []byte) *SessionRecorder {
 // accept normalizes release, environment and start time; ok is false when
 // the session is not recorded.
 func (r *SessionRecorder) accept(c *Caller, release, env string, started, now time.Time) (string, string, time.Time, bool) {
-	release = strings.TrimSpace(release)
+	release = strings.TrimSpace(storable(release))
 	if release == "" || len(release) > maxRelease || strings.ContainsAny(release, "\n\r\t") {
 		metrics.SessionsInvalid.Inc()
 		return "", "", time.Time{}, false
 	}
-	env = strings.ToLower(strings.TrimSpace(env))
-	if len(env) > maxShortString {
-		env = env[:maxShortString]
-	}
+	env = truncateUTF8(strings.ToLower(strings.TrimSpace(storable(env))), maxShortString)
 	if env == "" {
 		env = "production"
 	}
@@ -177,7 +177,12 @@ func (r *SessionRecorder) Record(c *Caller, u SessionUpdate, now time.Time) {
 		sc.Started++
 	}
 	crashed := status == SessionCrashed
-	if (u.Errors > 0 || crashed || status == SessionAbnormal || status == SessionErrored) && r.once("e|"+sid) {
+	errored := u.Errors > 0
+	switch status {
+	case SessionCrashed, SessionAbnormal, SessionErrored, SessionUnhandled:
+		errored = true
+	}
+	if errored && r.once("e|"+sid) {
 		sc.Errored++
 	}
 	if crashed && r.once("c|"+sid) {

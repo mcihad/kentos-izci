@@ -251,6 +251,7 @@ scrape_configs:
 | `izci_ingest_queue_full_total` | sayaç | Kuyruk dolu olduğu için geri çevrilen gönderimler. |
 | `izci_issues_created_total`, `izci_issues_regressed_total` | sayaç | Yeni açılan ve geri dönen hatalar. |
 | `izci_sentry_items_dropped_total{type}` | sayaç | İşlenmeden atılan Sentry öğeleri (`transaction`, `span`, `profile`, `replay_event`, …). |
+| `izci_sentry_items_invalid_total{type}` | sayaç | Okunamadığı için atlanan Sentry öğeleri (`event`, `session`, `check_in`, …). Zarfın kalan öğeleri işlenir. |
 | `izci_sentry_attachments_total{outcome}`, `izci_sentry_attachment_bytes_total` | sayaç | Olay ekleri: `stored`, `discarded` (proje ayarı ya da kabul edilmeyen olay), `too_large`; saklanan bayt. |
 | `izci_sentry_feedback_total{outcome}` | sayaç | Kullanıcı geri bildirimleri: `stored`, `duplicate`, `rejected`. |
 | `izci_sentry_sessions_total{outcome}` | sayaç | Sürüm sağlığı oturum güncellemeleri: `accepted`, `invalid` (sürümsüz, çok eski), `filtered` (yok sayılan ortam). |

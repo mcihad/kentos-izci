@@ -57,24 +57,24 @@ func shiftEvent(ev *ingestv1.Event, d time.Duration) {
 
 // feedbackContext is contexts.feedback of a Sentry feedback event.
 type feedbackContext struct {
-	Message           string `json:"message"`
-	ContactEmail      string `json:"contact_email"`
-	Name              string `json:"name"`
-	URL               string `json:"url"`
-	AssociatedEventID string `json:"associated_event_id"`
-	Source            string `json:"source"`
+	Message           text `json:"message"`
+	ContactEmail      text `json:"contact_email"`
+	Name              text `json:"name"`
+	URL               text `json:"url"`
+	AssociatedEventID text `json:"associated_event_id"`
+	Source            text `json:"source"`
 }
 
 // DecodeFeedback parses a "feedback" envelope item: an event whose
 // contexts.feedback holds what the user wrote.
 func DecodeFeedback(data []byte, drift time.Duration) (ingest.FeedbackInput, error) {
 	var raw struct {
-		EventID  string `json:"event_id"`
+		EventID  text `json:"event_id"`
 		Contexts struct {
 			Feedback feedbackContext `json:"feedback"`
 		} `json:"contexts"`
 	}
-	if err := json.Unmarshal(data, &raw); err != nil {
+	if err := unmarshalObject(data, &raw); err != nil {
 		return ingest.FeedbackInput{}, fmt.Errorf("invalid feedback JSON: %w", err)
 	}
 	ev, err := Decode(data)
@@ -85,18 +85,18 @@ func DecodeFeedback(data []byte, drift time.Duration) (ingest.FeedbackInput, err
 	delete(ev.GetContexts().GetCustom(), "feedback")
 	fb := raw.Contexts.Feedback
 	in := ingest.FeedbackInput{
-		FeedbackID: eventUUID(raw.EventID),
-		Name:       fb.Name,
-		Email:      fb.ContactEmail,
-		Message:    fb.Message,
-		URL:        fb.URL,
-		Source:     fb.Source,
+		FeedbackID: eventUUID(string(raw.EventID)),
+		Name:       string(fb.Name),
+		Email:      string(fb.ContactEmail),
+		Message:    string(fb.Message),
+		URL:        string(fb.URL),
+		Source:     string(fb.Source),
 		Event:      ev,
 	}
 	if in.Source == "" {
 		in.Source = "api"
 	}
-	if id, err := uuid.Parse(fb.AssociatedEventID); err == nil {
+	if id, err := uuid.Parse(string(fb.AssociatedEventID)); err == nil {
 		in.EventID = &id
 	}
 	return in, nil
@@ -106,16 +106,16 @@ func DecodeFeedback(data []byte, drift time.Duration) (ingest.FeedbackInput, err
 // ({"event_id", "name", "email", "comments"}).
 func DecodeUserReport(data []byte) (ingest.FeedbackInput, error) {
 	var r struct {
-		EventID  string `json:"event_id"`
-		Name     string `json:"name"`
-		Email    string `json:"email"`
-		Comments string `json:"comments"`
+		EventID  text `json:"event_id"`
+		Name     text `json:"name"`
+		Email    text `json:"email"`
+		Comments text `json:"comments"`
 	}
-	if err := json.Unmarshal(data, &r); err != nil {
+	if err := unmarshalObject(data, &r); err != nil {
 		return ingest.FeedbackInput{}, fmt.Errorf("invalid user report JSON: %w", err)
 	}
-	in := ingest.FeedbackInput{Name: r.Name, Email: r.Email, Message: r.Comments, Source: "user_report"}
-	if id, err := uuid.Parse(r.EventID); err == nil {
+	in := ingest.FeedbackInput{Name: string(r.Name), Email: string(r.Email), Message: string(r.Comments), Source: "user_report"}
+	if id, err := uuid.Parse(string(r.EventID)); err == nil {
 		in.EventID = &id
 	}
 	// Reports carry no id of their own: derive one so that a retried
@@ -136,20 +136,20 @@ func eventUUID(s string) uuid.UUID {
 // DecodeSession parses a "session" item.
 func DecodeSession(data []byte, drift time.Duration) (ingest.SessionUpdate, error) {
 	var s struct {
-		SID       string          `json:"sid"`
-		DID       any             `json:"did"`
-		Init      bool            `json:"init"`
+		SID       text            `json:"sid"`
+		DID       text            `json:"did"`
+		Init      flag            `json:"init"`
 		Started   json.RawMessage `json:"started"`
 		Timestamp json.RawMessage `json:"timestamp"`
-		Status    string          `json:"status"`
-		Errors    int             `json:"errors"`
+		Status    text            `json:"status"`
+		Errors    integer         `json:"errors"`
 		Attrs     sessionAttrs    `json:"attrs"`
 	}
-	if err := json.Unmarshal(data, &s); err != nil {
+	if err := unmarshalObject(data, &s); err != nil {
 		return ingest.SessionUpdate{}, fmt.Errorf("invalid session JSON: %w", err)
 	}
-	u := ingest.SessionUpdate{SID: s.SID, DistinctID: anyString(s.DID), Init: s.Init, Status: s.Status, Errors: s.Errors,
-		Release: s.Attrs.Release, Environment: s.Attrs.Environment}
+	u := ingest.SessionUpdate{SID: string(s.SID), DistinctID: string(s.DID), Init: s.Init.value, Status: string(s.Status),
+		Errors: int(s.Errors.positive()), Release: string(s.Attrs.Release), Environment: string(s.Attrs.Environment)}
 	if u.Status == "" {
 		u.Status = ingest.SessionOK
 	}
@@ -162,30 +162,34 @@ func DecodeSession(data []byte, drift time.Duration) (ingest.SessionUpdate, erro
 }
 
 type sessionAttrs struct {
-	Release     string `json:"release"`
-	Environment string `json:"environment"`
+	Release     text `json:"release"`
+	Environment text `json:"environment"`
 }
 
 // DecodeSessionAggregates parses a "sessions" item.
 func DecodeSessionAggregates(data []byte, drift time.Duration) ([]ingest.SessionAggregate, error) {
 	var s struct {
 		Aggregates []struct {
-			Started  json.RawMessage `json:"started"`
-			DID      any             `json:"did"`
-			Exited   int             `json:"exited"`
-			Errored  int             `json:"errored"`
-			Abnormal int             `json:"abnormal"`
-			Crashed  int             `json:"crashed"`
+			Started   json.RawMessage `json:"started"`
+			DID       text            `json:"did"`
+			Exited    integer         `json:"exited"`
+			Errored   integer         `json:"errored"`
+			Unhandled integer         `json:"unhandled"`
+			Abnormal  integer         `json:"abnormal"`
+			Crashed   integer         `json:"crashed"`
 		} `json:"aggregates"`
 		Attrs sessionAttrs `json:"attrs"`
 	}
-	if err := json.Unmarshal(data, &s); err != nil {
+	if err := unmarshalObject(data, &s); err != nil {
 		return nil, fmt.Errorf("invalid sessions JSON: %w", err)
 	}
 	out := make([]ingest.SessionAggregate, 0, len(s.Aggregates))
 	for _, a := range s.Aggregates {
-		agg := ingest.SessionAggregate{DistinctID: anyString(a.DID), Exited: a.Exited, Errored: a.Errored,
-			Abnormal: a.Abnormal, Crashed: a.Crashed, Release: s.Attrs.Release, Environment: s.Attrs.Environment}
+		// Unhandled sessions had an error that did not end the application:
+		// errored, but not crashed.
+		agg := ingest.SessionAggregate{DistinctID: string(a.DID), Exited: int(a.Exited.value),
+			Errored: int(a.Errored.value) + int(a.Unhandled.value), Abnormal: int(a.Abnormal.value), Crashed: int(a.Crashed.value),
+			Release: string(s.Attrs.Release), Environment: string(s.Attrs.Environment)}
 		if t, ok := parseTime(a.Started); ok {
 			agg.Started = t.Add(drift)
 		}
@@ -194,20 +198,37 @@ func DecodeSessionAggregates(data []byte, drift time.Duration) ([]ingest.Session
 	return out, nil
 }
 
+// forbidsIPInference reports whether the SDK of an event or feedback item
+// asks not to derive the user's address from the request: sdk.settings.infer_ip
+// is "never", which the JavaScript SDKs send unless the application allows
+// personal data.
+func forbidsIPInference(payload []byte) bool {
+	if !bytes.Contains(payload, []byte(`"infer_ip"`)) {
+		return false
+	}
+	var e struct {
+		SDK struct {
+			Settings struct {
+				InferIP text `json:"infer_ip"`
+			} `json:"settings"`
+		} `json:"sdk"`
+	}
+	return unmarshalObject(payload, &e) == nil && e.SDK.Settings.InferIP == "never"
+}
+
 // recordClientReport counts what the SDK says it dropped before sending.
 func recordClientReport(data []byte) {
 	var r struct {
 		DiscardedEvents []struct {
-			Reason   string `json:"reason"`
-			Category string `json:"category"`
-			Quantity int    `json:"quantity"`
+			Reason   text    `json:"reason"`
+			Category text    `json:"category"`
+			Quantity integer `json:"quantity"`
 		} `json:"discarded_events"`
 	}
-	dec := json.NewDecoder(bytes.NewReader(data))
-	if dec.Decode(&r) != nil {
+	if unmarshalObject(data, &r) != nil {
 		return
 	}
 	for _, d := range r.DiscardedEvents {
-		metrics.ClientDiscarded(strings.ToLower(d.Reason), strings.ToLower(d.Category), d.Quantity)
+		metrics.ClientDiscarded(strings.ToLower(string(d.Reason)), strings.ToLower(string(d.Category)), int(d.Quantity.positive()))
 	}
 }

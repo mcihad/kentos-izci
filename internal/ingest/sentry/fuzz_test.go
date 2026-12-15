@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
 // FuzzEnvelope feeds arbitrary bytes to the envelope parser and the item
@@ -30,7 +32,8 @@ func FuzzEnvelope(f *testing.F) {
 	})
 }
 
-// FuzzDecodeEvent feeds arbitrary JSON to the event decoder.
+// FuzzDecodeEvent feeds arbitrary JSON to the event decoder; every event it
+// returns can be stored.
 func FuzzDecodeEvent(f *testing.F) {
 	files, _ := filepath.Glob(filepath.Join("testdata", "sdk", "*.envelope"))
 	for _, name := range files {
@@ -47,8 +50,17 @@ func FuzzDecodeEvent(f *testing.F) {
 		}
 	}
 	f.Add([]byte(`{"exception":{"values":[{"type":"E","value":"v","stacktrace":{"frames":[{"lineno":-1}]}}]}}`))
+	f.Add([]byte(`{"message":{"message":"%s {0}","params":[1,{}]},"timestamp":"0001-01-01T00:00:00+03:00","extra":{"n":1e999}}`))
 	f.Fuzz(func(t *testing.T, data []byte) {
-		_, _ = Decode(data)
+		ev, err := Decode(data)
+		if err != nil {
+			return
+		}
+		// Events are stored as JSON, which refuses what protobuf cannot
+		// represent (years after 9999, infinite numbers, invalid UTF-8).
+		if _, err := protojson.Marshal(ev); err != nil {
+			t.Fatalf("a decoded event cannot be stored: %v", err)
+		}
 	})
 }
 

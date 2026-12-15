@@ -291,10 +291,20 @@ func globPattern(glob string) *regexp.Regexp {
 
 var reVariable = regexp.MustCompile(`\{\{\s*([^}]*?)\s*\}\}`)
 
+func knownVariable(name string) bool {
+	return fingerprintVariables[name] || (strings.HasPrefix(name, "tags.") && len(name) > len("tags."))
+}
+
+// sentryVariables are the short names Sentry accepts in the fingerprints
+// applications set.
+var sentryVariables = map[string]string{
+	"type": "error.type", "value": "error.value", "function": "stack.function", "module": "stack.module",
+}
+
 func checkVariables(part string) *ruleError {
 	for _, m := range reVariable.FindAllStringSubmatch(part, -1) {
 		name := strings.ToLower(m[1])
-		if !fingerprintVariables[name] && !(strings.HasPrefix(name, "tags.") && len(name) > len("tags.")) {
+		if !knownVariable(name) {
 			return problem(apiv1.GroupingRuleProblemKind_GROUPING_RULE_PROBLEM_KIND_UNKNOWN_VARIABLE, m[1], "unknown variable {{ %s }}", m[1])
 		}
 		if name == "default" && !isDefaultMarker(part) {
@@ -539,16 +549,27 @@ func (rule *FingerprintRule) expand(e eventFacts, def []string) []string {
 			comps = append(comps, def...)
 			continue
 		}
-		v := reVariable.ReplaceAllStringFunc(p, func(s string) string {
-			name := strings.ToLower(reVariable.FindStringSubmatch(s)[1])
-			if v := e.variable(name); v != "" {
-				return v
-			}
-			return "<none>"
-		})
-		comps = append(comps, "rule:"+v)
+		comps = append(comps, "rule:"+e.fill(p))
 	}
 	return comps
+}
+
+// fill replaces the variables of a fingerprint part with the event's values;
+// unknown ones stay as written.
+func (e eventFacts) fill(part string) string {
+	return reVariable.ReplaceAllStringFunc(part, func(s string) string {
+		name := strings.ToLower(reVariable.FindStringSubmatch(s)[1])
+		if full, ok := sentryVariables[name]; ok {
+			name = full
+		}
+		if name == "default" || !knownVariable(name) {
+			return s
+		}
+		if v := e.variable(name); v != "" {
+			return v
+		}
+		return "<none>"
+	})
 }
 
 // RegroupStored computes the grouping a stored (already normalized) event

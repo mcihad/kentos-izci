@@ -1,0 +1,3 @@
+{"sdk":{"name":"sentry.dotnet","version":"7.0.1"},"sent_at":"2026-12-15T05:47:58.749947+00:00"}
+{"type":"check_in","length":226}
+{"check_in_id":"fee33ac5d8034d56a78a3ca1622ad482","monitor_slug":"gece-yedegi","status":"ok","duration":2,"release":"kalem@2.1.0","environment":"production","contexts":{"trace":{"trace_id":"def0919ecd584eeebcbc0decee10ff2d"}}}

@@ -157,7 +157,7 @@ func (s *Service) AcceptFeedback(ctx context.Context, c *Caller, in FeedbackInpu
 	rk := c.Key
 	project := ProjectContext{OrgID: rk.Key.OrgID, OrgSlug: rk.OrgSlug, ProjectID: rk.Key.ProjectID, ProjectSlug: rk.ProjectSlug,
 		Settings: rk.ProjectSettings}
-	p, err := Normalize(ev, NormalizeOptions{Project: project, TransportIP: parseAddrLoose(c.TransportIP), Retention: s.cfg.Retention})
+	p, err := Normalize(ev, NormalizeOptions{Project: project, TransportIP: c.userTransportIP(), Retention: s.cfg.Retention})
 	if err != nil {
 		metrics.FeedbackRejected.Inc()
 		return err
@@ -193,12 +193,7 @@ func (s *Service) AcceptFeedback(ctx context.Context, c *Caller, in FeedbackInpu
 }
 
 func clip(s string, n int) string {
-	s = strings.TrimSpace(s)
-	for len(s) > n {
-		_, size := utf8.DecodeLastRuneInString(s)
-		s = s[:len(s)-size]
-	}
-	return s
+	return truncateUTF8(strings.TrimSpace(storable(s)), n)
 }
 
 // SessionRecorder returns the recorder of release health, or nil.

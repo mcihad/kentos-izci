@@ -41,7 +41,8 @@ const maxGroupingFrames = 30
 // ComputeGrouping implements grouping v1 (documented in docs/gruplama.md):
 //
 //  1. A custom Event.fingerprint wins; "{{ default }}" expands to the
-//     default components.
+//     default components and variables such as "{{ error.type }}" to the
+//     event's values.
 //  2. Stack traces: for the primary exception and up to two causes, the
 //     exception type plus, per frame, the normalized module, function and
 //     file name. Only in-app frames count when any exist; line numbers never
@@ -72,7 +73,7 @@ func ComputeGroupingWith(ev *ingestv1.Event, platform string, rules *GroupingRul
 			if isDefaultMarker(f) {
 				comps = append(comps, def...)
 			} else {
-				comps = append(comps, "custom:"+f)
+				comps = append(comps, "custom:"+facts.fill(f))
 			}
 		}
 		return finalize(StrategyCustom, comps)

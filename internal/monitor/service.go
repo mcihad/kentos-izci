@@ -136,14 +136,11 @@ func NormalizeSlug(raw string) string {
 
 // NormalizeEnvironment applies the ingest rules for environments.
 func NormalizeEnvironment(env string) string {
-	env = strings.ToLower(strings.TrimSpace(env))
+	env = strings.ToLower(strings.TrimSpace(storable(env)))
 	if env == "" {
 		return "production"
 	}
-	if len(env) > 64 {
-		env = env[:64]
-	}
-	return env
+	return truncate(env, 64)
 }
 
 // Process stores a check-in: it creates or updates the monitor when the
@@ -169,6 +166,7 @@ func (s *Service) Process(ctx context.Context, t Target, in CheckIn) (uuid.UUID,
 		}
 	}
 	env := NormalizeEnvironment(in.Environment)
+	in.Release, in.TraceID = storable(in.Release), storable(in.TraceID)
 	now := in.Received
 	if now.IsZero() {
 		now = s.now()
@@ -533,6 +531,12 @@ func durationMS(measured *time.Duration, fallback time.Duration) *int {
 	}
 	ms := int(min(d.Milliseconds(), int64(1<<31-1)))
 	return &ms
+}
+
+// storable removes what PostgreSQL refuses to store in text: NUL characters
+// and invalid UTF-8, which URL parameters can carry.
+func storable(s string) string {
+	return strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", ""), "\uFFFD")
 }
 
 func truncate(s string, n int) string {

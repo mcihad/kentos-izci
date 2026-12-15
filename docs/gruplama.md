@@ -22,6 +22,8 @@ Olay `fingerprint` taşıyorsa grubu o belirler:
 "fingerprint": ["{{ default }}", "sivas-belediyesi"]
 ```
 
+Uygulamanın gönderdiği parmak izinde, [parmak izi kurallarındaki](#parmak-izi-kuralları) değişkenler de kullanılabilir: `["{{ error.type }}", "{{ transaction }}"]` gibi. Sentry'nin kısa adları (`{{ type }}`, `{{ value }}`, `{{ function }}`, `{{ module }}`) aynı anlama gelir. İzci'nin bilmediği bir değişken yazıldığı gibi kalır.
+
 Go SDK'da: `izci.WithFingerprint(...)` ya da `scope.SetFingerprint(...)`.
 
 ### 2. Yığın izi

@@ -130,3 +130,24 @@ func TestGroupingStrategies(t *testing.T) {
 		t.Error("identical custom fingerprints must group regardless of content")
 	}
 }
+
+// TestFingerprintVariables: applications may use Sentry's variables in the
+// fingerprints they set; without them every event would share one group.
+func TestFingerprintVariables(t *testing.T) {
+	ev := excEvent("System.TimeoutException", "order 17 timed out", frame("Orders", "Approve", "a.cs", 1, true))
+	ev.Transaction, ev.Tags = "POST /orders", map[string]string{"queue": "mail"}
+	for part, want := range map[string]string{
+		"{{ type }}":                     "custom:System.TimeoutException",
+		"{{error.type}}-{{ function }}":  "custom:System.TimeoutException-Approve",
+		"{{ value }}":                    "custom:order <num> timed out",
+		"{{ transaction }}":              "custom:POST /orders",
+		"{{ tags.queue }}/{{ tags.no }}": "custom:mail/<none>",
+		"{{ colour }}":                   "custom:{{ colour }}", // not a variable
+		"plain":                          "custom:plain",
+	} {
+		ev.Fingerprint = []string{part}
+		if got := ComputeGrouping(ev, "dotnet").Components; len(got) != 1 || got[0] != want {
+			t.Errorf("%s: %q, want %q", part, got, want)
+		}
+	}
+}

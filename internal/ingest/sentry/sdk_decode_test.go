@@ -11,7 +11,7 @@ import (
 )
 
 // The testdata/sdk envelopes were recorded from unmodified Sentry SDKs
-// (Sentry .NET 6.11.1 console and ASP.NET Core, @sentry/node 11.0.0,
+// (Sentry .NET 6.11.1 and 7.0.1 console and ASP.NET Core, @sentry/node 11.0.0,
 // @sentry/browser 11.0.0, sentry-python 2.70.0, sentry (Dart) 9.30.1,
 // sentry (Rust) 0.49.3) pointed at izci, with keys, paths and host names
 // replaced.
@@ -64,13 +64,15 @@ func TestSDKFixturesDecode(t *testing.T) {
 				_, err = DecodeSession(it.payload, 0)
 			case "sessions":
 				_, err = DecodeSessionAggregates(it.payload, 0)
+			case "check_in":
+				_, err = DecodeCheckIn(it.payload, 0)
 			}
 			if err != nil {
 				t.Errorf("%s: %s: %v", f, it.typ, err)
 			}
 		}
 	}
-	for _, typ := range []string{"event", "attachment", "feedback", "session", "client_report", "transaction", "span"} {
+	for _, typ := range []string{"event", "attachment", "feedback", "session", "client_report", "check_in", "transaction", "span"} {
 		if seen[typ] == 0 {
 			t.Errorf("the fixtures contain no %s item", typ)
 		}

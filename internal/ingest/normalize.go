@@ -113,6 +113,7 @@ func Normalize(ev *ingestv1.Event, opt NormalizeOptions) (*Processed, error) {
 		strings.TrimSpace(ev.GetMessage().GetTemplate()) == "" && !hasCrashedThread(ev)) {
 		return nil, ErrEmptyEvent
 	}
+	makeStorable(ev.ProtoReflect())
 	settings := opt.Project.Settings
 	privacy := settings.GetPrivacy()
 	scrub := NewScrubber(privacy.GetScrubFields(), privacy.GetSafeFields())
@@ -918,7 +919,7 @@ func describe(ev *ingestv1.Event, p *Processed) {
 		if p.Location.Filename == "" {
 			p.Location.Filename = top.GetAbsPath()
 		}
-		file := normalizeDisplayFile(p.Location.Filename)
+		file := storable(normalizeDisplayFile(p.Location.Filename)) // decoded from a URL
 		fn := top.GetFunction()
 		switch fn {
 		case "?", "<anonymous>", "<unknown>", "Object.<anonymous>":

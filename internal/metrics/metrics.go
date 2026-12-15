@@ -71,13 +71,30 @@ var sentryItemTypes = []string{
 	"profile_chunk", "replay_event", "replay_recording", "replay_video", "span", "statsd", "user_report", "feedback",
 }
 
-var sentryDropped = func() map[string]*vm.Counter {
+var sentryDropped = sentryItemCounters("izci_sentry_items_dropped_total", sentryItemTypes)
+
+// sentryProcessedTypes are the item types izci processes.
+var sentryProcessedTypes = []string{"event", "feedback", "user_report", "session", "sessions", "check_in"}
+
+var sentryInvalid = sentryItemCounters("izci_sentry_items_invalid_total", sentryProcessedTypes)
+
+func sentryItemCounters(name string, types []string) map[string]*vm.Counter {
 	m := map[string]*vm.Counter{}
-	for _, t := range append(sentryItemTypes, "other") {
-		m[t] = shared.NewCounter(fmt.Sprintf(`izci_sentry_items_dropped_total{type=%q}`, t))
+	for _, t := range append(types[:len(types):len(types)], "other") {
+		m[t] = shared.NewCounter(fmt.Sprintf(`%s{type=%q}`, name, t))
 	}
 	return m
-}()
+}
+
+// SentryItemInvalid counts an envelope item that could not be read and was
+// skipped.
+func SentryItemInvalid(itemType string) {
+	c := sentryInvalid[itemType]
+	if c == nil {
+		c = sentryInvalid["other"]
+	}
+	c.Inc()
+}
 
 // SentryItemDropped counts a Sentry envelope item izci does not process
 // (performance data, sessions, attachments, …).

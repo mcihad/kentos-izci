@@ -19,12 +19,12 @@ import (
 
 // checkInPayload is a Sentry check_in envelope item.
 type checkInPayload struct {
-	CheckInID     string                     `json:"check_in_id"`
-	MonitorSlug   string                     `json:"monitor_slug"`
-	Status        string                     `json:"status"`
+	CheckInID     text                       `json:"check_in_id"`
+	MonitorSlug   text                       `json:"monitor_slug"`
+	Status        text                       `json:"status"`
 	Duration      *float64                   `json:"duration"`
-	Release       string                     `json:"release"`
-	Environment   string                     `json:"environment"`
+	Release       text                       `json:"release"`
+	Environment   text                       `json:"environment"`
 	Contexts      map[string]json.RawMessage `json:"contexts"`
 	MonitorConfig *monitorConfigPayload      `json:"monitor_config"`
 }
@@ -47,13 +47,13 @@ type monitorConfigPayload struct {
 // DecodeCheckIn decodes a check_in envelope item.
 func DecodeCheckIn(data []byte, drift time.Duration) (monitor.CheckIn, error) {
 	var p checkInPayload
-	if err := json.Unmarshal(data, &p); err != nil {
+	if err := unmarshalObject(data, &p); err != nil {
 		return monitor.CheckIn{}, fmt.Errorf("check-in is not valid JSON: %w", err)
 	}
-	in := monitor.CheckIn{MonitorSlug: p.MonitorSlug, Status: p.Status, Release: p.Release,
-		Environment: p.Environment, Received: time.Now().Add(drift)}
+	in := monitor.CheckIn{MonitorSlug: string(p.MonitorSlug), Status: string(p.Status), Release: string(p.Release),
+		Environment: string(p.Environment), Received: time.Now().Add(drift)}
 	if p.CheckInID != "" {
-		id, err := uuid.Parse(p.CheckInID)
+		id, err := uuid.Parse(string(p.CheckInID))
 		if err != nil {
 			return in, errors.New("check_in_id must be a UUID")
 		}
