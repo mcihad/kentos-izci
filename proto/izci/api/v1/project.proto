@@ -735,7 +735,9 @@ message CreateApiKeyRequest {
   // Allowed browser origins, e.g. ["https://kalem.example.com"].
   repeated string allowed_origins = 4 [(buf.validate.field).repeated = {
     max_items: 20
-    items: {string: {uri: true}}
+    items: {
+      string: {uri: true}
+    }
   }];
 
   // Maximum events per minute (0 = project limit).

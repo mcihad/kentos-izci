@@ -166,7 +166,9 @@ message MarkNotificationsReadRequest {
   // Notification ids; ignored when all is set.
   repeated string ids = 1 [(buf.validate.field).repeated = {
     max_items: 100
-    items: {string: {uuid: true}}
+    items: {
+      string: {uuid: true}
+    }
   }];
 
   // Mark every notification of the caller read.

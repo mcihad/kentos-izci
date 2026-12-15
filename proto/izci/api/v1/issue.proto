@@ -547,7 +547,9 @@ message UpdateIssuesRequest {
   repeated string issue_ids = 1 [(buf.validate.field).repeated = {
     min_items: 1
     max_items: 100
-    items: {string: {uuid: true}}
+    items: {
+      string: {uuid: true}
+    }
   }];
 
   // New status; unchanged when unset.
@@ -766,7 +768,9 @@ message DeleteIssuesRequest {
   repeated string issue_ids = 1 [(buf.validate.field).repeated = {
     min_items: 1
     max_items: 100
-    items: {string: {uuid: true}}
+    items: {
+      string: {uuid: true}
+    }
   }];
 }
 
@@ -804,7 +808,9 @@ message MergeIssuesRequest {
   repeated string issue_ids = 2 [(buf.validate.field).repeated = {
     min_items: 1
     max_items: 100
-    items: {string: {uuid: true}}
+    items: {
+      string: {uuid: true}
+    }
   }];
 }
 

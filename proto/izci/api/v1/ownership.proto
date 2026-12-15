@@ -255,7 +255,9 @@ message SetOwnerAliasRequest {
   // Member ids in order; empty removes the alias.
   repeated string user_ids = 2 [(buf.validate.field).repeated = {
     max_items: 50
-    items: {string: {uuid: true}}
+    items: {
+      string: {uuid: true}
+    }
   }];
 }
 

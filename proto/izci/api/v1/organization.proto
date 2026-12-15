@@ -113,7 +113,9 @@ message OrganizationSettings {
   // first sign in with OpenID Connect, e.g. ["kentos.com.tr"].
   repeated string auto_join_domains = 2 [(buf.validate.field).repeated = {
     max_items: 20
-    items: {string: {hostname: true}}
+    items: {
+      string: {hostname: true}
+    }
   }];
 
   // Role granted to users who join through auto_join_domains.
