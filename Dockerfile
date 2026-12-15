@@ -65,7 +65,10 @@ RUN npm install --global --ignore-scripts --no-fund --no-audit "opencode-ai@${OP
 
 # --- Runtime -----------------------------------------------------------------
 FROM debian:${DEBIAN_VERSION}-slim AS runtime-false
+# The base image is rebuilt less often than Debian publishes security
+# updates, so install what it lacks.
 RUN apt-get update \
+ && apt-get upgrade --yes \
  && apt-get install --yes --no-install-recommends ca-certificates git \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --user-group --home-dir /var/lib/izci --create-home --shell /usr/sbin/nologin izci

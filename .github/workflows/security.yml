@@ -102,6 +102,10 @@ jobs:
             VERSION=scan-${{ github.sha }}
             COMMIT=${{ github.sha }}
           cache-from: type=gha
+          # A cached layer would keep the Debian packages of the day it was
+          # built and hide their updates from the scan.
+          pull: true
+          no-cache-filters: runtime-false
       - name: Scan the image for fixable vulnerabilities
         uses: aquasecurity/trivy-action@v0.36.0
         with:
