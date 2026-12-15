@@ -363,8 +363,14 @@ func TestFixRunBranchAndPullRequest(t *testing.T) {
 	if got := f.aiState(t, issue); got != store.AiStateFixProposed {
 		t.Fatalf("issue AI state %d", got)
 	}
-	if _, err := os.Stat(filepath.Join(f.dataDir, "ai", "work", run.ID.String())); !os.IsNotExist(err) {
-		t.Fatalf("checkout was not removed: %v", err)
+	// The runner removes the checkout right after it saves the result.
+	checkout := filepath.Join(f.dataDir, "ai", "work", run.ID.String())
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+		if _, err := os.Stat(checkout); os.IsNotExist(err) {
+			break
+		} else if time.Now().After(deadline) {
+			t.Fatalf("checkout was not removed: %v", err)
+		}
 	}
 
 	// The branch holds exactly the reviewed diff on top of the release.
