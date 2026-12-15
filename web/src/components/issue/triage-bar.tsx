@@ -1,19 +1,18 @@
 import { create } from "@bufbuild/protobuf";
 import { DurationSchema } from "@bufbuild/protobuf/wkt";
 import { useQuery } from "@connectrpc/connect-query";
+import { ActionMenu, type MenuEntry } from "@kentos/components/common/action-menu";
+import { SplitButton } from "@kentos/components/common/button-group";
 import { UserAvatar } from "@kentos/components/common/user-avatar";
 import { Button } from "@kentos/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@kentos/components/ui/dropdown-menu";
-import { CheckIcon, ChevronDownIcon, EyeOffIcon, RotateCcwIcon, UserRoundIcon } from "lucide-react";
+  CheckIcon,
+  ChevronDownIcon,
+  EyeOffIcon,
+  RotateCcwIcon,
+  UserRoundIcon,
+  UserRoundXIcon,
+} from "lucide-react";
 import { DeleteIssueButton } from "@/components/issue/delete-issue";
 import { FollowButton } from "@/components/issue/follow-button";
 import { IssueStatus, Priority } from "@/gen/izci/api/v1/common_pb";
@@ -39,45 +38,70 @@ export function TriageBar({ issue, writable }: { issue: Issue; writable: boolean
   if (!s) return null;
   const ids = [s.id];
   const disabled = !writable || triage.pending;
+  const resolveEntries: MenuEntry[] = [
+    { label: "Sonraki sürümde çözüldü", onSelect: () => void triage.resolve(ids, { inNextRelease: true }) },
+  ];
+  if (issue.lastRelease) {
+    resolveEntries.push({
+      label: `${issue.lastRelease} sürümünde çözüldü`,
+      onSelect: () => void triage.resolve(ids, { inRelease: issue.lastRelease }),
+    });
+  }
+  const ignoreEntries: MenuEntry[] = [
+    { label: "Süresiz yoksay", onSelect: () => void triage.ignore(ids) },
+    { label: "Artış görülene kadar", onSelect: () => void triage.ignore(ids, { untilEscalating: true }) },
+    { type: "separator" },
+    { type: "label", label: "Belirli bir süre" },
+    { label: "1 saat", onSelect: () => void triage.ignore(ids, { duration: hours(1) }) },
+    { label: "24 saat", onSelect: () => void triage.ignore(ids, { duration: hours(24) }) },
+    { label: "1 hafta", onSelect: () => void triage.ignore(ids, { duration: hours(24 * 7) }) },
+    { type: "separator" },
+    { type: "label", label: "Olay sayısına göre" },
+    { label: "100 olay daha gelene kadar", onSelect: () => void triage.ignore(ids, { count: 100n }) },
+    { label: "1.000 olay daha gelene kadar", onSelect: () => void triage.ignore(ids, { count: 1000n }) },
+  ];
+  const assignEntries: MenuEntry[] = [];
+  if (s.assignee?.id !== triage.me) {
+    assignEntries.push({
+      label: "Bana ata",
+      icon: UserRoundIcon,
+      onSelect: () => void triage.assign(ids, triage.me),
+    });
+  }
+  if (s.assignee) {
+    assignEntries.push({
+      label: "Atamayı kaldır",
+      icon: UserRoundXIcon,
+      onSelect: () => void triage.assign(ids, ""),
+    });
+  }
+  assignEntries.push(
+    { type: "separator" },
+    { type: "label", label: "Üyeler" },
+    ...(members.data?.members ?? []).map((m) => {
+      const name = m.user?.name || m.user?.email || "";
+      return {
+        label: name,
+        media: <UserAvatar name={name} src={m.user?.avatarUrl} size="xs" />,
+        checked: s.assignee?.id === m.user?.id,
+        onSelect: () => void triage.assign(ids, m.user?.id ?? ""),
+      };
+    }),
+  );
 
   return (
     <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
       {s.status === IssueStatus.UNRESOLVED ? (
-        <div className="flex">
-          <Button
-            size="sm"
-            className="flex-1 rounded-r-none"
-            disabled={disabled}
-            onClick={() => void triage.resolve(ids)}
-          >
-            <CheckIcon className="size-4" />
-            Çöz
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="sm"
-                className="rounded-l-none border-primary-foreground/20 border-l px-1.5"
-                disabled={disabled}
-                aria-label="Çözme seçenekleri"
-              >
-                <ChevronDownIcon className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64">
-              <DropdownMenuItem onSelect={() => void triage.resolve(ids, { inNextRelease: true })}>
-                Sonraki sürümde çözüldü
-              </DropdownMenuItem>
-              {issue.lastRelease ? (
-                <DropdownMenuItem onSelect={() => void triage.resolve(ids, { inRelease: issue.lastRelease })}>
-                  <span className="truncate">
-                    <span className="font-mono">{issue.lastRelease}</span> sürümünde çözüldü
-                  </span>
-                </DropdownMenuItem>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <SplitButton
+          size="sm"
+          label="Çöz"
+          icon={CheckIcon}
+          menuLabel="Çözme seçenekleri"
+          disabled={disabled}
+          onClick={() => void triage.resolve(ids)}
+          entries={resolveEntries}
+          className="max-sm:w-full max-sm:[&>button:first-child]:flex-1"
+        />
       ) : (
         <Button
           size="sm"
@@ -91,102 +115,38 @@ export function TriageBar({ issue, writable }: { issue: Issue; writable: boolean
         </Button>
       )}
       {s.status === IssueStatus.UNRESOLVED ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="outline" disabled={disabled}>
-              <EyeOffIcon className="size-4" />
-              Yoksay
-              <ChevronDownIcon className="size-4 text-muted-foreground" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-64">
-            <DropdownMenuItem onSelect={() => void triage.ignore(ids)}>Süresiz yoksay</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void triage.ignore(ids, { untilEscalating: true })}>
-              Artış görülene kadar
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="font-normal text-muted-foreground text-sm">
-              Belirli bir süre
-            </DropdownMenuLabel>
-            <DropdownMenuItem onSelect={() => void triage.ignore(ids, { duration: hours(1) })}>
-              1 saat
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void triage.ignore(ids, { duration: hours(24) })}>
-              24 saat
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void triage.ignore(ids, { duration: hours(24 * 7) })}>
-              1 hafta
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="font-normal text-muted-foreground text-sm">
-              Olay sayısına göre
-            </DropdownMenuLabel>
-            <DropdownMenuItem onSelect={() => void triage.ignore(ids, { count: 100n })}>
-              100 olay daha gelene kadar
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void triage.ignore(ids, { count: 1000n })}>
-              1.000 olay daha gelene kadar
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : null}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline" disabled={disabled} className="min-w-0 sm:max-w-52">
-            {s.assignee ? (
-              <UserAvatar
-                name={s.assignee.name || s.assignee.email}
-                src={s.assignee.avatarUrl}
-                className="size-4"
-              />
-            ) : (
-              <UserRoundIcon className="size-4" />
-            )}
-            <span className="truncate">{s.assignee ? s.assignee.name || s.assignee.email : "Ata"}</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-64">
-          {s.assignee?.id !== triage.me ? (
-            <DropdownMenuItem onSelect={() => void triage.assign(ids, triage.me)}>Bana ata</DropdownMenuItem>
-          ) : null}
-          {s.assignee ? (
-            <DropdownMenuItem onSelect={() => void triage.assign(ids, "")}>Atamayı kaldır</DropdownMenuItem>
-          ) : null}
-          <DropdownMenuSeparator />
-          <DropdownMenuLabel className="font-normal text-muted-foreground text-sm">Üyeler</DropdownMenuLabel>
-          {members.data?.members.map((m) => (
-            <DropdownMenuItem key={m.user?.id} onSelect={() => void triage.assign(ids, m.user?.id ?? "")}>
-              <UserAvatar
-                name={m.user?.name || m.user?.email || ""}
-                src={m.user?.avatarUrl}
-                className="size-5"
-              />
-              <span className="min-w-0 flex-1 truncate">{m.user?.name || m.user?.email}</span>
-              {s.assignee?.id === m.user?.id ? <CheckIcon className="size-4 text-brand-ink" /> : null}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline" disabled={disabled} className="min-w-0">
-            <span className="truncate">Öncelik: {priorityLabels[s.priority] || "Orta"}</span>
+        <ActionMenu title="Yoksay" align="start" entries={ignoreEntries}>
+          <Button size="sm" variant="outline" disabled={disabled}>
+            <EyeOffIcon className="size-4" />
+            Yoksay
             <ChevronDownIcon className="size-4 text-muted-foreground" />
           </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuRadioGroup
-            value={String(s.priority)}
-            onValueChange={(v) => void triage.setPriority(ids, Number(v) as Priority)}
-          >
-            {[Priority.CRITICAL, Priority.HIGH, Priority.MEDIUM, Priority.LOW].map((p) => (
-              <DropdownMenuRadioItem key={p} value={String(p)}>
-                {priorityLabels[p]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </ActionMenu>
+      ) : null}
+      <ActionMenu title="Ata" align="start" entries={assignEntries} contentClassName="w-64">
+        <Button size="sm" variant="outline" disabled={disabled} className="min-w-0 sm:max-w-52">
+          {s.assignee ? (
+            <UserAvatar name={s.assignee.name || s.assignee.email} src={s.assignee.avatarUrl} size="xs" />
+          ) : (
+            <UserRoundIcon className="size-4" />
+          )}
+          <span className="truncate">{s.assignee ? s.assignee.name || s.assignee.email : "Ata"}</span>
+        </Button>
+      </ActionMenu>
+      <ActionMenu
+        title="Öncelik"
+        align="start"
+        entries={[Priority.CRITICAL, Priority.HIGH, Priority.MEDIUM, Priority.LOW].map((p) => ({
+          label: priorityLabels[p],
+          checked: p === s.priority,
+          onSelect: () => void triage.setPriority(ids, p),
+        }))}
+      >
+        <Button size="sm" variant="outline" disabled={disabled} className="min-w-0">
+          <span className="truncate">Öncelik: {priorityLabels[s.priority] || "Orta"}</span>
+          <ChevronDownIcon className="size-4 text-muted-foreground" />
+        </Button>
+      </ActionMenu>
       {/* Viewers may follow too. */}
       <FollowButton issue={issue} />
       {canAdmin(org.role) ? <DeleteIssueButton issue={issue} /> : null}

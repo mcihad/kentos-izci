@@ -1,20 +1,17 @@
 import { useInfiniteQuery } from "@connectrpc/connect-query";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
 import { SearchInput } from "@kentos/components/common/input-group";
-import { tdClass, thClass, theadClass, trClass } from "@kentos/components/common/table";
-import { cn } from "@kentos/components/lib/utils";
-import { Button } from "@kentos/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
-import { Skeleton } from "@kentos/components/ui/skeleton";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Building2Icon } from "lucide-react";
+import { ArrowDownWideNarrowIcon, Building2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PeriodSelect, parsePeriod } from "@/components/app/filters";
 import { gutter, Page } from "@/components/app/page";
 import { Sparkline } from "@/components/charts/sparkline";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
-import { HealthLabel, healthLabels } from "@/components/customer/health";
-import { CustomerService, CustomerSort } from "@/gen/izci/api/v1/customer_pb";
+import { HealthLabel } from "@/components/customer/health";
+import { CustomerService, CustomerSort, type CustomerSummary } from "@/gen/izci/api/v1/customer_pb";
 import { formatCompact, formatNumber } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 
@@ -40,6 +37,44 @@ export const Route = createFileRoute("/o/$org/customers/")({
   component: CustomersPage,
 });
 
+const columns: DataColumn<CustomerSummary>[] = [
+  {
+    id: "name",
+    header: "Müşteri",
+    hideable: false,
+    cell: (c) => (
+      <>
+        <span className="block truncate">{c.customer?.name || c.customer?.key}</span>
+        <span className="block truncate font-mono font-normal text-muted-foreground text-xs">
+          {c.customer?.key}
+        </span>
+      </>
+    ),
+  },
+  {
+    id: "health",
+    header: "Durum",
+    mobile: "trailing",
+    cell: (c) => <HealthLabel health={c.health} />,
+  },
+  {
+    id: "trend",
+    header: "Eğilim",
+    mobile: "hidden",
+    cell: (c) => <Sparkline series={c.series} className="h-5 w-24" />,
+  },
+  { id: "events", header: "Olay", align: "end", value: (c) => formatCompact(c.periodEvents) },
+  { id: "open", header: "Açık hata", align: "end", value: (c) => formatNumber(c.unresolvedIssues) },
+  { id: "new", header: "Yeni", align: "end", value: (c) => formatNumber(c.newIssues) },
+  { id: "projects", header: "Proje", align: "end", value: (c) => formatNumber(c.affectedProjects) },
+  {
+    id: "seen",
+    header: "Son görülme",
+    align: "end",
+    cell: (c) => <RelativeTime value={c.customer?.lastSeen} className="text-muted-foreground" />,
+  },
+];
+
 function CustomersPage() {
   const org = useOrg();
   const search = Route.useSearch();
@@ -64,32 +99,63 @@ function CustomersPage() {
       description="Uygulamalarınızı kullanan kurumlar ve hatalardan ne kadar etkilendikleri"
     >
       <div className={gutter}>
-        <div className="card overflow-hidden max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
-          <div className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center">
-            <form
-              className="flex-1"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSearch({ query: text.trim() || undefined });
-              }}
+        <DataTable
+          caption="Müşteriler"
+          className="max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0"
+          columns={columns}
+          rows={rows}
+          getRowId={(c) => c.customer?.id ?? ""}
+          itemLabel="müşteri"
+          manual
+          loading={list.isPending}
+          error={
+            list.error ? <ErrorState error={list.error} onRetry={() => void list.refetch()} /> : undefined
+          }
+          empty={
+            <EmptyState
+              icon={Building2Icon}
+              title={search.query ? "Eşleşen müşteri yok" : "Henüz müşteri yok"}
             >
-              <SearchInput
-                value={text}
-                onValueChange={(v) => {
-                  setText(v);
-                  if (v === "") setSearch({ query: undefined });
+              {search.query
+                ? "Farklı bir ad ya da anahtar deneyin."
+                : "Uygulamalarınız olaylarla birlikte müşteri bilgisini (customer.id, customer.name) gönderdiğinde müşteriler burada listelenir."}
+            </EmptyState>
+          }
+          onLoadMore={list.hasNextPage ? () => void list.fetchNextPage() : undefined}
+          loadingMore={list.isFetchingNextPage}
+          renderLink={(c, props) => (
+            <Link
+              to="/o/$org/customers/$key"
+              params={{ org: org.slug, key: c.customer?.key ?? "" }}
+              {...props}
+            />
+          )}
+          toolbar={
+            <div className="flex flex-wrap items-center gap-2">
+              <form
+                className="min-w-0 max-sm:w-full sm:max-w-md sm:flex-1"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setSearch({ query: text.trim() || undefined });
                 }}
-                onBlur={() => setSearch({ query: text.trim() || undefined })}
-                placeholder="Müşteri adı ya da anahtarı"
-                aria-label="Müşteri ara"
-              />
-            </form>
-            <div className="flex gap-2">
+              >
+                <SearchInput
+                  value={text}
+                  onValueChange={(v) => {
+                    setText(v);
+                    if (v === "") setSearch({ query: undefined });
+                  }}
+                  onBlur={() => setSearch({ query: text.trim() || undefined })}
+                  placeholder="Müşteri adı ya da anahtarı"
+                  aria-label="Müşteri ara"
+                />
+              </form>
               <Select
                 value={sort}
                 onValueChange={(v) => setSearch({ sort: v === "events" ? undefined : (v as SortKey) })}
               >
-                <SelectTrigger size="sm" className="text-sm" aria-label="Sıralama">
+                <SelectTrigger size="sm" aria-label="Sıralama">
+                  <ArrowDownWideNarrowIcon className="size-3.5 text-muted-foreground" />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent align="end">
@@ -105,141 +171,8 @@ function CustomersPage() {
                 onChange={(k) => setSearch({ period: k === "7d" ? undefined : k })}
               />
             </div>
-          </div>
-          {list.isPending ? (
-            <div className="space-y-2 p-4">
-              {Array.from({ length: 6 }, (_, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: placeholders
-                <Skeleton key={i} className="h-11 w-full" />
-              ))}
-            </div>
-          ) : list.error ? (
-            <ErrorState error={list.error} onRetry={() => void list.refetch()} />
-          ) : rows.length === 0 ? (
-            <EmptyState
-              icon={Building2Icon}
-              title={search.query ? "Eşleşen müşteri yok" : "Henüz müşteri yok"}
-            >
-              {search.query
-                ? "Farklı bir ad ya da anahtar deneyin."
-                : "Uygulamalarınız olaylarla birlikte müşteri bilgisini (customer.id, customer.name) gönderdiğinde müşteriler burada listelenir."}
-            </EmptyState>
-          ) : (
-            <>
-              <ul className="divide-y md:hidden">
-                {rows.map((c) => (
-                  <li
-                    key={c.customer?.id}
-                    className="relative flex items-start gap-3 px-4 py-3.5 hover:bg-(--table-row-hover)"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="mt-2 size-2.5 shrink-0 rounded-full"
-                      style={{ background: healthLabels[c.health].color }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        to="/o/$org/customers/$key"
-                        params={{ org: org.slug, key: c.customer?.key ?? "" }}
-                        className="block truncate font-semibold text-base after:absolute after:inset-0"
-                      >
-                        {c.customer?.name || c.customer?.key}
-                      </Link>
-                      <p className="truncate font-mono text-sm text-muted-foreground">{c.customer?.key}</p>
-                      <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                        <span>{healthLabels[c.health].label}</span>
-                        <span className="tabular">
-                          <span className="font-semibold text-foreground">
-                            {formatNumber(c.unresolvedIssues)}
-                          </span>{" "}
-                          açık hata
-                        </span>
-                        {c.newIssues > 0 ? (
-                          <span className="tabular">
-                            <span className="font-semibold text-foreground">{formatNumber(c.newIssues)}</span>{" "}
-                            yeni
-                          </span>
-                        ) : null}
-                        <RelativeTime value={c.customer?.lastSeen} />
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <span className="block font-semibold text-lg tabular leading-tight">
-                        {formatCompact(c.periodEvents)}
-                      </span>
-                      <span className="text-xs text-muted-foreground">olay</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[760px] text-sm">
-                  <thead className={theadClass}>
-                    <tr>
-                      <th className={cn(thClass, "pl-4")}>Müşteri</th>
-                      <th className={thClass}>Durum</th>
-                      <th className={thClass}>Eğilim</th>
-                      <th className={cn(thClass, "text-right")}>Olay</th>
-                      <th className={cn(thClass, "text-right")}>Açık hata</th>
-                      <th className={cn(thClass, "text-right")}>Yeni</th>
-                      <th className={cn(thClass, "text-right")}>Proje</th>
-                      <th className={cn(thClass, "pr-4 text-right")}>Son görülme</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {rows.map((c) => (
-                      <tr key={c.customer?.id} className={cn("group relative", trClass)}>
-                        <td className="min-w-56 py-2.5 pr-3.5 pl-4">
-                          <Link
-                            to="/o/$org/customers/$key"
-                            params={{ org: org.slug, key: c.customer?.key ?? "" }}
-                            className="block after:absolute after:inset-0"
-                          >
-                            <span className="block truncate font-medium">
-                              {c.customer?.name || c.customer?.key}
-                            </span>
-                            <span className="block truncate font-mono text-sm text-muted-foreground">
-                              {c.customer?.key}
-                            </span>
-                          </Link>
-                        </td>
-                        <td className={tdClass}>
-                          <HealthLabel health={c.health} />
-                        </td>
-                        <td className={tdClass}>
-                          <Sparkline series={c.series} className="h-5 w-24" />
-                        </td>
-                        <td className={cn(tdClass, "text-right tabular")}>{formatCompact(c.periodEvents)}</td>
-                        <td className={cn(tdClass, "text-right tabular")}>
-                          {formatNumber(c.unresolvedIssues)}
-                        </td>
-                        <td className={cn(tdClass, "text-right tabular")}>{formatNumber(c.newIssues)}</td>
-                        <td className={cn(tdClass, "text-right tabular")}>
-                          {formatNumber(c.affectedProjects)}
-                        </td>
-                        <td className="py-2.5 pr-4 pl-3.5 text-right text-muted-foreground">
-                          <RelativeTime value={c.customer?.lastSeen} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-          {list.hasNextPage ? (
-            <div className="flex justify-center border-t py-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void list.fetchNextPage()}
-                disabled={list.isFetchingNextPage}
-              >
-                Daha fazla müşteri
-              </Button>
-            </div>
-          ) : null}
-        </div>
+          }
+        />
       </div>
     </Page>
   );

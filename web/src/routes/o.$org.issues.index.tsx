@@ -218,7 +218,7 @@ function IssuesPage() {
                 value={sort}
                 onValueChange={(v) => setSearch({ sort: v === "last_seen" ? undefined : (v as SortKey) })}
               >
-                <SelectTrigger size="sm" className="text-sm" aria-label="Sıralama">
+                <SelectTrigger size="sm" aria-label="Sıralama">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent align="end">

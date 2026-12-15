@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ProjectFilter } from "@/components/app/filters";
 import { gutter, Page } from "@/components/app/page";
 import { EmptyState } from "@/components/common/states";
-import { IssueTitle, LevelBlaze, pill, tones } from "@/components/issue/badges";
+import { IssueTitle, LevelBlaze, type Tone, ToneBadge } from "@/components/issue/badges";
 import { DashboardService, LiveEventKind, type WatchLiveResponse } from "@/gen/izci/api/v1/dashboard_pb";
 import { Level } from "@/gen/izci/ingest/v1/event_pb";
 import { formatTime, toDate } from "@/lib/format";
@@ -20,13 +20,13 @@ export const Route = createFileRoute("/o/$org/live")({
 
 type Row = WatchLiveResponse & { key: string };
 
-const kindLabels: Partial<Record<LiveEventKind, { label: string; className: string }>> = {
-  [LiveEventKind.ISSUE_CREATED]: { label: "Yeni hata", className: tones.info },
+const kindLabels: Partial<Record<LiveEventKind, { label: string; tone: Tone }>> = {
+  [LiveEventKind.ISSUE_CREATED]: { label: "Yeni hata", tone: "info" },
   [LiveEventKind.ISSUE_REGRESSED]: {
     label: "Geri döndü",
-    className: tones.warning,
+    tone: "warning",
   },
-  [LiveEventKind.ISSUE_UPDATED]: { label: "Güncellendi", className: tones.neutral },
+  [LiveEventKind.ISSUE_UPDATED]: { label: "Güncellendi", tone: "neutral" },
 };
 
 const minLevels: { value: string; label: string; level: Level }[] = [
@@ -112,7 +112,7 @@ function LivePage() {
         <>
           <ProjectFilter value={projects} onChange={setProjects} />
           <Select value={min} onValueChange={setMin}>
-            <SelectTrigger size="sm" className="text-sm" aria-label="En düşük seviye">
+            <SelectTrigger size="sm" aria-label="En düşük seviye">
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="end">
@@ -152,7 +152,7 @@ function LivePage() {
                     to="/o/$org/issues/$issueId"
                     params={{ org: org.slug, issueId: issue?.shortId ?? "" }}
                     search={r.event ? { event: r.event.id } : {}}
-                    className="flex items-stretch gap-3 px-4 py-2.5 transition-colors duration-(--duration-fast) hover:bg-(--table-row-hover) sm:px-(--card-p)"
+                    className="flex items-stretch gap-3 px-(--card-p) py-2.5 transition-colors duration-(--duration-fast) hover:bg-(--table-row-hover)"
                   >
                     <LevelBlaze level={r.event?.level ?? issue?.level ?? Level.ERROR} />
                     <time className="w-16 shrink-0 pt-0.5 font-mono text-xs text-muted-foreground tabular">
@@ -166,7 +166,7 @@ function LivePage() {
                       </p>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                         <span className="font-mono text-xs text-foreground/80">{issue?.shortId}</span>
-                        {kind ? <span className={cn(pill, kind.className)}>{kind.label}</span> : null}
+                        {kind ? <ToneBadge tone={kind.tone}>{kind.label}</ToneBadge> : null}
                         <span>{issue?.project?.slug}</span>
                         {r.event?.customer ? (
                           <span>{r.event.customer.name || r.event.customer.key}</span>

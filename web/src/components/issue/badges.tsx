@@ -1,4 +1,6 @@
 import { cn } from "@kentos/components/lib/utils";
+import { Badge } from "@kentos/components/ui/badge";
+import type { ReactNode } from "react";
 import { IssueStatus, IssueSubstatus, Priority } from "@/gen/izci/api/v1/common_pb";
 import type { Level } from "@/gen/izci/ingest/v1/event_pb";
 import { levels, priorityLabels, statusLabels, substatusLabels } from "@/lib/labels";
@@ -27,51 +29,60 @@ export function LevelLabel({ level, className }: { level: Level; className?: str
   );
 }
 
-/** The design system's badge: a 20px soft pill in a status tone. */
-export const pill =
-  "inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border px-2 font-semibold text-2xs tracking-[0.01em]";
+/** Badge tones: the kit's status variants, plus the violet of the fatal level. */
+export type Tone = "neutral" | "info" | "success" | "warning" | "danger" | "fatal";
 
-/** Badge tones: fg / bg / border triplets from the status tokens. */
-export const tones = {
-  neutral: "border-status-neutral-border bg-status-neutral-bg text-status-neutral-fg",
-  info: "border-status-info-border bg-status-info-bg text-status-info-fg",
-  success: "border-status-success-border bg-status-success-bg text-status-success-fg",
-  warning: "border-status-warning-border bg-status-warning-bg text-status-warning-fg",
-  danger: "border-status-danger-border bg-status-danger-bg text-status-danger-fg",
-  fatal: "border-level-fatal/35 bg-level-fatal/10 text-level-fatal-ink",
-} as const;
+/** The kit's small badge in one of izci's tones; `live` pulses for work under way. */
+export function ToneBadge({
+  tone,
+  live = false,
+  className,
+  children,
+}: {
+  tone: Tone;
+  live?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Badge
+      size="sm"
+      variant={tone === "fatal" ? "outline" : tone}
+      dot={live}
+      pulse={live}
+      className={cn(
+        tone === "fatal" && "border-level-fatal/35 bg-level-fatal/10 text-level-fatal-ink",
+        className,
+      )}
+    >
+      {children}
+    </Badge>
+  );
+}
 
 export function SubstatusBadge({ substatus }: { substatus: IssueSubstatus }) {
   if (substatus === IssueSubstatus.UNSPECIFIED || substatus === IssueSubstatus.ONGOING) return null;
   const tone =
-    substatus === IssueSubstatus.NEW
-      ? tones.info
-      : substatus === IssueSubstatus.REGRESSED
-        ? tones.warning
-        : tones.danger;
-  return <span className={cn(pill, tone)}>{substatusLabels[substatus]}</span>;
+    substatus === IssueSubstatus.NEW ? "info" : substatus === IssueSubstatus.REGRESSED ? "warning" : "danger";
+  return <ToneBadge tone={tone}>{substatusLabels[substatus]}</ToneBadge>;
 }
 
 export function StatusBadge({ status }: { status: IssueStatus }) {
   const tone =
-    status === IssueStatus.RESOLVED
-      ? tones.success
-      : status === IssueStatus.IGNORED
-        ? tones.neutral
-        : tones.danger;
-  return <span className={cn(pill, tone)}>{statusLabels[status]}</span>;
+    status === IssueStatus.RESOLVED ? "success" : status === IssueStatus.IGNORED ? "neutral" : "danger";
+  return <ToneBadge tone={tone}>{statusLabels[status]}</ToneBadge>;
 }
 
 export function UnhandledBadge() {
-  return <span className={cn(pill, tones.fatal)}>İşlenmemiş</span>;
+  return <ToneBadge tone="fatal">İşlenmemiş</ToneBadge>;
 }
 
 export function PriorityBadge({ priority }: { priority: Priority }) {
   if (priority !== Priority.HIGH && priority !== Priority.CRITICAL) return null;
   return (
-    <span className={cn(pill, priority === Priority.CRITICAL ? tones.danger : tones.warning)}>
+    <ToneBadge tone={priority === Priority.CRITICAL ? "danger" : "warning"}>
       {priorityLabels[priority]}
-    </span>
+    </ToneBadge>
   );
 }
 

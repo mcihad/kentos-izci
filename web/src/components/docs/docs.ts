@@ -28,15 +28,15 @@ export function useGuide(slug: string) {
   });
 }
 
-/** Groups guides by section, keeping their order. */
+/** Groups guides by section: sections in order of first appearance, guides in theirs. */
 export function sections(guides: Guide[]): { name: string; guides: Guide[] }[] {
-  const out: { name: string; guides: Guide[] }[] = [];
+  const out = new Map<string, Guide[]>();
   for (const g of guides) {
-    const last = out.at(-1);
-    if (last?.name === g.section) last.guides.push(g);
-    else out.push({ name: g.section, guides: [g] });
+    const group = out.get(g.section);
+    if (group) group.push(g);
+    else out.set(g.section, [g]);
   }
-  return out;
+  return Array.from(out, ([name, group]) => ({ name, guides: group }));
 }
 
 /**

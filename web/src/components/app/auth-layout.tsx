@@ -27,7 +27,7 @@ export function AuthLayout({ children, wide = false }: { children: React.ReactNo
           </span>
         </div>
         <div className="grid max-w-lg gap-5">
-          <h1 className="font-semibold text-[2.375rem] text-white leading-[1.15]">
+          <h1 className="font-semibold text-4xl text-white leading-tight">
             Uygulamalarınızın hataları tek yerde
           </h1>
           <p className="text-(--sidebar-fg)/80 text-lg leading-relaxed">
@@ -45,7 +45,7 @@ export function AuthLayout({ children, wide = false }: { children: React.ReactNo
             ))}
           </ul>
         </div>
-        <ul className="flex flex-wrap gap-x-6 gap-y-1 font-mono text-(--sidebar-fg-muted) text-2xs">
+        <ul className="flex flex-wrap gap-x-6 gap-y-1 text-(--sidebar-fg-muted) text-xs">
           {protocols.map((p) => (
             <li key={p}>{p}</li>
           ))}

@@ -9,6 +9,13 @@ import { useNavigate } from "@tanstack/react-router";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  DangerSection,
+  SettingsBody,
+  SettingsForm,
+  SettingsSave,
+  SettingsSection,
+} from "@/components/app/settings";
 import { Role } from "@/gen/izci/api/v1/common_pb";
 import { type Project, ProjectService, ProjectSettingsSchema } from "@/gen/izci/api/v1/project_pb";
 import { errorMessage, failWith } from "@/lib/errors";
@@ -29,9 +36,8 @@ export function ProjectGeneral({ project }: { project: Project }) {
   const [deleting, setDeleting] = useState(false);
 
   return (
-    <div className="grid max-w-2xl grid-cols-1 *:min-w-0 gap-10 py-6">
-      <form
-        className="grid gap-5"
+    <SettingsBody>
+      <SettingsForm
         onSubmit={(e) => {
           e.preventDefault();
           const settings = clone(ProjectSettingsSchema, project.settings ?? create(ProjectSettingsSchema));
@@ -44,70 +50,79 @@ export function ProjectGeneral({ project }: { project: Project }) {
           });
         }}
       >
-        <Field label="Proje adı" htmlFor="p-name">
-          <Input
-            id="p-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            disabled={!admin}
-            required
-          />
-        </Field>
-        <Field label="Kısa ad" hint="Adreslerde ve hata kimliklerinde (KALEM-1A) kullanılır; değiştirilemez.">
-          <Input value={project.slug} disabled className="font-mono text-sm" />
-        </Field>
-        <Field label="Platform" htmlFor="p-platform">
-          <Select value={platform} onValueChange={setPlatform} disabled={!admin}>
-            <SelectTrigger id="p-platform" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {platformOptions.map((p) => (
-                <SelectItem key={p.value} value={p.value}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field
-          label="Dakikalık olay sınırı"
-          htmlFor="p-rate"
-          hint="Boş ya da 0: yalnızca organizasyon kotası uygulanır."
+        <SettingsSection
+          title="Proje"
+          description="Listelerde, bildirimlerde ve hata kimliklerinde görünür."
+          columns={2}
         >
-          <Input
-            id="p-rate"
-            type="number"
-            min={0}
-            value={rate}
-            onChange={(e) => setRate(e.target.value)}
-            disabled={!admin}
-            className="w-40"
-          />
-        </Field>
-        {admin ? (
-          <div>
-            <Button type="submit" disabled={update.isPending}>
-              Kaydet
-            </Button>
-          </div>
-        ) : null}
-      </form>
+          <Field label="Proje adı" htmlFor="p-name">
+            <Input
+              id="p-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              disabled={!admin}
+              required
+            />
+          </Field>
+          <Field
+            label="Kısa ad"
+            hint="Adreslerde ve hata kimliklerinde (KALEM-1A) kullanılır; değiştirilemez."
+          >
+            <Input value={project.slug} disabled className="font-mono text-sm" />
+          </Field>
+          <Field label="Platform" htmlFor="p-platform">
+            <Select value={platform} onValueChange={setPlatform} disabled={!admin}>
+              <SelectTrigger id="p-platform" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {platformOptions.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </SettingsSection>
+        <SettingsSection
+          title="Hız sınırı"
+          description="Bir hata döngüye girdiğinde projenin aylık kotayı tüketmesini önler."
+          columns={2}
+        >
+          <Field
+            label="Dakikalık olay sınırı"
+            htmlFor="p-rate"
+            hint="Boş ya da 0: yalnızca organizasyon kotası uygulanır."
+          >
+            <Input
+              id="p-rate"
+              type="number"
+              min={0}
+              value={rate}
+              onChange={(e) => setRate(e.target.value)}
+              disabled={!admin}
+            />
+          </Field>
+        </SettingsSection>
+        {admin ? <SettingsSave mutation={update} /> : null}
+      </SettingsForm>
 
       {org.role === Role.OWNER ? (
-        <section className="rounded-lg border border-destructive/35 px-5 py-4">
-          <h2 className="font-semibold text-md">Projeyi sil</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Projenin tüm hataları, olayları ve anahtarları kalıcı olarak silinir. Anahtarlarla gelen olaylar
-            hemen reddedilir.
-          </p>
-          <Button variant="destructive" size="sm" className="mt-3" onClick={() => setDeleting(true)}>
-            Projeyi sil
-          </Button>
-        </section>
+        <DangerSection
+          title="Projeyi sil"
+          action={
+            <Button variant="destructive" size="sm" onClick={() => setDeleting(true)}>
+              Projeyi sil
+            </Button>
+          }
+        >
+          Projenin tüm hataları, olayları ve anahtarları kalıcı olarak silinir. Anahtarlarla gelen olaylar
+          hemen reddedilir.
+        </DangerSection>
       ) : null}
       <DeleteProjectDialog project={project} open={deleting} onOpenChange={setDeleting} />
-    </div>
+    </SettingsBody>
   );
 }
 

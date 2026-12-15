@@ -21,7 +21,7 @@ Kurallar olay kaydıyla aynı veritabanı işleminde değerlendirilir ve bildiri
 
 Bildirimler proje, müşteri, kiracı, ortam, sürüm ve kullanıcının yanında hatanın **atandığı kişiyi** de yazar; yeni hatalar [sahiplik kurallarıyla](sahiplik.md#otomatik-atama) bildirim gitmeden atanabilir.
 
-Her kanalın yanındaki **Test** düğmesi, gerçek bir hata beklemeden kurulumu sınar. Jira'da test yalnız bağlantıyı ve projeyi kontrol eder, iş kaydı açmaz.
+Her kanalın menüsündeki **Test bildirimi gönder**, gerçek bir hata beklemeden kurulumu sınar. Jira'da test yalnız bağlantıyı ve projeyi kontrol eder, iş kaydı açmaz.
 
 ## E-posta
 
@@ -87,7 +87,7 @@ Kendi sistemleriniz (olay yönetimi, nöbet çizelgesi, iç panolar) için. İzc
 | `issue.created` | Yeni hata kuralı |
 | `issue.regressed` | Geri dönen hata kuralı |
 | `issue.frequency` | Sıklık kuralı; gövdede `trigger.threshold` ve `trigger.window_seconds` |
-| `test` | **Test** düğmesi; gövdede yalnız `message` |
+| `test` | **Test bildirimi gönder**; gövdede yalnız `message` |
 
 Başlıklar: `X-Izci-Event` (olay türü), `X-Izci-Delivery` (bildirimin kimliği; yeniden denemelerde aynıdır), `X-Izci-Timestamp` (Unix saniyesi) ve `X-Izci-Signature`.
 
@@ -186,7 +186,7 @@ Müşteri sayfasındaki **Sağlık raporu**, bir müşterinin (ör. bir belediye
 ## Gönderim ve hatalar
 
 - Geçici hatalarda en çok 8 kez, artan aralıklarla yeniden denenir; hız sınırı yanıtlarındaki bekleme süresine uyulur.
-- Kalıcı hatalar (iptal edilmiş webhook, yanlış anahtar, reddedilen alıcı) bildirimi bırakır; kanal **Uyarılar** sayfasında son hatayla işaretlenir. Kanalı düzelttikten sonra **Test** ile sınayın.
+- Kalıcı hatalar (iptal edilmiş webhook, yanlış anahtar, reddedilen alıcı) bildirimi bırakır; kanal **Uyarılar** sayfasında son hatayla işaretlenir. Kanalı düzelttikten sonra **Test bildirimi gönder** ile sınayın.
 - Sessize alınan kanallara bildirim gitmez.
 - Slack, Teams, webhook ve Jira kanalları varsayılan olarak sunucunun iç ağındaki adreslere (`10.x`, `192.168.x`, `localhost` …) istek atamaz; organizasyon yöneticileri bu yolla sunucunun ağına erişemez. Şirket içi bir Jira ya da webhook alıcısı için sunucu yöneticisi `NOTIFY_ALLOW_PRIVATE_NETWORKS=true` ayarlar.
 - Webhook adresleri, imza anahtarları ve Jira anahtarları veritabanında şifreli (`IZCI_SECRET_KEY` ile) saklanır; arayüzde yalnız adresin kısaltması görünür.

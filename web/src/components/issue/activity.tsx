@@ -215,7 +215,7 @@ export function Activity({ issueId, writable }: { issueId: string; writable: boo
               />
               <span className="absolute top-0.5 left-0 grid size-6 place-items-center rounded-full bg-background">
                 {a.actor ? (
-                  <UserAvatar name={who ?? ""} src={a.actor.avatarUrl} className="size-6" />
+                  <UserAvatar name={who ?? ""} src={a.actor.avatarUrl} size="sm" />
                 ) : (
                   <span
                     className={cn(

@@ -1,13 +1,14 @@
 import { clone, create } from "@bufbuild/protobuf";
 import { useQuery } from "@connectrpc/connect-query";
 import { StackedBars } from "@kentos/components/charts/stacked-bars";
+import { SwitchCard } from "@kentos/components/common/choice-card";
 import { Field } from "@kentos/components/common/field";
-import { Button } from "@kentos/components/ui/button";
-import { Label } from "@kentos/components/ui/label";
+import { FormGroup } from "@kentos/components/common/form-layout";
+import { Meter } from "@kentos/components/common/meter";
 import { Skeleton } from "@kentos/components/ui/skeleton";
-import { Switch } from "@kentos/components/ui/switch";
 import { Textarea } from "@kentos/components/ui/textarea";
 import { useState } from "react";
+import { SettingsBody, SettingsForm, SettingsSave, SettingsSection } from "@/components/app/settings";
 import {
   FilterReason,
   InboundFiltersSchema,
@@ -102,98 +103,72 @@ export function ProjectFilters({ project }: { project: Project }) {
     return { t, v: byDay.get(t.toISOString().slice(0, 10)) ?? 0 };
   });
   const total = Number(stats.data?.total ?? 0n);
-  const max = Math.max(1, ...(stats.data?.reasons ?? []).map((r) => Number(r.count)));
 
   return (
-    <div className="grid max-w-3xl grid-cols-1 *:min-w-0 gap-10 py-6">
-      <section>
-        <h2 className="font-semibold text-lg">Son 30 günde atılan olaylar</h2>
-        <p className="mt-0.5 text-md text-muted-foreground">
-          Filtrelere takılan olaylar saklanmaz; hız sınırına ve aylık kotaya da sayılmaz.
-        </p>
+    <SettingsBody>
+      <SettingsSection
+        title="Son 30 günde atılan olaylar"
+        description="Filtrelere takılan olaylar saklanmaz; hız sınırına ve aylık kotaya da sayılmaz."
+      >
         {stats.isPending ? (
-          <Skeleton className="mt-4 h-28 w-full" />
+          <Skeleton className="h-28 w-full" />
         ) : total === 0 ? (
-          <p className="mt-4 text-md">Son 30 günde filtrelere takılan olay yok.</p>
+          <p className="text-muted-foreground text-sm">Son 30 günde filtrelere takılan olay yok.</p>
         ) : (
-          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <div>
-              <p className="font-semibold text-2xl tabular">{formatNumber(total)}</p>
+          <div className="grid grid-cols-1 gap-x-8 gap-y-5 md:grid-cols-2">
+            <div className="min-w-0">
+              <p className="font-semibold text-2xl text-strong tabular">{formatNumber(total)}</p>
               <StackedBars
                 layers={[{ key: "filtered", label: "Atılan", color: "var(--muted-foreground)", points }]}
                 step={86_400_000}
                 height={64}
               />
             </div>
-            <ul className="grid content-start gap-2">
+            <div className="grid content-start gap-3">
               {(stats.data?.reasons ?? []).map((r) => (
-                <li key={r.reason} className="grid gap-1 text-sm">
-                  <div className="flex justify-between gap-3">
-                    <span>{reasonLabels[r.reason]}</span>
-                    <span className="tabular text-muted-foreground">{formatNumber(r.count)}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-(--surface-muted)">
-                    <div
-                      className="h-full rounded-full bg-muted-foreground/60"
-                      style={{ width: `${Math.max(2, (Number(r.count) / max) * 100)}%` }}
-                    />
-                  </div>
-                </li>
+                <Meter
+                  key={r.reason}
+                  size="sm"
+                  label={reasonLabels[r.reason]}
+                  value={Number(r.count)}
+                  max={total}
+                  valueText={formatNumber(r.count)}
+                />
               ))}
-            </ul>
+            </div>
           </div>
         )}
-      </section>
+      </SettingsSection>
 
-      <form
-        className="grid gap-8"
+      <SettingsForm
         onSubmit={(e) => {
           e.preventDefault();
           save();
         }}
       >
-        <section className="grid gap-4">
-          <h2 className="font-semibold text-lg">Hazır filtreler</h2>
-          {toggles.map((t) => (
-            <div key={t.key} className="flex items-start gap-3">
-              <Switch
-                id={`filter-${t.key}`}
+        <SettingsSection
+          title="Hazır filtreler"
+          description="Bilinen gürültü kaynaklarını tek dokunuşla eler."
+        >
+          <div className="grid gap-2.5">
+            {toggles.map((t) => (
+              <SwitchCard
+                key={t.key}
+                title={t.label}
+                description={t.hint}
                 checked={on[t.key]}
                 disabled={!admin}
                 onCheckedChange={(v) => setOn((s) => ({ ...s, [t.key]: v }))}
-                className="mt-0.5"
               />
-              <div className="grid gap-0.5">
-                <Label htmlFor={`filter-${t.key}`} className="text-md">
-                  {t.label}
-                </Label>
-                <p className="text-sm text-muted-foreground">{t.hint}</p>
-              </div>
-            </div>
-          ))}
-        </section>
+            ))}
+          </div>
+        </SettingsSection>
 
-        <section className="grid gap-5">
-          <h2 className="font-semibold text-lg">Kendi filtreleriniz</h2>
-          <Field
-            label="Kayıt dışı ortamlar"
-            htmlFor="filter-envs"
-            hint="Her satıra bir ortam, örneğin development ya da test."
-          >
-            <Textarea
-              id="filter-envs"
-              rows={2}
-              className="font-mono"
-              value={environments}
-              disabled={!admin}
-              onChange={(e) => setEnvironments(e.target.value)}
-            />
-          </Field>
-          <Field
-            label="Hata mesajları"
-            htmlFor="filter-messages"
-            hint="Her satıra bir desen; * her şeyle eşleşir, büyük küçük harf fark etmez. Örnek: *ResizeObserver loop*"
-          >
+        <SettingsSection
+          title="Kendi filtreleriniz"
+          description="Her satıra bir desen yazın; * her şeyle eşleşir, büyük küçük harf fark etmez."
+        >
+          <Field label="Hata mesajları" htmlFor="filter-messages" hint="Örnek: *ResizeObserver loop*">
             <Textarea
               id="filter-messages"
               rows={4}
@@ -207,7 +182,7 @@ export function ProjectFilters({ project }: { project: Project }) {
           <Field
             label="IP adresleri"
             htmlFor="filter-ips"
-            hint="Her satıra bir adres ya da aralık (10.0.0.0/8). Hem son kullanıcının hem olayı gönderen sunucunun adresine bakılır."
+            hint="Bir adres ya da aralık (10.0.0.0/8). Hem son kullanıcının hem olayı gönderen sunucunun adresine bakılır."
           >
             <Textarea
               id="filter-ips"
@@ -219,30 +194,36 @@ export function ProjectFilters({ project }: { project: Project }) {
               onChange={(e) => setIps(e.target.value)}
             />
           </Field>
-          <Field
-            label="Sürümler"
-            htmlFor="filter-releases"
-            hint="Her satıra bir desen, örneğin geliştirme derlemeleri için *-dev."
-          >
-            <Textarea
-              id="filter-releases"
-              rows={3}
-              className="font-mono"
-              placeholder={"*-dev\nkalem-web@4.*"}
-              value={releases}
-              disabled={!admin}
-              onChange={(e) => setReleases(e.target.value)}
-            />
-          </Field>
-        </section>
-        {admin ? (
-          <div>
-            <Button type="submit" loading={update.isPending} loadingText="Kaydediliyor…">
-              Filtreleri kaydet
-            </Button>
-          </div>
-        ) : null}
-      </form>
-    </div>
+          <FormGroup columns={2}>
+            <Field label="Sürümler" htmlFor="filter-releases" hint="Geliştirme derlemeleri için *-dev.">
+              <Textarea
+                id="filter-releases"
+                rows={3}
+                className="font-mono"
+                placeholder={"*-dev\nkalem-web@4.*"}
+                value={releases}
+                disabled={!admin}
+                onChange={(e) => setReleases(e.target.value)}
+              />
+            </Field>
+            <Field
+              label="Kayıt dışı ortamlar"
+              htmlFor="filter-envs"
+              hint="Ortamın tam adı, örneğin development ya da test."
+            >
+              <Textarea
+                id="filter-envs"
+                rows={3}
+                className="font-mono"
+                value={environments}
+                disabled={!admin}
+                onChange={(e) => setEnvironments(e.target.value)}
+              />
+            </Field>
+          </FormGroup>
+        </SettingsSection>
+        {admin ? <SettingsSave mutation={update}>Filtreleri kaydet</SettingsSave> : null}
+      </SettingsForm>
+    </SettingsBody>
   );
 }

@@ -1,14 +1,12 @@
 import { useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
-import { thClass, theadClass, trClass } from "@kentos/components/common/table";
-import { cn } from "@kentos/components/lib/utils";
-import { Button } from "@kentos/components/ui/button";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
-import { Skeleton } from "@kentos/components/ui/skeleton";
 import { useState } from "react";
+import { TabHeader } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
-import { EmptyState } from "@/components/common/states";
+import { EmptyState, ErrorState } from "@/components/common/states";
 import { StatsPeriod } from "@/gen/izci/api/v1/common_pb";
-import { type Project, ProjectService } from "@/gen/izci/api/v1/project_pb";
+import { type Environment, type Project, ProjectService, type Release } from "@/gen/izci/api/v1/project_pb";
 import { formatNumber } from "@/lib/format";
 
 const periods = [
@@ -38,6 +36,119 @@ function Rate({ value, empty }: { value: number; empty?: boolean }) {
   );
 }
 
+const none = <span className="text-muted-foreground">—</span>;
+
+const columns: DataColumn<Release>[] = [
+  {
+    id: "version",
+    header: "Sürüm",
+    hideable: false,
+    cell: (r) => (
+      <span className="block font-mono text-sm [overflow-wrap:anywhere]">
+        {r.version}
+        {r.commitSha ? (
+          <span className="block font-normal text-muted-foreground text-xs">
+            {r.url ? (
+              <a href={r.url} target="_blank" rel="noreferrer" className="hover:underline">
+                {r.commitSha.slice(0, 10)}
+              </a>
+            ) : (
+              r.commitSha.slice(0, 10)
+            )}
+          </span>
+        ) : null}
+      </span>
+    ),
+  },
+  {
+    id: "new-issues",
+    header: "Yeni hata",
+    hideable: false,
+    align: "end",
+    cell: (r) => formatNumber(r.newIssues),
+  },
+  {
+    id: "sessions",
+    header: "Oturum",
+    hideable: false,
+    align: "end",
+    value: (r) => r.health && formatNumber(r.health.sessions),
+  },
+  {
+    id: "adoption",
+    header: "Benimsenme",
+    hideable: false,
+    align: "end",
+    value: (r) => r.health && `%${Math.round(r.health.adoption).toLocaleString("tr-TR")}`,
+  },
+  {
+    id: "crash-free-sessions",
+    header: "Çökmesiz oturum",
+    hideable: false,
+    align: "end",
+    value: (r) => r.health?.crashFreeSessions,
+    cell: (r) =>
+      r.health ? (
+        <span title={`${formatNumber(r.health.crashedSessions)} çökme`}>
+          <Rate value={r.health.crashFreeSessions} />
+        </span>
+      ) : (
+        none
+      ),
+  },
+  {
+    id: "crash-free-users",
+    header: "Çökmesiz kullanıcı",
+    hideable: false,
+    align: "end",
+    value: (r) => r.health?.crashFreeUsers,
+    cell: (r) =>
+      r.health ? (
+        <span title={`${formatNumber(r.health.users)} kullanıcı`}>
+          <Rate value={r.health.crashFreeUsers} empty={r.health.users === 0n} />
+        </span>
+      ) : (
+        none
+      ),
+  },
+  {
+    id: "deploys",
+    header: "Dağıtımlar",
+    hideable: false,
+    className: "text-muted-foreground",
+    value: (r) =>
+      r.deploys
+        .slice(0, 3)
+        .map((d) => d.environment)
+        .join(", "),
+  },
+  {
+    id: "first-seen",
+    header: "İlk görülme",
+    hideable: false,
+    align: "end",
+    mobile: "trailing",
+    cell: (r) => <RelativeTime value={r.firstSeen} className="text-muted-foreground" />,
+  },
+];
+
+const environmentColumns: DataColumn<Environment>[] = [
+  {
+    id: "name",
+    header: "Ortam",
+    hideable: false,
+    cell: (e) => <span className="font-mono text-sm">{e.name}</span>,
+  },
+  {
+    id: "last",
+    header: "Son olay",
+    hideable: false,
+    align: "end",
+    mobile: "trailing",
+    cell: (e) => <RelativeTime value={e.lastSeen} className="text-muted-foreground" />,
+  },
+];
+
 export function ProjectReleases({ project }: { project: Project }) {
   const [period, setPeriod] = useState(StatsPeriod.LAST_14_DAYS);
   const releases = useInfiniteQuery(
@@ -46,192 +157,62 @@ export function ProjectReleases({ project }: { project: Project }) {
     { pageParamKey: "pageToken", getNextPageParam: (last) => last.nextPageToken || undefined },
   );
   const envs = useQuery(ProjectService.method.listEnvironments, { project: project.slug });
-  const rows = releases.data?.pages.flatMap((p) => p.releases) ?? [];
   return (
-    <div className="grid max-w-4xl grid-cols-1 *:min-w-0 gap-8 py-6">
-      <section>
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-lg">Sürümler</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              Oturum bilgisi Sentry SDK'larının sürüm sağlığı verisinden gelir: bir oturum, mobil ya da
-              masaüstü uygulamanın bir çalışması, tarayıcıda bir sayfa ziyareti ya da sunucuda bir istektir.
-            </p>
-          </div>
-          <Select value={String(period)} onValueChange={(v) => setPeriod(Number(v) as StatsPeriod)}>
-            <SelectTrigger size="sm" className="w-36 text-sm" aria-label="Sağlık dönemi">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {periods.map((p) => (
-                <SelectItem key={p.value} value={String(p.value)}>
-                  {p.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {releases.isPending ? (
-          <Skeleton className="h-40 w-full" />
-        ) : rows.length === 0 ? (
-          <EmptyState title="Henüz sürüm görülmedi" className="rounded-lg border">
-            Olaylarda <code className="font-mono">release</code> alanını doldurduğunuzda ya da CI'dan sürüm
-            kaydettiğinizde burada listelenir.
-          </EmptyState>
-        ) : (
-          <>
-            <ul className="divide-y rounded-lg border md:hidden">
-              {rows.map((r) => (
-                <li key={r.id} className="px-4 py-3.5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 font-mono font-semibold text-md [overflow-wrap:anywhere]">
-                      {r.version}
-                    </span>
-                    <span className="shrink-0 text-sm text-muted-foreground">
-                      <RelativeTime value={r.firstSeen} />
-                    </span>
-                  </div>
-                  {r.health ? (
-                    <dl className="mt-2.5 grid grid-cols-3 gap-2 text-sm">
-                      <div className="flex flex-col-reverse">
-                        <dt className="text-xs text-muted-foreground">çökmesiz oturum</dt>
-                        <dd>
-                          <Rate value={r.health.crashFreeSessions} />
-                        </dd>
-                      </div>
-                      <div className="flex flex-col-reverse">
-                        <dt className="text-xs text-muted-foreground">çökmesiz kullanıcı</dt>
-                        <dd>
-                          <Rate value={r.health.crashFreeUsers} empty={r.health.users === 0n} />
-                        </dd>
-                      </div>
-                      <div className="flex flex-col-reverse">
-                        <dt className="text-xs text-muted-foreground">oturum, benimsenme</dt>
-                        <dd className="tabular">
-                          {formatNumber(r.health.sessions)}, %
-                          {Math.round(r.health.adoption).toLocaleString("tr-TR")}
-                        </dd>
-                      </div>
-                    </dl>
-                  ) : null}
-                  <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                    <span className="tabular">
-                      <span className="font-semibold text-foreground">{formatNumber(r.newIssues)}</span> yeni
-                      hata
-                    </span>
-                    {r.commitSha ? <span className="font-mono">{r.commitSha.slice(0, 10)}</span> : null}
-                    {r.deploys.length ? (
-                      <span>
-                        {r.deploys
-                          .slice(0, 3)
-                          .map((d) => d.environment)
-                          .join(", ")}
-                      </span>
-                    ) : null}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <div className="hidden overflow-x-auto rounded-lg border md:block">
-              <table className="w-full min-w-[860px] text-sm">
-                <thead className={theadClass}>
-                  <tr>
-                    <th className={thClass}>Sürüm</th>
-                    <th className={cn(thClass, "text-right")}>Benimsenme</th>
-                    <th className={cn(thClass, "text-right")}>Oturum</th>
-                    <th className={thClass}>Çökmesiz oturum</th>
-                    <th className={thClass}>Çökmesiz kullanıcı</th>
-                    <th className={cn(thClass, "text-right")}>Yeni hata</th>
-                    <th className={thClass}>İlk görülme</th>
-                    <th className={thClass}>Dağıtımlar</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {rows.map((r) => (
-                    <tr key={r.id} className={trClass}>
-                      <td className="px-3.5 py-2">
-                        <span className="block font-medium font-mono text-sm">{r.version}</span>
-                        {r.commitSha ? (
-                          <span className="font-mono text-xs text-muted-foreground">
-                            {r.url ? (
-                              <a href={r.url} target="_blank" rel="noreferrer" className="hover:underline">
-                                {r.commitSha.slice(0, 10)}
-                              </a>
-                            ) : (
-                              r.commitSha.slice(0, 10)
-                            )}
-                          </span>
-                        ) : null}
-                      </td>
-                      <td className="px-3.5 py-2 text-right tabular text-muted-foreground">
-                        {r.health ? `%${Math.round(r.health.adoption).toLocaleString("tr-TR")}` : "—"}
-                      </td>
-                      <td className="px-3.5 py-2 text-right tabular">
-                        {r.health ? (
-                          formatNumber(r.health.sessions)
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-3.5 py-2">
-                        {r.health ? (
-                          <span title={`${formatNumber(r.health.crashedSessions)} çökme`}>
-                            <Rate value={r.health.crashFreeSessions} />
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-3.5 py-2">
-                        {r.health ? (
-                          <span title={`${formatNumber(r.health.users)} kullanıcı`}>
-                            <Rate value={r.health.crashFreeUsers} empty={r.health.users === 0n} />
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </td>
-                      <td className="px-3.5 py-2 text-right tabular">{formatNumber(r.newIssues)}</td>
-                      <td className="px-3.5 py-2 text-muted-foreground">
-                        <RelativeTime value={r.firstSeen} />
-                      </td>
-                      <td className="px-3.5 py-2 text-xs text-muted-foreground">
-                        {r.deploys.length
-                          ? r.deploys
-                              .slice(0, 3)
-                              .map((d) => d.environment)
-                              .join(", ")
-                          : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-        {releases.hasNextPage ? (
-          <Button variant="ghost" size="sm" className="mt-2" onClick={() => void releases.fetchNextPage()}>
-            Daha eski sürümler
-          </Button>
-        ) : null}
+    <div className="grid grid-cols-1 gap-10 py-6 *:min-w-0 md:py-8">
+      <section className="grid grid-cols-1 gap-5 *:min-w-0">
+        <TabHeader
+          title="Sürümler"
+          description="Oturum bilgisi Sentry SDK'larının sürüm sağlığı verisinden gelir: bir oturum, mobil ya da masaüstü uygulamanın bir çalışması, tarayıcıda bir sayfa ziyareti ya da sunucuda bir istektir."
+          actions={
+            <Select value={String(period)} onValueChange={(v) => setPeriod(Number(v) as StatsPeriod)}>
+              <SelectTrigger size="sm" className="w-36" aria-label="Sağlık dönemi">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                {periods.map((p) => (
+                  <SelectItem key={p.value} value={String(p.value)}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
+        />
+        <DataTable
+          caption="Sürümler"
+          columns={columns}
+          rows={releases.data?.pages.flatMap((p) => p.releases) ?? []}
+          getRowId={(r) => r.id}
+          itemLabel="sürüm"
+          mobileSkipEmpty
+          manual
+          loading={releases.isPending}
+          error={
+            releases.error ? (
+              <ErrorState error={releases.error} onRetry={() => void releases.refetch()} />
+            ) : undefined
+          }
+          empty={
+            <EmptyState title="Henüz sürüm görülmedi">
+              Olaylarda <code className="font-mono text-xs">release</code> alanını doldurduğunuzda ya da
+              CI'dan sürüm kaydettiğinizde burada listelenir.
+            </EmptyState>
+          }
+          onLoadMore={releases.hasNextPage ? () => void releases.fetchNextPage() : undefined}
+          loadingMore={releases.isFetchingNextPage}
+        />
       </section>
-      <section>
-        <h2 className="mb-3 font-semibold text-lg">Ortamlar</h2>
-        {envs.data?.environments.length ? (
-          <ul className="divide-y rounded-lg border">
-            {envs.data.environments.map((e) => (
-              <li key={e.name} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                <span className="font-mono text-sm">{e.name}</span>
-                <span className="text-xs text-muted-foreground">
-                  Son olay <RelativeTime value={e.lastSeen} />
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">Henüz ortam görülmedi.</p>
-        )}
+      <section className="grid grid-cols-1 gap-5 *:min-w-0">
+        <TabHeader title="Ortamlar" description="Olayların geldiği ortamlar ve en son ne zaman geldikleri." />
+        <DataTable
+          caption="Ortamlar"
+          columns={environmentColumns}
+          rows={envs.data?.environments ?? []}
+          getRowId={(e) => e.name}
+          itemLabel="ortam"
+          loading={envs.isPending}
+          empty={<EmptyState title="Henüz ortam görülmedi" />}
+        />
       </section>
     </div>
   );

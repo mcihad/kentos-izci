@@ -1,10 +1,12 @@
 import type { Duration } from "@bufbuild/protobuf/wkt";
+import { CodeBlock } from "@kentos/components/common/code-block";
+import { JsonViewer } from "@kentos/components/common/json-viewer";
+import { cn } from "@kentos/components/lib/utils";
 import type { ReactNode } from "react";
-import { CodeBlock } from "@/components/common/code-block";
 import type { UserAgentInfo } from "@/gen/izci/api/v1/event_pb";
 import type { Contexts } from "@/gen/izci/ingest/v1/event_pb";
 import { formatBytes, formatDateTime, formatDuration } from "@/lib/format";
-import { JsonTree, KVList, Meter, Panel } from "./parts";
+import { KVList, Panel, UsageMeter } from "./parts";
 
 function dur(d: Duration | undefined): string | undefined {
   if (!d) return undefined;
@@ -52,6 +54,8 @@ export function ContextGrid({
 }) {
   if (!c && !userAgent) return null;
   const panels: ReactNode[] = [];
+  // What needs the full width: statements and free-form data.
+  const wide: ReactNode[] = [];
   const merged = new Set<string>();
   // Other fields the SDK reported for a typed panel.
   const extra = (panel: string) => {
@@ -59,11 +63,7 @@ export function ContextGrid({
     if (parts.length === 0) return null;
     for (const [name] of parts) merged.add(name);
     const value = Object.assign({}, ...parts.map(([, v]) => v));
-    return (
-      <div className="mt-2.5 border-t pt-2.5 font-mono text-sm">
-        <JsonTree value={value} />
-      </div>
-    );
+    return <JsonViewer value={value} toolbar={false} className="mt-3" />;
   };
   const dev = c?.device;
   if (dev) {
@@ -78,9 +78,9 @@ export function ContextGrid({
       <Panel key="device" title="Cihaz">
         <div className="grid grid-cols-1 gap-3">
           {cpu?.usagePercent !== undefined ? (
-            <Meter label="İşlemci kullanımı" value={cpu.usagePercent} />
+            <UsageMeter label="İşlemci kullanımı" value={cpu.usagePercent} />
           ) : null}
-          {memUsed !== undefined ? <Meter label="Bellek kullanımı" value={memUsed} /> : null}
+          {memUsed !== undefined ? <UsageMeter label="Bellek kullanımı" value={memUsed} /> : null}
           <KVList
             items={[
               ["Model", [dev.manufacturer, dev.model || dev.name].filter(Boolean).join(" ")],
@@ -207,7 +207,9 @@ export function ContextGrid({
     panels.push(
       <Panel key="process" title="Süreç">
         <div className="grid grid-cols-1 gap-3">
-          {p.cpuPercent !== undefined ? <Meter label="Süreç işlemci kullanımı" value={p.cpuPercent} /> : null}
+          {p.cpuPercent !== undefined ? (
+            <UsageMeter label="Süreç işlemci kullanımı" value={p.cpuPercent} />
+          ) : null}
           <KVList
             items={[
               ["Süreç", [p.name, p.pid ? `pid ${p.pid}` : ""].filter(Boolean).join(", ")],
@@ -242,8 +244,8 @@ export function ContextGrid({
   }
   const db = c?.database;
   if (db && (db.statement || db.system)) {
-    panels.push(
-      <Panel key="db" title="Veritabanı" className="@3xl:col-span-2">
+    wide.push(
+      <Panel key="db" title="Veritabanı">
         <div className="grid grid-cols-1 gap-3">
           <KVList
             items={[
@@ -254,7 +256,9 @@ export function ContextGrid({
               ["Hata kodu", db.errorCode, { mono: true }],
             ]}
           />
-          {db.statement ? <CodeBlock code={db.statement} lang="sql" maxHeight="16rem" /> : null}
+          {db.statement ? (
+            <CodeBlock code={db.statement} language="sql" lineNumbers={false} maxHeight="16rem" />
+          ) : null}
           {db.parameters.length ? (
             <p className="font-mono text-sm text-muted-foreground">
               Parametreler: {db.parameters.map((v, i) => `$${i + 1}=${v}`).join("  ")}
@@ -332,14 +336,22 @@ export function ContextGrid({
   }
   for (const [name, value] of Object.entries(c?.custom ?? {})) {
     if (merged.has(name)) continue;
-    panels.push(
+    wide.push(
       <Panel key={`custom-${name}`} title={name}>
-        <div className="font-mono text-sm">
-          <JsonTree value={value} />
-        </div>
+        <JsonViewer value={value} />
       </Panel>,
     );
   }
-  if (panels.length === 0) return null;
-  return <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-2">{panels}</div>;
+  if (panels.length === 0 && wide.length === 0) return null;
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      {/* Columns, not a grid: the panels differ a lot in height. */}
+      {panels.length > 0 ? (
+        <div className={cn("-mb-3 *:mb-3 *:break-inside-avoid", panels.length > 1 && "gap-3 @2xl:columns-2")}>
+          {panels}
+        </div>
+      ) : null}
+      {wide}
+    </div>
+  );
 }

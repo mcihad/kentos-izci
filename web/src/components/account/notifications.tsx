@@ -1,13 +1,14 @@
 import { clone, create } from "@bufbuild/protobuf";
 import { useMutation, useQuery } from "@connectrpc/connect-query";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
 import { Field } from "@kentos/components/common/field";
-import { Button } from "@kentos/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Skeleton } from "@kentos/components/ui/skeleton";
 import { Switch } from "@kentos/components/ui/switch";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SettingsBody, SettingsForm, SettingsSave, SettingsSection } from "@/components/app/settings";
 import {
   DigestFrequency,
   type NotificationChannels,
@@ -21,7 +22,9 @@ import { errorMessage } from "@/lib/errors";
 
 type Kind = "assigned" | "mentioned" | "regressed" | "commented";
 
-const kinds: { key: Kind; title: string; detail: string }[] = [
+type KindRow = { key: Kind; title: string; detail: string };
+
+const kinds: KindRow[] = [
   {
     key: "assigned",
     title: "Bir hata bana atandığında",
@@ -43,7 +46,7 @@ const kinds: { key: Kind; title: string; detail: string }[] = [
 /** Account tab: where personal notifications go besides the inbox. */
 export function NotificationPreferences() {
   const q = useQuery(UserService.method.getNotificationSettings, {}, { transport: baseTransport });
-  if (!q.data?.settings) return <Skeleton className="my-6 h-64 w-full max-w-2xl" />;
+  if (!q.data?.settings) return <Skeleton className="my-6 h-64 w-full max-w-6xl" />;
   return (
     <PreferencesForm
       initial={q.data.settings}
@@ -79,100 +82,110 @@ function PreferencesForm({
     setSettings(next);
   };
 
+  const channel = (field: "email" | "telegram", header: string, available: boolean): DataColumn<KindRow> => ({
+    id: field,
+    header,
+    hideable: false,
+    align: "center",
+    width: "8rem",
+    cell: (k) => (
+      <Switch
+        checked={channelsOf(k.key)[field]}
+        disabled={!available}
+        onCheckedChange={(v) => set(k.key, field, v)}
+        aria-label={`${k.title}: ${header}`}
+      />
+    ),
+  });
+
   return (
-    <form
-      className="grid max-w-2xl grid-cols-1 *:min-w-0 gap-5 py-6"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate({ settings });
-      }}
-    >
-      <div>
-        <h2 className="font-semibold text-lg">Bildirimler</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-          Bildirimlerin hepsi üst çubuktaki bildirim kutusuna düşer; burada hangilerinin ayrıca e-postayla ya
-          da Telegram'la gelmesini seçersiniz. Size atanan, yorum yazdığınız ve anıldığınız hataları
-          kendiliğinden takip edersiniz; hata sayfasındaki{" "}
-          <b className="font-medium text-foreground">Takip et</b> ile dilediğiniz hatayı da takip
-          edebilirsiniz.
-        </p>
-      </div>
-      <div className="overflow-hidden rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-(--surface-muted) text-muted-foreground text-xs">
-            <tr>
-              <th className="px-4 py-2 text-left font-medium">Ne zaman</th>
-              <th className="w-24 px-2 py-2 text-center font-medium">E-posta</th>
-              <th className="w-24 px-2 py-2 text-center font-medium">Telegram</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {kinds.map((k) => (
-              <tr key={k.key}>
-                <td className="px-4 py-3">
-                  <p className="font-medium">{k.title}</p>
-                  <p className="text-muted-foreground text-xs">{k.detail}</p>
-                </td>
-                <td className="px-2 py-3 text-center">
-                  <Switch
-                    checked={channelsOf(k.key).email}
-                    disabled={!emailAvailable}
-                    onCheckedChange={(v) => set(k.key, "email", v)}
-                    aria-label={`${k.title}: e-posta`}
-                  />
-                </td>
-                <td className="px-2 py-3 text-center">
-                  <Switch
-                    checked={channelsOf(k.key).telegram}
-                    disabled={!telegramAvailable}
-                    onCheckedChange={(v) => set(k.key, "telegram", v)}
-                    aria-label={`${k.title}: Telegram`}
-                  />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Field
-        label="Özet e-postası"
-        htmlFor="digest"
-        hint="Üyesi olduğunuz organizasyonların olay sayılarını, yeni, geri dönen ve en çok artan hatalarını özetler. Günlük özet her sabah 08.00'de son 24 saati, haftalık özet pazartesi sabahı geçen haftayı kapsar."
+    <SettingsBody>
+      <SettingsForm
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate({ settings });
+        }}
       >
-        <Select
-          value={String(settings.digest)}
-          disabled={!emailAvailable}
-          onValueChange={(v) => {
-            const next = clone(NotificationSettingsSchema, settings);
-            next.digest = Number(v) as DigestFrequency;
-            setSettings(next);
-          }}
+        <SettingsSection
+          title="Bildirimler"
+          description={
+            <>
+              Hepsi üst çubuktaki bildirim kutusuna düşer; burada hangilerinin ayrıca e-postayla ya da
+              Telegram'la gelmesini seçersiniz.
+              <span className="mt-2 block">
+                Size atanan, yorum yazdığınız ve anıldığınız hataları kendiliğinden takip edersiniz;
+                diğerlerini hata sayfasındaki <b className="font-medium text-foreground">Takip et</b> ile
+                eklersiniz.
+              </span>
+            </>
+          }
         >
-          <SelectTrigger id="digest" className="w-full sm:w-64">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={String(DigestFrequency.UNSPECIFIED)}>Gönderilmesin</SelectItem>
-            <SelectItem value={String(DigestFrequency.DAILY)}>Her gün</SelectItem>
-            <SelectItem value={String(DigestFrequency.WEEKLY)}>Her hafta</SelectItem>
-          </SelectContent>
-        </Select>
-      </Field>
-      {!emailAvailable || !telegramAvailable ? (
-        <ul className="list-disc space-y-1 pl-5 text-muted-foreground text-sm marker:text-muted-foreground">
-          {!emailAvailable ? (
-            <li>E-posta için sunucu yöneticisinin SMTP ayarlarını yapması gerekir.</li>
+          <DataTable
+            caption="Bildirim tercihleri"
+            rows={kinds}
+            getRowId={(k) => k.key}
+            itemLabel="bildirim"
+            columns={[
+              {
+                id: "kind",
+                header: "Ne zaman",
+                hideable: false,
+                cell: (k) => (
+                  <>
+                    {k.title}
+                    <span className="block whitespace-normal font-normal text-muted-foreground text-xs">
+                      {k.detail}
+                    </span>
+                  </>
+                ),
+              },
+              channel("email", "E-posta", emailAvailable),
+              channel("telegram", "Telegram", telegramAvailable),
+            ]}
+          />
+          {!emailAvailable || !telegramAvailable ? (
+            <ul className="grid gap-1 text-muted-foreground text-sm">
+              {!emailAvailable ? (
+                <li>E-posta için sunucu yöneticisinin SMTP ayarlarını yapması gerekir.</li>
+              ) : null}
+              {!telegramAvailable ? (
+                <li>Telegram için Telegram sekmesinden hesabınızı bota bağlayın (sunucuda bot ayarlıysa).</li>
+              ) : null}
+            </ul>
           ) : null}
-          {!telegramAvailable ? (
-            <li>Telegram için Telegram sekmesinden hesabınızı bota bağlayın (sunucuda bot ayarlıysa).</li>
-          ) : null}
-        </ul>
-      ) : null}
-      <div>
-        <Button type="submit" disabled={save.isPending}>
-          Kaydet
-        </Button>
-      </div>
-    </form>
+        </SettingsSection>
+        <SettingsSection
+          title="Özet e-postası"
+          description="Üyesi olduğunuz organizasyonların olay sayılarını, yeni, geri dönen ve en çok artan hatalarını özetler."
+          columns={2}
+        >
+          <Field
+            label="Sıklık"
+            htmlFor="digest"
+            hint="Günlük özet her sabah 08.00'de son 24 saati, haftalık özet pazartesi sabahı geçen haftayı kapsar."
+          >
+            <Select
+              value={String(settings.digest)}
+              disabled={!emailAvailable}
+              onValueChange={(v) => {
+                const next = clone(NotificationSettingsSchema, settings);
+                next.digest = Number(v) as DigestFrequency;
+                setSettings(next);
+              }}
+            >
+              <SelectTrigger id="digest" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={String(DigestFrequency.UNSPECIFIED)}>Gönderilmesin</SelectItem>
+                <SelectItem value={String(DigestFrequency.DAILY)}>Her gün</SelectItem>
+                <SelectItem value={String(DigestFrequency.WEEKLY)}>Her hafta</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        </SettingsSection>
+        <SettingsSave mutation={save} />
+      </SettingsForm>
+    </SettingsBody>
   );
 }

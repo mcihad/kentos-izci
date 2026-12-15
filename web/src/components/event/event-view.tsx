@@ -1,3 +1,5 @@
+import { JsonViewer } from "@kentos/components/common/json-viewer";
+import { Alert, AlertDescription, AlertTitle } from "@kentos/components/ui/alert";
 import { Label } from "@kentos/components/ui/label";
 import { Switch } from "@kentos/components/ui/switch";
 import { Link } from "@tanstack/react-router";
@@ -12,7 +14,7 @@ import { useOrg } from "@/lib/org";
 import { Attachments } from "./attachments";
 import { BreadcrumbTrail } from "./breadcrumbs";
 import { ContextGrid } from "./contexts";
-import { EventSection, JsonTree, KVList } from "./parts";
+import { EventSection, KVList } from "./parts";
 import { ProcessingErrors } from "./processing-errors";
 import { RequestView } from "./request";
 import { StackTrail } from "./stack-trail";
@@ -231,9 +233,7 @@ export function EventView({ detail }: { detail: EventDetail }) {
 
       {extra && typeof extra === "object" && Object.keys(extra).length > 0 ? (
         <EventSection title="Ek veriler">
-          <div className="font-mono text-sm leading-relaxed">
-            <JsonTree value={extra} />
-          </div>
+          <JsonViewer value={extra} defaultExpandDepth={2} />
         </EventSection>
       ) : null}
 
@@ -260,24 +260,24 @@ export function EventView({ detail }: { detail: EventDetail }) {
           ]}
         />
         {detail.warnings.length > 0 ? (
-          <div className="mt-4 rounded-md border px-3 py-2.5 text-sm">
-            <p className="mb-1 flex items-center gap-1.5 font-medium">
-              <InfoIcon className="size-3.5 text-muted-foreground" />
-              Kayıt sırasında yapılan düzeltmeler
-            </p>
-            <ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">
-              {detail.warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
-          </div>
+          <Alert className="mt-4">
+            <InfoIcon />
+            <AlertTitle>Kayıt sırasında yapılan düzeltmeler</AlertTitle>
+            <AlertDescription>
+              <ul className="list-disc space-y-0.5 pl-5">
+                {detail.warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
         ) : null}
         {Object.keys(ev.modules).length > 0 ? (
           <details className="mt-4 text-sm">
             <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
               Yüklü paketler ({Object.keys(ev.modules).length})
             </summary>
-            <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 font-mono text-sm">
+            <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded-lg border px-3.5 py-3 font-mono text-sm">
               {Object.entries(ev.modules)
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([name, version]) => (

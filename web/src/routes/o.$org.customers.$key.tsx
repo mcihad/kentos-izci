@@ -1,5 +1,7 @@
 import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connect-query";
 import { StackedBars } from "@kentos/components/charts/stacked-bars";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { Field } from "@kentos/components/common/field";
 import { StatStrip } from "@kentos/components/common/stat-strip";
 import { PageAction, PageBreadcrumb } from "@kentos/components/layout/page";
@@ -29,12 +31,37 @@ import { EmptyState, ErrorState } from "@/components/common/states";
 import { HealthLabel } from "@/components/customer/health";
 import { IssuePreviewHost } from "@/components/issue/issue-preview";
 import { IssueRow } from "@/components/issue/issue-row";
-import { type Customer, CustomerService } from "@/gen/izci/api/v1/customer_pb";
+import { type Customer, type CustomerProjectBreakdown, CustomerService } from "@/gen/izci/api/v1/customer_pb";
 import { errorMessage, isNotFound } from "@/lib/errors";
 import { formatCompact, formatNumber } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import { seriesPoints, seriesStep } from "@/lib/series";
 import { canWrite } from "@/lib/session";
+
+const projectColumns: DataColumn<CustomerProjectBreakdown>[] = [
+  { id: "name", header: "Proje", hideable: false, value: (p) => p.project?.name },
+  {
+    id: "trend",
+    header: "Eğilim",
+    hideable: false,
+    mobile: "hidden",
+    cell: (p) => <Sparkline series={p.series} className="h-5 w-16" />,
+  },
+  {
+    id: "events",
+    header: "Olay",
+    hideable: false,
+    align: "end",
+    value: (p) => formatCompact(p.periodEvents),
+  },
+  {
+    id: "open",
+    header: "Açık",
+    hideable: false,
+    align: "end",
+    value: (p) => formatNumber(p.unresolvedIssues),
+  },
+];
 
 export const Route = createFileRoute("/o/$org/customers/$key")({
   validateSearch: (s: Record<string, unknown>): { period?: string } => ({
@@ -143,7 +170,7 @@ function CustomerPage() {
           </>
         }
       >
-        <div className={cn("space-y-9 pt-2", gutter)}>
+        <div className={cn("grid grid-cols-1 gap-4", gutter)}>
           <StatStrip
             stats={[
               { label: "Açık hata", value: formatNumber(s.unresolvedIssues) },
@@ -161,50 +188,46 @@ function CustomerPage() {
               ]}
             />
           </Section>
-          <div className="grid grid-cols-1 gap-9 xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <Section title="Açık hatalar" description="Bu müşteriden en çok olay gelen çözülmemiş hatalar">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <Section
+              title="Açık hatalar"
+              description="Bu müşteriden en çok olay gelen çözülmemiş hatalar"
+              bleed
+            >
               {d.topIssues.length === 0 ? (
-                <p className="card px-4 py-8 text-center text-sm text-muted-foreground">Açık hata yok.</p>
+                <p className="px-4 py-8 text-center text-md text-muted-foreground">Açık hata yok.</p>
               ) : (
-                <div className="overflow-hidden card [&>div:last-child]:border-b-0">
+                <div className="[&>div:last-child]:border-b-0">
                   {d.topIssues.map((i) => (
                     <IssueRow key={i.id} issue={i} org={org.slug} compact showUsers={false} />
                   ))}
                 </div>
               )}
             </Section>
-            <div className="space-y-9">
-              <Section title="Projelere göre">
-                <ul className="divide-y card">
-                  {d.projects.map((p) => (
-                    <li key={p.project?.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{p.project?.name}</span>
-                        <span className="text-xs text-muted-foreground tabular">
-                          {formatNumber(p.unresolvedIssues)} açık hata
-                        </span>
-                      </span>
-                      <Sparkline series={p.series} className="h-5 w-20" />
-                      <span className="w-12 text-right tabular">{formatCompact(p.periodEvents)}</span>
-                    </li>
-                  ))}
-                </ul>
+            <div className="grid min-w-0 grid-cols-1 gap-4">
+              <Section title="Projelere göre" bleed>
+                <DataTable
+                  flush
+                  caption="Projelere göre"
+                  columns={projectColumns}
+                  rows={d.projects}
+                  getRowId={(p) => p.project?.id ?? ""}
+                />
               </Section>
               {c.notes ? (
                 <Section title="Notlar">
-                  <p className="whitespace-pre-wrap card px-4 py-3 text-sm leading-relaxed">{c.notes}</p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{c.notes}</p>
                 </Section>
               ) : null}
               {Object.keys(c.attributes).length > 0 ? (
                 <Section title="Uygulamanın bildirdiği bilgiler">
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-1.5 text-sm">
+                  <DescriptionList layout="inline">
                     {Object.entries(c.attributes).map(([k, v]) => (
-                      <div key={k} className="contents">
-                        <dt className="text-muted-foreground">{k}</dt>
-                        <dd className="wrap-anywhere">{v}</dd>
-                      </div>
+                      <DescriptionItem key={k} label={k}>
+                        {v}
+                      </DescriptionItem>
                     ))}
-                  </dl>
+                  </DescriptionList>
                 </Section>
               ) : null}
             </div>

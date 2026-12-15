@@ -1,11 +1,6 @@
 import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connect-query";
+import { ActionMenu } from "@kentos/components/common/action-menu";
 import { Button } from "@kentos/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@kentos/components/ui/dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon, TicketIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -82,30 +77,26 @@ export function IssueTickets({ issue, writable }: { issue: Issue; writable: bool
           Jira'da kayıt aç
         </Button>
       ) : writable && available.length > 1 ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full"
-              loading={create.isPending}
-              loadingText="Jira'ya gönderiliyor…"
-            >
-              <TicketIcon className="size-4" />
-              Jira'da kayıt aç
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {available.map((c) => (
-              <DropdownMenuItem key={c.id} onSelect={() => open(c.id)}>
-                {c.name}
-                <span className="ml-auto pl-3 font-mono text-xs text-muted-foreground">
-                  {c.jira?.projectKey}
-                </span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ActionMenu
+          title="Jira'da kayıt aç"
+          showDescriptions
+          entries={available.map((c) => ({
+            label: c.name,
+            description: c.jira?.projectKey,
+            onSelect: () => open(c.id),
+          }))}
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full"
+            loading={create.isPending}
+            loadingText="Jira'ya gönderiliyor…"
+          >
+            <TicketIcon className="size-4" />
+            Jira'da kayıt aç
+          </Button>
+        </ActionMenu>
       ) : null}
     </div>
   );

@@ -74,7 +74,7 @@ function ProjectsPage() {
                 key={p.id}
                 className="relative transition-colors duration-(--duration-fast) hover:bg-(--table-row-hover)"
               >
-                <div className="flex items-center gap-4 px-4 py-3.5 sm:px-(--card-p)">
+                <div className="flex items-center gap-4 px-(--card-p) py-3.5">
                   <div className="min-w-0 flex-1">
                     <Link
                       to="/o/$org/projects/$slug"

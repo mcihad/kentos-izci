@@ -2,7 +2,9 @@ import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connec
 import { SecretValue } from "@kentos/components/common/copy-button";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field, FormError } from "@kentos/components/common/field";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
 import { UserAvatar } from "@kentos/components/common/user-avatar";
+import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import {
@@ -21,6 +23,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ShieldCheckIcon, UserMinusIcon, UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SettingsBody, SettingsSection } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
 import type { Invitation } from "@/gen/izci/api/v1/auth_pb";
 import { Role } from "@/gen/izci/api/v1/common_pb";
@@ -82,125 +85,121 @@ export function Members() {
   });
   const owner = org.role === Role.OWNER;
 
-  if (!members.data) return <Skeleton className="my-6 h-48 w-full max-w-4xl" />;
+  if (!members.data) return <Skeleton className="my-6 h-48 w-full max-w-6xl" />;
   return (
-    <div className="grid max-w-4xl grid-cols-1 *:min-w-0 gap-8 py-6">
-      <section>
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-lg">Üyeler</h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">
-              {members.data.members.length} kişi bu organizasyona erişebiliyor.
-            </p>
-          </div>
+    <SettingsBody>
+      <SettingsSection
+        title="Üyeler"
+        description={`${members.data.members.length} kişi bu organizasyona erişebiliyor.`}
+        actions={
           <Button size="sm" onClick={() => setInviting(true)}>
             <UserPlusIcon className="size-4" />
             Üye davet et
           </Button>
-        </div>
-        <ul className="divide-y rounded-lg border">
+        }
+      >
+        <RecordList aria-label="Üyeler">
           {members.data.members.map((m) => {
             const self = m.user?.id === me;
+            const name = m.user?.name || m.user?.email || "";
             // Your own membership, and an owner's when you are not one,
             // cannot be changed here: show the role instead of dead controls.
             const locked = self || (!owner && m.role === Role.OWNER);
             return (
-              <li key={m.user?.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <UserAvatar
-                  name={m.user?.name || m.user?.email || ""}
-                  src={m.user?.avatarUrl}
-                  className="size-8"
-                />
-                <div className="min-w-0 flex-[1_1_14rem]">
-                  <p className="truncate font-medium text-md">
-                    {m.user?.name || m.user?.email}
+              <RecordRow
+                key={m.user?.id}
+                leading={<UserAvatar name={name} src={m.user?.avatarUrl} />}
+                title={name}
+                badge={
+                  <>
+                    {self ? <Badge variant="secondary">siz</Badge> : null}
                     {m.twoFactorEnabled ? (
-                      <span title="İki adımlı doğrulama açık" className="ml-1.5 inline-flex text-brand-ink">
-                        <ShieldCheckIcon className="size-3.5" aria-hidden />
+                      <span title="İki adımlı doğrulama açık" className="inline-flex text-brand-ink">
+                        <ShieldCheckIcon className="size-4" aria-hidden />
                         <span className="sr-only">İki adımlı doğrulama açık</span>
                       </span>
+                    ) : requires ? (
+                      <Badge variant="warning">iki adımlı doğrulama kapalı</Badge>
                     ) : null}
-                    {self ? (
-                      <span className="ml-2 font-normal text-muted-foreground text-sm">siz</span>
-                    ) : null}
-                  </p>
-                  <p className="truncate text-sm text-muted-foreground">
+                  </>
+                }
+                description={
+                  <>
                     {m.user?.email}
-                    {requires && !m.twoFactorEnabled ? (
-                      <span className="text-(--status-warning-fg)">, iki adımlı doğrulama kapalı</span>
-                    ) : m.lastSeenAt ? (
+                    {m.lastSeenAt ? (
                       <>
-                        {", son etkinlik "}
-                        <RelativeTime value={m.lastSeenAt} />
+                        , son etkinlik <RelativeTime value={m.lastSeenAt} />
                       </>
                     ) : null}
-                  </p>
-                </div>
-                {locked ? (
-                  <span className="text-sm text-muted-foreground max-sm:ml-11 sm:pr-3">
-                    {roleLabels[m.role]}
-                  </span>
-                ) : (
-                  <>
-                    <Select
-                      value={String(m.role)}
-                      disabled={update.isPending}
-                      onValueChange={(v) =>
-                        update.mutate({ userId: m.user?.id ?? "", role: Number(v) as Role })
-                      }
-                    >
-                      <SelectTrigger size="sm" className="w-32 text-sm max-sm:ml-11" aria-label="Rol">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent align="end">
-                        {roles
-                          .filter((r) => owner || r !== Role.OWNER)
-                          .map((r) => (
-                            <SelectItem key={r} value={String(r)}>
-                              {roleLabels[r]}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={() => setRemoving(m)}
-                    >
-                      Çıkar
-                    </Button>
                   </>
-                )}
-              </li>
+                }
+                actions={
+                  locked ? (
+                    <span className="text-muted-foreground text-sm">{roleLabels[m.role]}</span>
+                  ) : (
+                    <>
+                      <Select
+                        value={String(m.role)}
+                        disabled={update.isPending}
+                        onValueChange={(v) =>
+                          update.mutate({ userId: m.user?.id ?? "", role: Number(v) as Role })
+                        }
+                      >
+                        <SelectTrigger size="sm" className="w-32" aria-label={`${name} için rol`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent align="end">
+                          {roles
+                            .filter((r) => owner || r !== Role.OWNER)
+                            .map((r) => (
+                              <SelectItem key={r} value={String(r)}>
+                                {roleLabels[r]}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive"
+                        onClick={() => setRemoving(m)}
+                      >
+                        Çıkar
+                      </Button>
+                    </>
+                  )
+                }
+              />
             );
           })}
-        </ul>
-      </section>
+        </RecordList>
+      </SettingsSection>
       {members.data.invitations.length > 0 ? (
-        <section>
-          <h2 className="mb-3 font-semibold text-lg">Bekleyen davetler</h2>
-          <ul className="divide-y rounded-lg border">
+        <SettingsSection title="Bekleyen davetler" description="Kabul edilene kadar geri alabilirsiniz.">
+          <RecordList aria-label="Bekleyen davetler">
             {members.data.invitations.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-md">{i.email}</p>
-                  <p className="text-sm text-muted-foreground">
+              <RecordRow
+                key={i.id}
+                title={i.email}
+                description={
+                  <>
                     {roleLabels[i.role]}, <RelativeTime value={i.expiresAt} /> sona eriyor
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={revoke.isPending}
-                  onClick={() => revoke.mutate({ invitationId: i.id })}
-                >
-                  Geri al
-                </Button>
-              </li>
+                  </>
+                }
+                actions={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={revoke.isPending}
+                    onClick={() => revoke.mutate({ invitationId: i.id })}
+                  >
+                    Geri al
+                  </Button>
+                }
+              />
             ))}
-          </ul>
-        </section>
+          </RecordList>
+        </SettingsSection>
       ) : null}
       <InviteDialog open={inviting} onOpenChange={setInviting} owner={owner} />
       <ConfirmDialog
@@ -216,7 +215,7 @@ export function Members() {
           removing ? remove.mutateAsync({ userId: removing.user?.id ?? "" }).catch(failWith) : undefined
         }
       />
-    </div>
+    </SettingsBody>
   );
 }
 

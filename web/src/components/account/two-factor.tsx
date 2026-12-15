@@ -2,6 +2,9 @@ import { createConnectQueryKey, useMutation } from "@connectrpc/connect-query";
 import { CopyButton, copyText } from "@kentos/components/common/copy-button";
 import { Field, FormError } from "@kentos/components/common/field";
 import { OtpInput } from "@kentos/components/common/otp-input";
+import { QrCode } from "@kentos/components/common/qr-code";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
+import { Alert, AlertDescription } from "@kentos/components/ui/alert";
 import { Button } from "@kentos/components/ui/button";
 import {
   Dialog,
@@ -12,11 +15,11 @@ import {
   DialogTitle,
 } from "@kentos/components/ui/dialog";
 import { Input } from "@kentos/components/ui/input";
-import { Skeleton } from "@kentos/components/ui/skeleton";
 import { useQueryClient } from "@tanstack/react-query";
 import { CopyIcon, DownloadIcon, ShieldCheckIcon, TriangleAlertIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
+import { SettingsBody, SettingsSection } from "@/components/app/settings";
 import { ErrorReason } from "@/gen/izci/api/v1/common_pb";
 import { UserService } from "@/gen/izci/api/v1/user_pb";
 import { baseTransport } from "@/lib/api";
@@ -72,43 +75,6 @@ export function cleanCode(v: string): string {
 }
 
 /**
- * The QR code of an otpauth URI. The encoder loads on demand; the code is
- * black on white in both themes so that every camera reads it.
- */
-function QrCode({ value }: { value: string }) {
-  const [qr, setQr] = useState<{ size: number; path: string }>();
-  useEffect(() => {
-    let live = true;
-    void import("uqr").then(({ encode }) => {
-      const code = encode(value, { ecc: "M", border: 2 });
-      let path = "";
-      for (const [y, row] of code.data.entries()) {
-        for (const [x, dark] of row.entries()) {
-          if (dark) path += `M${x} ${y}h1v1h-1z`;
-        }
-      }
-      if (live) setQr({ size: code.size, path });
-    });
-    return () => {
-      live = false;
-    };
-  }, [value]);
-  if (!qr) return <Skeleton className="size-44 shrink-0 rounded-md" />;
-  return (
-    <svg
-      viewBox={`0 0 ${qr.size} ${qr.size}`}
-      role="img"
-      aria-label="Doğrulama uygulaması için QR kodu"
-      shapeRendering="crispEdges"
-      className="size-44 shrink-0 rounded-md border bg-white"
-    >
-      <title>Doğrulama uygulaması için QR kodu</title>
-      <path d={qr.path} fill="#000" />
-    </svg>
-  );
-}
-
-/**
  * Turning two-factor authentication on: add the secret to an authenticator
  * app, confirm with its code. onEnabled receives the recovery codes.
  */
@@ -151,7 +117,7 @@ export function TwoFactorSetup({ onEnabled }: { onEnabled: (codes: string[]) => 
           </p>
         </div>
         <div className="flex flex-wrap items-start gap-5">
-          <QrCode value={uri} />
+          <QrCode value={uri} label="Doğrulama uygulaması için QR kodu" className="size-44 shrink-0" />
           <div className="grid min-w-0 flex-1 basis-52 gap-1.5">
             <p className="text-sm text-muted-foreground">
               QR kodu okutamıyorsanız bu anahtarı uygulamaya elle girin:
@@ -263,70 +229,73 @@ export function TwoFactor() {
     .filter((m) => m.requiresTwoFactor)
     .map((m) => m.organization?.name ?? "");
   return (
-    <div className="grid max-w-2xl grid-cols-1 *:min-w-0 gap-6 py-6">
-      <div>
-        <h2 className="font-semibold text-lg">İki adımlı doğrulama</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-          Girişte parolanızdan sonra telefonunuzdaki doğrulama uygulamasının ürettiği kod istenir. Parolanız
-          başkasının eline geçse bile hesabınıza giremez.
-          {user.linkedProviders.length ? " Kimlik sağlayıcısıyla girişte de kod sorulur." : ""}
-        </p>
-      </div>
-      {codes ? (
-        <RecoveryCodes codes={codes} onDone={() => setCodes(undefined)} />
-      ) : user.twoFactorEnabled ? (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3">
-            <div className="flex items-center gap-3">
-              <ShieldCheckIcon className="size-5 shrink-0 text-brand-ink" />
-              <div>
-                <p className="font-medium text-md">Açık</p>
-                <p className="text-sm text-muted-foreground">
-                  {user.recoveryCodesLeft > 0
-                    ? `${user.recoveryCodesLeft} kurtarma kodu kaldı`
-                    : "Kurtarma kodunuz kalmadı"}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => setConfirm("regenerate")}>
-                Yeni kurtarma kodları
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive"
-                onClick={() => setConfirm("disable")}
-              >
-                Kapat
-              </Button>
-            </div>
+    <SettingsBody>
+      <SettingsSection
+        title="İki adımlı doğrulama"
+        description={`Girişte parolanızdan sonra telefonunuzdaki doğrulama uygulamasının ürettiği kod istenir. Parolanız başkasının eline geçse bile hesabınıza giremez.${
+          user.linkedProviders.length ? " Kimlik sağlayıcısıyla girişte de kod sorulur." : ""
+        }`}
+      >
+        {codes ? (
+          <RecoveryCodes codes={codes} onDone={() => setCodes(undefined)} />
+        ) : user.twoFactorEnabled ? (
+          <RecordList aria-label="İki adımlı doğrulama">
+            <RecordRow
+              leading={<ShieldCheckIcon className="size-5 text-brand-ink" />}
+              title="Açık"
+              description={
+                user.recoveryCodesLeft > 0
+                  ? `${user.recoveryCodesLeft} kurtarma kodu kaldı`
+                  : "Kurtarma kodunuz kalmadı"
+              }
+              actions={
+                <>
+                  <Button variant="outline" size="sm" onClick={() => setConfirm("regenerate")}>
+                    Yeni kurtarma kodları
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive"
+                    onClick={() => setConfirm("disable")}
+                  >
+                    Kapat
+                  </Button>
+                </>
+              }
+            >
+              {user.recoveryCodesLeft <= 3 ? (
+                <Alert variant="warning">
+                  <TriangleAlertIcon />
+                  <AlertDescription>
+                    Kurtarma kodlarınız azaldı. Telefonunuzu kaybederseniz giriş yapabilmek için yeni kodlar
+                    oluşturun.
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+            </RecordRow>
+          </RecordList>
+        ) : (
+          <div className="grid gap-5">
+            {requiring.length ? (
+              <Alert variant="warning">
+                <TriangleAlertIcon />
+                <AlertDescription>
+                  {requiring.join(", ")} organizasyonu iki adımlı doğrulama istiyor; açana kadar
+                  erişemezsiniz.
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            <TwoFactorSetup
+              onEnabled={(c) => {
+                setCodes(c);
+                refresh();
+                toast.success("İki adımlı doğrulama açıldı. Diğer cihazlardaki oturumlar kapatıldı.");
+              }}
+            />
           </div>
-          {user.recoveryCodesLeft <= 3 ? (
-            <p className="flex gap-2 text-sm text-muted-foreground">
-              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-(--status-warning-solid)" />
-              Kurtarma kodlarınız azaldı. Telefonunuzu kaybederseniz giriş yapabilmek için yeni kodlar
-              oluşturun.
-            </p>
-          ) : null}
-        </>
-      ) : (
-        <>
-          {requiring.length ? (
-            <p className="flex gap-2 rounded-lg border border-(--status-warning-border) bg-(--status-warning-bg) px-4 py-3 text-(--status-warning-fg) text-sm">
-              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-(--status-warning-solid)" />
-              {requiring.join(", ")} organizasyonu iki adımlı doğrulama istiyor; açana kadar erişemezsiniz.
-            </p>
-          ) : null}
-          <TwoFactorSetup
-            onEnabled={(c) => {
-              setCodes(c);
-              refresh();
-              toast.success("İki adımlı doğrulama açıldı. Diğer cihazlardaki oturumlar kapatıldı.");
-            }}
-          />
-        </>
-      )}
+        )}
+      </SettingsSection>
       <ConfirmDialog
         mode={confirm}
         requiring={requiring}
@@ -334,7 +303,7 @@ export function TwoFactor() {
         onCodes={setCodes}
         onChanged={refresh}
       />
-    </div>
+    </SettingsBody>
   );
 }
 
@@ -400,11 +369,13 @@ function ConfirmDialog({
           }}
         >
           {mode === "disable" && requiring.length ? (
-            <p className="flex gap-2 rounded-md border border-(--status-warning-border) bg-(--status-warning-bg) px-3 py-2 text-(--status-warning-fg) text-sm">
-              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-(--status-warning-solid)" />
-              {requiring.join(", ")} organizasyonu iki adımlı doğrulama istiyor. Kapatırsanız yeniden açana
-              kadar erişemezsiniz.
-            </p>
+            <Alert variant="warning">
+              <TriangleAlertIcon />
+              <AlertDescription>
+                {requiring.join(", ")} organizasyonu iki adımlı doğrulama istiyor. Kapatırsanız yeniden açana
+                kadar erişemezsiniz.
+              </AlertDescription>
+            </Alert>
           ) : null}
           <Field label="Kod" htmlFor="tf-confirm-code">
             <CodeInput id="tf-confirm-code" value={code} onChange={setCode} recovery autoFocus />

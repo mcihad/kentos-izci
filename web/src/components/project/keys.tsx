@@ -2,6 +2,9 @@ import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { SecretValue } from "@kentos/components/common/copy-button";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field, FormError } from "@kentos/components/common/field";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
+import { Alert, AlertDescription } from "@kentos/components/ui/alert";
+import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import {
@@ -20,6 +23,7 @@ import { Textarea } from "@kentos/components/ui/textarea";
 import { KeyRoundIcon, PlusIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SettingsBody, SettingsSection } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState } from "@/components/common/states";
 import {
@@ -34,12 +38,6 @@ import { formatNumber } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import { canAdmin } from "@/lib/session";
 import { lines, useInvalidateProjects } from "./use-project";
-
-const scopeLabels: Record<ApiKeyScope, string> = {
-  [ApiKeyScope.UNSPECIFIED]: "",
-  [ApiKeyScope.INGEST]: "Olay gönderme",
-  [ApiKeyScope.RELEASES]: "Sürüm ve dosya yükleme",
-};
 
 export function ProjectKeys({ project }: { project: Project }) {
   const org = useOrg();
@@ -64,115 +62,99 @@ export function ProjectKeys({ project }: { project: Project }) {
   });
 
   return (
-    <div className="max-w-4xl py-6">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-lg">API anahtarları</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Uygulamalar olayları bu anahtarlarla gönderir. Her ortam ya da uygulama için ayrı anahtar
-            kullanmak iptali kolaylaştırır.
-          </p>
-        </div>
-        {admin ? (
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <PlusIcon className="size-4" />
-            Anahtar oluştur
-          </Button>
-        ) : null}
-      </div>
-      {!keys.data ? (
-        <Skeleton className="h-40 w-full" />
-      ) : keys.data.keys.length === 0 ? (
-        <EmptyState icon={KeyRoundIcon} title="Etkin anahtar yok" className="rounded-lg border">
-          Olay göndermek için bir anahtar oluşturun.
-        </EmptyState>
-      ) : (
-        <ul className="divide-y rounded-lg border">
-          {keys.data.keys.map((k) => (
-            <li key={k.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-md">{k.name}</p>
-                <p className="mt-0.5 font-mono text-xs text-muted-foreground">{k.prefix}…</p>
-                <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span>{k.scopes.map((s) => scopeLabels[s]).join(", ")}</span>
-                  {k.allowedOrigins.length ? <span>Kaynaklar: {k.allowedOrigins.join(", ")}</span> : null}
-                  {k.rateLimitPerMinute ? (
-                    <span>Dakikada en çok {formatNumber(k.rateLimitPerMinute)} olay</span>
-                  ) : null}
-                  <span>
-                    {k.lastUsedAt ? (
-                      <>
-                        Son kullanım <RelativeTime value={k.lastUsedAt} />
-                      </>
-                    ) : (
-                      "Hiç kullanılmadı"
-                    )}
-                  </span>
-                  <span>
-                    <RelativeTime value={k.createdAt} /> oluşturuldu
-                    {k.createdBy ? `, ${k.createdBy.name || k.createdBy.email}` : ""}
-                  </span>
-                </p>
+    <SettingsBody>
+      <SettingsSection
+        title="API anahtarları"
+        description="Uygulamalar olayları bu anahtarlarla gönderir. Her ortam ya da uygulama için ayrı anahtar kullanmak iptali kolaylaştırır."
+        actions={
+          admin ? (
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <PlusIcon className="size-4" />
+              Anahtar oluştur
+            </Button>
+          ) : null
+        }
+      >
+        {!keys.data ? (
+          <Skeleton className="h-40 w-full" />
+        ) : keys.data.keys.length === 0 ? (
+          <EmptyState icon={KeyRoundIcon} title="Etkin anahtar yok" className="rounded-lg border">
+            Olay göndermek için bir anahtar oluşturun.
+          </EmptyState>
+        ) : (
+          <RecordList aria-label="API anahtarları">
+            {keys.data.keys.map((k) => (
+              <RecordRow
+                key={k.id}
+                title={k.name}
+                badge={
+                  k.scopes.includes(ApiKeyScope.RELEASES) ? (
+                    <Badge variant="secondary">Yükleme izinli</Badge>
+                  ) : null
+                }
+                description={<KeyDetails apiKey={k} />}
+                actions={
+                  admin ? (
+                    <>
+                      <Switch
+                        checked={k.enabled}
+                        disabled={update.isPending}
+                        aria-label={`${k.name} etkin`}
+                        onCheckedChange={(on) =>
+                          update.mutate({
+                            project: project.slug,
+                            keyId: k.id,
+                            enabled: on,
+                            allowedOrigins: k.allowedOrigins,
+                            rateLimitPerMinute: k.rateLimitPerMinute,
+                          })
+                        }
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive"
+                        onClick={() => setRevoking(k)}
+                      >
+                        İptal et
+                      </Button>
+                    </>
+                  ) : k.enabled ? null : (
+                    <span className="text-muted-foreground text-sm">Devre dışı</span>
+                  )
+                }
+              >
                 {k.scopes.includes(ApiKeyScope.RELEASES) ? (
                   k.browserSeenAt ? (
-                    <p className="mt-2 flex gap-2 rounded-md border border-(--status-warning-border) bg-(--status-warning-bg) px-3 py-2 text-(--status-warning-fg) text-sm">
-                      <TriangleAlertIcon className="mt-0.5 size-4 shrink-0" />
-                      <span>
-                        Bu anahtar <RelativeTime value={k.browserSeenAt} /> bir tarayıcıdan kullanıldı;
-                        herkese açık sayıldığı için sürüm kaydı ve dosya yükleme izni kapatıldı. Olay
-                        göndermeye devam eder. CI için yükleme izinli ayrı bir anahtar oluşturun.
-                      </span>
-                    </p>
+                    <Alert variant="warning">
+                      <TriangleAlertIcon />
+                      <AlertDescription>
+                        <p>
+                          Bu anahtar <RelativeTime value={k.browserSeenAt} /> bir tarayıcıdan kullanıldı;
+                          herkese açık sayıldığı için sürüm kaydı ve dosya yükleme izni kapatıldı. Olay
+                          göndermeye devam eder. CI için yükleme izinli ayrı bir anahtar oluşturun.
+                        </p>
+                      </AlertDescription>
+                    </Alert>
                   ) : (
-                    <p className="mt-1.5 text-muted-foreground text-xs">
-                      Yükleme izinli: yalnız CI'da kullanın. Bir tarayıcıdan olay gönderilirse yükleme izni
-                      kendiliğinden kapanır.
+                    <p className="text-muted-foreground text-sm">
+                      Yalnız CI'da kullanın. Bir tarayıcıdan olay gönderilirse yükleme izni kendiliğinden
+                      kapanır.
                     </p>
                   )
                 ) : null}
-              </div>
-              {admin ? (
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      id={`key-${k.id}`}
-                      checked={k.enabled}
-                      disabled={update.isPending}
-                      onCheckedChange={(on) =>
-                        update.mutate({
-                          project: project.slug,
-                          keyId: k.id,
-                          enabled: on,
-                          allowedOrigins: k.allowedOrigins,
-                          rateLimitPerMinute: k.rateLimitPerMinute,
-                        })
-                      }
-                    />
-                    <Label htmlFor={`key-${k.id}`} className="font-normal text-sm text-muted-foreground">
-                      Etkin
-                    </Label>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive"
-                    onClick={() => setRevoking(k)}
-                  >
-                    İptal et
-                  </Button>
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+              </RecordRow>
+            ))}
+          </RecordList>
+        )}
+      </SettingsSection>
       <CreateKeyDialog project={project} open={creating} onOpenChange={setCreating} />
       <ConfirmDialog
         open={!!revoking}
         onOpenChange={(v) => !v && setRevoking(undefined)}
         tone="danger"
         icon={KeyRoundIcon}
-        title={`${revoking?.name ?? "Anahtar"} iptal edilsin mi?`}
+        title={`“${revoking?.name ?? ""}” anahtarı iptal edilsin mi?`}
         description="Bu anahtarla gönderilen olaylar hemen reddedilmeye başlar. Bu işlem geri alınamaz."
         confirmLabel="Anahtarı iptal et"
         pendingLabel="İptal ediliyor…"
@@ -182,7 +164,29 @@ export function ProjectKeys({ project }: { project: Project }) {
             : undefined
         }
       />
-    </div>
+    </SettingsBody>
+  );
+}
+
+/** What a key may do, where it was used last and who made it. */
+function KeyDetails({ apiKey: k }: { apiKey: ApiKey }) {
+  return (
+    <span className="grid gap-0.5">
+      <span>
+        <span className="font-mono text-xs">{k.prefix}…</span>,{" "}
+        {k.lastUsedAt ? (
+          <>
+            son kullanım <RelativeTime value={k.lastUsedAt} />
+          </>
+        ) : (
+          "hiç kullanılmadı"
+        )}
+        , <RelativeTime value={k.createdAt} /> oluşturuldu
+        {k.createdBy ? ` (${k.createdBy.name || k.createdBy.email})` : ""}
+      </span>
+      {k.allowedOrigins.length ? <span>Kaynaklar: {k.allowedOrigins.join(", ")}</span> : null}
+      {k.rateLimitPerMinute ? <span>Dakikada en çok {formatNumber(k.rateLimitPerMinute)} olay</span> : null}
+    </span>
   );
 }
 

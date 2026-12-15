@@ -59,3 +59,17 @@ export function describeRule(r: AlertRule, channels: Channel[]): string {
     throttle ? ` Aynı hata için en fazla ${everyText(throttle)}.` : ""
   }`;
 }
+
+/** The server's reason for a failed delivery in Turkish where it is a known one, else as it came. */
+export function deliveryError(reason: string): string {
+  if (reason.includes("NOTIFY_ALLOW_PRIVATE_NETWORKS")) {
+    return "Adres özel bir ağda. İzin vermek için sunucuda NOTIFY_ALLOW_PRIVATE_NETWORKS=true ayarlayın.";
+  }
+  if (/timeout|deadline exceeded/i.test(reason)) return "Hedef zamanında yanıt vermedi.";
+  if (/no such host/i.test(reason)) return "Adres bulunamadı. Alan adını denetleyin.";
+  if (/connection refused/i.test(reason)) return "Hedef bağlantıyı reddetti.";
+  const answered = /^(\S+) answered (\d{3})(?:: (.*))?$/s.exec(reason);
+  if (answered)
+    return `${answered[1]} ${answered[2]} yanıtını verdi${answered[3] ? `: ${answered[3]}` : "."}`;
+  return reason;
+}

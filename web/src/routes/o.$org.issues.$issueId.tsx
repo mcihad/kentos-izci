@@ -1,4 +1,6 @@
 import { skipToken, useQuery } from "@connectrpc/connect-query";
+import { ActionMenu, type MenuLinkProps } from "@kentos/components/common/action-menu";
+import { CodeBlock } from "@kentos/components/common/code-block";
 import { CopyButton } from "@kentos/components/common/copy-button";
 import { PageWrapper } from "@kentos/components/layout/page";
 import { cn } from "@kentos/components/lib/utils";
@@ -10,12 +12,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@kentos/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@kentos/components/ui/dropdown-menu";
 import { Skeleton } from "@kentos/components/ui/skeleton";
 import { TabsNavItem } from "@kentos/components/ui/tabs";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -23,7 +19,6 @@ import { BracesIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, Downloa
 import { useEffect, useState } from "react";
 import { IssueAi } from "@/components/ai/issue-ai";
 import { gutter } from "@/components/app/page";
-import { CodeBlock } from "@/components/common/code-block";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
 import { TabStrip, tabActiveOptions } from "@/components/common/tab-nav";
@@ -255,7 +250,7 @@ function IssuePage() {
               </TabsNavItem>
             ))}
           </TabStrip>
-          <div className="min-w-0 px-4 sm:px-(--card-p)">
+          <div className="min-w-0 px-(--card-p)">
             {tab === "event" ? (
               <>
                 <EventToolbar
@@ -327,26 +322,26 @@ function EventToolbar({
   };
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b py-2 text-sm">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="-ml-2 gap-1 px-2 font-semibold text-md">
-            {labels[which] ?? "Seçili olay"}
-            <ChevronDownIcon className="size-4 text-muted-foreground" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          {Object.entries(labels).map(([k, label]) => (
-            <DropdownMenuItem key={k} asChild>
-              <Link
-                from={Route.fullPath}
-                search={(p) => ({ ...p, event: k === "recommended" ? undefined : k })}
-              >
-                {label}
-              </Link>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionMenu
+        title="Olay seç"
+        align="start"
+        entries={Object.entries(labels).map(([k, label]) => ({
+          label,
+          checked: k === which,
+          renderLink: (props: MenuLinkProps) => (
+            <Link
+              from={Route.fullPath}
+              search={(p) => ({ ...p, event: k === "recommended" ? undefined : k })}
+              {...props}
+            />
+          ),
+        }))}
+      >
+        <Button variant="ghost" size="sm" className="-ml-2 gap-1 px-2 font-semibold text-md">
+          {labels[which] ?? "Seçili olay"}
+          <ChevronDownIcon className="size-4 text-muted-foreground" />
+        </Button>
+      </ActionMenu>
       {detail ? (
         <>
           <RelativeTime value={detail.receivedAt} className="text-muted-foreground" />
@@ -437,7 +432,7 @@ function RawEventDialog({
         </DialogHeader>
         <div className="min-h-0 flex-1">
           {raw.data ? (
-            <CodeBlock code={raw.data.json} lang="json" maxHeight="60vh" />
+            <CodeBlock code={raw.data.json} language="json" maxHeight="60vh" />
           ) : (
             <Skeleton className="h-64 w-full" />
           )}

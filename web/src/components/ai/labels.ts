@@ -1,15 +1,15 @@
-import { tones } from "@/components/issue/badges";
+import type { Tone } from "@/components/issue/badges";
 import { type AiRun, AiRunStatus, AiRunTrigger, Risk } from "@/gen/izci/api/v1/ai_pb";
 import { toDate } from "@/lib/format";
 
-export const runStatus: Record<AiRunStatus, { label: string; tone: string; active?: boolean }> = {
-  [AiRunStatus.UNSPECIFIED]: { label: "Bilinmiyor", tone: tones.neutral },
-  [AiRunStatus.QUEUED]: { label: "Sırada", tone: tones.neutral, active: true },
-  [AiRunStatus.PREPARING]: { label: "Hazırlanıyor", tone: tones.info, active: true },
-  [AiRunStatus.RUNNING]: { label: "Çalışıyor", tone: tones.info, active: true },
-  [AiRunStatus.SUCCEEDED]: { label: "Tamamlandı", tone: tones.success },
-  [AiRunStatus.FAILED]: { label: "Başarısız", tone: tones.danger },
-  [AiRunStatus.CANCELLED]: { label: "İptal edildi", tone: tones.neutral },
+export const runStatus: Record<AiRunStatus, { label: string; tone: Tone; active?: boolean }> = {
+  [AiRunStatus.UNSPECIFIED]: { label: "Bilinmiyor", tone: "neutral" },
+  [AiRunStatus.QUEUED]: { label: "Sırada", tone: "neutral", active: true },
+  [AiRunStatus.PREPARING]: { label: "Hazırlanıyor", tone: "info", active: true },
+  [AiRunStatus.RUNNING]: { label: "Çalışıyor", tone: "info", active: true },
+  [AiRunStatus.SUCCEEDED]: { label: "Tamamlandı", tone: "success" },
+  [AiRunStatus.FAILED]: { label: "Başarısız", tone: "danger" },
+  [AiRunStatus.CANCELLED]: { label: "İptal edildi", tone: "neutral" },
 };
 
 export const runTrigger: Record<AiRunTrigger, string> = {

@@ -1,6 +1,11 @@
 import { create } from "@bufbuild/protobuf";
 import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connect-query";
+import { RadioCard, RadioCardGroup } from "@kentos/components/common/choice-card";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { Field, FormError } from "@kentos/components/common/field";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
+import { Alert, AlertDescription, AlertTitle } from "@kentos/components/ui/alert";
+import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import {
   Dialog,
@@ -10,16 +15,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@kentos/components/ui/dialog";
-import { Label } from "@kentos/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@kentos/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Skeleton } from "@kentos/components/ui/skeleton";
 import { Textarea } from "@kentos/components/ui/textarea";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { XIcon } from "lucide-react";
+import { TriangleAlertIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SettingsBody, SettingsForm, SettingsSection } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
 import { OrganizationService } from "@/gen/izci/api/v1/organization_pb";
 import {
@@ -92,15 +96,21 @@ function ruleError(err: unknown): string | undefined {
 function Problems({ problems }: { problems: RuleProblem[] }) {
   if (problems.length === 0) return null;
   return (
-    <ul className="grid gap-1 rounded-md border border-(--status-warning-border) bg-(--status-warning-bg) px-3 py-2 text-(--status-warning-fg) text-sm">
-      {problems.slice(0, 8).map((p) => (
-        <li key={`${p.field}-${p.line}`}>
-          {p.field === "codeowners" ? "CODEOWNERS" : "Kurallar"}, satır {p.line}:{" "}
-          {problemText(p.kind, p.value)} (atlanıyor)
-        </li>
-      ))}
-      {problems.length > 8 ? <li>ve {problems.length - 8} satır daha</li> : null}
-    </ul>
+    <Alert variant="warning">
+      <TriangleAlertIcon />
+      <AlertTitle>Bazı satırlar atlandı</AlertTitle>
+      <AlertDescription>
+        <ul className="grid gap-1">
+          {problems.slice(0, 8).map((p) => (
+            <li key={`${p.field}-${p.line}`}>
+              {p.field === "codeowners" ? "CODEOWNERS" : "Kurallar"}, satır {p.line}:{" "}
+              {problemText(p.kind, p.value)}
+            </li>
+          ))}
+          {problems.length > 8 ? <li>ve {problems.length - 8} satır daha</li> : null}
+        </ul>
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -108,7 +118,7 @@ function Problems({ problems }: { problems: RuleProblem[] }) {
 export function ProjectOwnership({ project }: { project: Project }) {
   const q = useQuery(OwnershipService.method.getOwnership, { project: project.slug });
   const ownership = q.data?.ownership;
-  if (!ownership) return <Skeleton className="my-6 h-72 w-full max-w-3xl" />;
+  if (!ownership) return <Skeleton className="my-6 h-72 w-full max-w-6xl" />;
   return <OwnershipForm project={project} ownership={ownership} />;
 }
 
@@ -137,17 +147,12 @@ function OwnershipForm({ project, ownership }: { project: Project; ownership: Ow
   const co = ownership.codeowners;
 
   return (
-    <div className="grid max-w-3xl grid-cols-1 *:min-w-0 gap-10 py-6">
-      <section className="grid gap-3">
-        <div>
-          <h2 className="font-semibold text-lg">Otomatik atama</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Bu projede ilk kez görülen hatalar kime atansın?
-          </p>
-        </div>
-        <RadioGroup
+    <SettingsBody>
+      <SettingsSection title="Otomatik atama" description="Bu projede ilk kez görülen hatalar kime atansın?">
+        <RadioCardGroup
           value={String(auto)}
           disabled={!admin || update.isPending}
+          aria-label="Otomatik atama"
           onValueChange={(v) =>
             update.mutate(
               { project: project.slug, autoAssign: Number(v) as AutoAssign },
@@ -157,29 +162,20 @@ function OwnershipForm({ project, ownership }: { project: Project; ownership: Ow
               },
             )
           }
-          className="gap-2.5"
         >
           {autoOptions.map((o) => (
-            <div key={o.value} className="flex items-start gap-2.5">
-              <RadioGroupItem
-                value={String(o.value)}
-                id={`auto-${o.value}`}
-                className="mt-0.5"
-                disabled={
-                  o.value === AutoAssign.SUSPECT_COMMIT && !ownership.githubLinked && auto !== o.value
-                }
-              />
-              <Label htmlFor={`auto-${o.value}`} className="grid gap-0.5 font-normal">
-                <span className="text-sm">{o.label}</span>
-                <span className="text-xs text-muted-foreground leading-relaxed">{o.hint}</span>
-              </Label>
-            </div>
+            <RadioCard
+              key={o.value}
+              value={String(o.value)}
+              title={o.label}
+              description={o.hint}
+              disabled={o.value === AutoAssign.SUSPECT_COMMIT && !ownership.githubLinked && auto !== o.value}
+            />
           ))}
-        </RadioGroup>
-      </section>
+        </RadioCardGroup>
+      </SettingsSection>
 
-      <form
-        className="grid gap-4"
+      <SettingsForm
         onSubmit={(e) => {
           e.preventDefault();
           update.mutate(
@@ -193,111 +189,119 @@ function OwnershipForm({ project, ownership }: { project: Project; ownership: Ow
           );
         }}
       >
-        <div>
-          <h2 className="font-semibold text-lg">Sahiplik kuralları</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-            Her satırda bir kural ve ardından sahipleri: e-posta adresi, <code>@kullanıcı</code>,{" "}
-            <code>@kuruluş/ekip</code> ya da <code>#ekip</code>. Kurallar yukarıdan aşağı okunur ve eşleşen
-            son kural atamayı belirler; CODEOWNERS satırları bu kurallardan önce okunur.
-          </p>
-        </div>
-        <Field
-          label="Kurallar"
-          htmlFor="ownership-rules"
-          error={update.error && errorField(update.error) === "rules" ? ruleError(update.error) : undefined}
+        <SettingsSection
+          title="Sahiplik kuralları"
+          description={
+            <>
+              Her satırda bir kural ve ardından sahipleri: e-posta adresi, <Code>@kullanıcı</Code>,{" "}
+              <Code>@kuruluş/ekip</Code> ya da <Code>#ekip</Code>. Kurallar yukarıdan aşağı okunur ve eşleşen
+              son kural atamayı belirler; CODEOWNERS satırları bu kurallardan önce okunur.
+            </>
+          }
         >
-          <Textarea
-            id="ownership-rules"
-            rows={8}
-            className="font-mono text-sm"
-            spellCheck={false}
-            disabled={!admin}
-            value={rules}
-            onChange={(e) => setRules(e.target.value)}
-            placeholder={
-              "# Tahsilat ekibi\npath:src/Tahsilat/* ayse@kentos.com.tr\nurl:*/odeme/* @tahsilat-ekibi\ntags.customer:sivas mehmet@kentos.com.tr"
-            }
-          />
-        </Field>
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
-          {syntax.map((s) => (
-            <div key={s.rule} className="contents">
-              <dt className="font-mono text-xs leading-5">{s.rule}</dt>
-              <dd className="text-muted-foreground max-sm:mb-1.5">{s.text}</dd>
+          <Field
+            label="Kurallar"
+            htmlFor="ownership-rules"
+            error={update.error && errorField(update.error) === "rules" ? ruleError(update.error) : undefined}
+          >
+            <Textarea
+              id="ownership-rules"
+              rows={8}
+              className="font-mono text-sm"
+              spellCheck={false}
+              disabled={!admin}
+              value={rules}
+              onChange={(e) => setRules(e.target.value)}
+              placeholder={
+                "# Tahsilat ekibi\npath:src/Tahsilat/* ayse@kentos.com.tr\nurl:*/odeme/* @tahsilat-ekibi\ntags.customer:sivas mehmet@kentos.com.tr"
+              }
+            />
+          </Field>
+          <DescriptionList divided labelWidth="15rem">
+            {syntax.map((s) => (
+              <DescriptionItem key={s.rule} label={<Code>{s.rule}</Code>}>
+                <span className="text-muted-foreground">{s.text}</span>
+              </DescriptionItem>
+            ))}
+          </DescriptionList>
+          {admin ? (
+            <div>
+              <Button
+                type="submit"
+                disabled={rules === ownership.rules}
+                loading={update.isPending}
+                loadingText="Kaydediliyor…"
+              >
+                Kuralları kaydet
+              </Button>
             </div>
-          ))}
-        </dl>
-        {admin ? (
-          <div>
-            <Button type="submit" disabled={update.isPending || rules === ownership.rules}>
-              Kuralları kaydet
-            </Button>
-          </div>
-        ) : null}
-      </form>
+          ) : null}
+        </SettingsSection>
+      </SettingsForm>
 
-      <section className="grid gap-3">
-        <div>
-          <h2 className="font-semibold text-lg">CODEOWNERS</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-            Depodaki CODEOWNERS dosyası, yolların sahiplerini ekiplerin zaten tuttuğu yerden alır. Yığın
-            izindeki yollar, depo bağlantısının yol eşlemeleriyle depo yollarına çevrilir.
-          </p>
-        </div>
+      <SettingsSection
+        title="CODEOWNERS"
+        description="Depodaki CODEOWNERS dosyası, yolların sahiplerini ekiplerin zaten tuttuğu yerden alır. Yığın izindeki yollar, depo bağlantısının yol eşlemeleriyle depo yollarına çevrilir."
+      >
         {co ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3">
-            <div className="min-w-0">
-              <p className="truncate font-mono text-sm">{co.source || "Yapıştırılan dosya"}</p>
-              <p className="text-sm text-muted-foreground">
-                {co.ruleCount} kural
-                {co.syncedAt ? (
+          <RecordList aria-label="CODEOWNERS">
+            <RecordRow
+              title={<span className="font-mono">{co.source || "Yapıştırılan dosya"}</span>}
+              description={
+                <>
+                  {co.ruleCount} kural
+                  {co.syncedAt ? (
+                    <>
+                      , <RelativeTime value={co.syncedAt} /> alındı
+                    </>
+                  ) : null}
+                </>
+              }
+              actions={
+                admin ? (
                   <>
-                    , <RelativeTime value={co.syncedAt} /> alındı
+                    {co.source && ownership.githubLinked ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        loading={imp.isPending}
+                        onClick={() => imp.mutate({ project: project.slug })}
+                      >
+                        GitHub'dan yenile
+                      </Button>
+                    ) : null}
+                    <Button variant="ghost" size="sm" onClick={() => setPasting(true)}>
+                      Değiştir
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      disabled={update.isPending}
+                      onClick={() =>
+                        update.mutate(
+                          { project: project.slug, codeowners: "" },
+                          {
+                            onSuccess: (res) => saved(res.ownership, "CODEOWNERS kaldırıldı"),
+                            onError: (err) => toast.error(errorMessage(err)),
+                          },
+                        )
+                      }
+                    >
+                      Kaldır
+                    </Button>
                   </>
-                ) : null}
-              </p>
-            </div>
-            {admin ? (
-              <div className="flex flex-wrap gap-2">
-                {co.source && ownership.githubLinked ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={imp.isPending}
-                    onClick={() => imp.mutate({ project: project.slug })}
-                  >
-                    GitHub'dan yenile
-                  </Button>
-                ) : null}
-                <Button variant="ghost" size="sm" onClick={() => setPasting(true)}>
-                  Değiştir
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-destructive"
-                  disabled={update.isPending}
-                  onClick={() =>
-                    update.mutate(
-                      { project: project.slug, codeowners: "" },
-                      {
-                        onSuccess: (res) => saved(res.ownership, "CODEOWNERS kaldırıldı"),
-                        onError: (err) => toast.error(errorMessage(err)),
-                      },
-                    )
-                  }
-                >
-                  Kaldır
-                </Button>
-              </div>
-            ) : null}
-          </div>
+                ) : null
+              }
+            />
+          </RecordList>
         ) : admin ? (
           <div className="grid gap-2">
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
-                disabled={!ownership.githubLinked || imp.isPending}
+                disabled={!ownership.githubLinked}
+                loading={imp.isPending}
                 onClick={() => imp.mutate({ project: project.slug })}
               >
                 GitHub'dan içe aktar
@@ -307,7 +311,7 @@ function OwnershipForm({ project, ownership }: { project: Project; ownership: Ow
               </Button>
             </div>
             {!ownership.githubLinked ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 İçe aktarmak için projeye GitHub bağlantısıyla bir{" "}
                 <Link
                   to="/o/$org/projects/$slug"
@@ -322,10 +326,10 @@ function OwnershipForm({ project, ownership }: { project: Project; ownership: Ow
             ) : null}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">CODEOWNERS eklenmemiş.</p>
+          <p className="text-muted-foreground text-sm">CODEOWNERS eklenmemiş.</p>
         )}
         <Problems problems={ownership.problems} />
-      </section>
+      </SettingsSection>
 
       <OwnerAliases unmapped={ownership.unmappedOwners} admin={admin} />
 
@@ -347,8 +351,12 @@ function OwnershipForm({ project, ownership }: { project: Project; ownership: Ow
         }
         pending={update.isPending}
       />
-    </div>
+    </SettingsBody>
   );
+}
+
+function Code({ children }: { children: string }) {
+  return <code className="font-mono text-xs">{children}</code>;
 }
 
 function PasteDialog({
@@ -432,64 +440,72 @@ function OwnerAliases({ unmapped, admin }: { unmapped: string[]; admin: boolean 
   const memberOptions = members.data?.members ?? [];
 
   return (
-    <section className="grid gap-3">
-      <div>
-        <h2 className="font-semibold text-lg">Sahip eşlemeleri</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-          Kurallardaki <code>@ad</code> ve <code>#ekip</code> sahiplerinin hangi üyeler olduğunu söyler.
-          Eşlemeler organizasyonun bütün projelerinde geçerlidir. Bir GitHub kullanıcı adını (<code>@ad</code>
-          ) eşlemek, şüpheli commit'lerin yazarını da tanıtır.
-        </p>
-      </div>
+    <SettingsSection
+      title="Sahip eşlemeleri"
+      description={
+        <>
+          Kurallardaki <Code>@ad</Code> ve <Code>#ekip</Code> sahiplerinin hangi üyeler olduğunu söyler.
+          Eşlemeler organizasyonun bütün projelerinde geçerlidir. Bir GitHub kullanıcı adını eşlemek, şüpheli
+          commit'lerin yazarını da tanıtır.
+        </>
+      }
+    >
       {pending.length > 0 || list.length > 0 ? (
-        <ul className="divide-y rounded-lg border">
+        <RecordList aria-label="Sahip eşlemeleri">
           {pending.map((alias) => (
-            <li key={alias} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-              <span className="min-w-0 flex-[1_1_10rem] truncate font-mono text-sm">{alias}</span>
-              <span className="text-(--status-warning-fg) text-sm">eşlenmemiş</span>
-              {admin ? (
-                <Select onValueChange={(id) => set.mutate({ alias, userIds: [id] })} disabled={set.isPending}>
-                  <SelectTrigger size="sm" className="w-48 text-sm" aria-label={`${alias} için üye`}>
-                    <SelectValue placeholder="Üye seçin" />
-                  </SelectTrigger>
-                  <SelectContent align="end">
-                    {memberOptions.map((m) => (
-                      <SelectItem key={m.user?.id} value={m.user?.id ?? ""}>
-                        {m.user?.name || m.user?.email}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : null}
-            </li>
+            <RecordRow
+              key={alias}
+              title={<span className="font-mono">{alias}</span>}
+              badge={<Badge variant="warning">eşlenmemiş</Badge>}
+              actions={
+                admin ? (
+                  <Select
+                    onValueChange={(id) => set.mutate({ alias, userIds: [id] })}
+                    disabled={set.isPending}
+                  >
+                    <SelectTrigger size="sm" className="w-48" aria-label={`${alias} için üye`}>
+                      <SelectValue placeholder="Üye seçin" />
+                    </SelectTrigger>
+                    <SelectContent align="end">
+                      {memberOptions.map((m) => (
+                        <SelectItem key={m.user?.id} value={m.user?.id ?? ""}>
+                          {m.user?.name || m.user?.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null
+              }
+            />
           ))}
           {list.map((a) => (
-            <li key={a.alias} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-              <span className="min-w-0 flex-[1_1_10rem] truncate font-mono text-sm">{a.alias}</span>
-              <span className="min-w-0 flex-[1_1_12rem] truncate text-sm">
-                {a.users.map((u) => u.name || u.email).join(", ") || "üye kalmadı"}
-              </span>
-              {admin ? (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7 text-muted-foreground"
-                  aria-label={`${a.alias} eşlemesini kaldır`}
-                  disabled={set.isPending}
-                  onClick={() => set.mutate({ alias: a.alias, userIds: [] })}
-                >
-                  <XIcon className="size-3.5" />
-                </Button>
-              ) : null}
-            </li>
+            <RecordRow
+              key={a.alias}
+              title={<span className="font-mono">{a.alias}</span>}
+              description={a.users.map((u) => u.name || u.email).join(", ") || "üye kalmadı"}
+              actions={
+                admin ? (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground"
+                    aria-label={`${a.alias} eşlemesini kaldır`}
+                    disabled={set.isPending}
+                    onClick={() => set.mutate({ alias: a.alias, userIds: [] })}
+                  >
+                    <XIcon />
+                  </Button>
+                ) : null
+              }
+            />
           ))}
-        </ul>
+        </RecordList>
       ) : null}
       {strangers.length > 0 ? (
         <FormError
           message={`Şu e-posta adresleri organizasyonun üyesi değil, bu yüzden atanamaz: ${strangers.join(", ")}. Üye olarak davet edin ya da kurallardan çıkarın.`}
         />
       ) : null}
-    </section>
+    </SettingsSection>
   );
 }

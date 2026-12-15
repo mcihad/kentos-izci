@@ -1,4 +1,6 @@
 import { createConnectQueryKey, useMutation, useQuery, useTransport } from "@connectrpc/connect-query";
+import { ActionMenu, type MenuEntry } from "@kentos/components/common/action-menu";
+import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field } from "@kentos/components/common/field";
 import { Button } from "@kentos/components/ui/button";
 import { Checkbox } from "@kentos/components/ui/checkbox";
@@ -10,25 +12,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@kentos/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@kentos/components/ui/dropdown-menu";
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookmarkIcon, DownloadIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { BookmarkIcon, DownloadIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { IssueStatus, type StatsPeriod } from "@/gen/izci/api/v1/common_pb";
 import { IssueService, type IssueSort } from "@/gen/izci/api/v1/issue_pb";
 import { type SavedSearch, ViewService } from "@/gen/izci/api/v1/view_pb";
 import { downloadText, toCsv } from "@/lib/csv";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, failWith } from "@/lib/errors";
 import { formatDateTime } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import { canWrite } from "@/lib/session";
@@ -47,6 +41,7 @@ export function SavedSearchMenu({
   const org = useOrg();
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState<SavedSearch>();
   const list = useQuery(ViewService.method.listSavedSearches, {}, { staleTime: 60_000 });
   const invalidate = () =>
     qc.invalidateQueries({
@@ -61,51 +56,56 @@ export function SavedSearchMenu({
       toast.success("Kayıtlı arama silindi");
       void invalidate();
     },
-    onError: (err) => toast.error(errorMessage(err)),
   });
   const searches = list.data?.searches ?? [];
+  const editable = searches.filter((s) => s.editable);
+  const entries: MenuEntry[] = [
+    ...(searches.length === 0 ? [{ type: "label" as const, label: "Henüz kayıtlı arama yok." }] : []),
+    ...searches.map((s) => ({
+      label: s.name,
+      icon: s.shared ? UsersIcon : BookmarkIcon,
+      description: s.shared ? "Organizasyonla paylaşıldı" : undefined,
+      onSelect: () => onApply(s),
+    })),
+    { type: "separator" },
+    { label: "Bu aramayı kaydet…", icon: PlusIcon, onSelect: () => setSaving(true) },
+  ];
+  if (editable.length > 0) {
+    entries.push({
+      type: "submenu",
+      label: "Kayıtlı aramayı sil",
+      icon: Trash2Icon,
+      items: editable.map((s) => ({
+        label: s.name,
+        icon: Trash2Icon,
+        variant: "destructive",
+        onSelect: () => setRemoving(s),
+      })),
+    });
+  }
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline">
-            <BookmarkIcon className="size-4" />
-            Kayıtlı aramalar
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72">
-          {searches.length === 0 ? (
-            <DropdownMenuLabel className="font-normal text-muted-foreground text-sm">
-              Henüz kayıtlı arama yok.
-            </DropdownMenuLabel>
-          ) : (
-            searches.map((s) => (
-              <DropdownMenuItem key={s.id} onSelect={() => onApply(s)} className="gap-2">
-                <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                {s.shared ? (
-                  <UsersIcon className="size-3.5 text-muted-foreground" aria-label="Ortak" />
-                ) : null}
-                {s.editable ? (
-                  <button
-                    type="button"
-                    className="rounded p-0.5 text-muted-foreground hover:text-destructive"
-                    aria-label={`${s.name} aramasını sil`}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      remove.mutate({ id: s.id });
-                    }}
-                  >
-                    <Trash2Icon className="size-3.5" />
-                  </button>
-                ) : null}
-              </DropdownMenuItem>
-            ))
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setSaving(true)}>Bu aramayı kaydet…</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionMenu title="Kayıtlı aramalar" entries={entries} showDescriptions contentClassName="w-72">
+        <Button size="sm" variant="outline">
+          <BookmarkIcon className="size-4" />
+          Kayıtlı aramalar
+        </Button>
+      </ActionMenu>
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={(v) => !v && setRemoving(undefined)}
+        tone="danger"
+        icon={Trash2Icon}
+        title={`“${removing?.name ?? ""}” araması silinsin mi?`}
+        description={
+          removing?.shared
+            ? "Arama organizasyondaki herkesin listesinden kalkar."
+            : "Arama yalnız sizin listenizden kalkar; hatalar etkilenmez."
+        }
+        confirmLabel="Aramayı sil"
+        pendingLabel="Siliniyor…"
+        onConfirm={() => (removing ? remove.mutateAsync({ id: removing.id }).catch(failWith) : undefined)}
+      />
       <SaveSearchDialog
         current={current}
         open={saving}

@@ -91,30 +91,3 @@
     animation: none;
   }
 }
-
-/* Syntax colours for highlighted code, from the palette; each clears 4.5:1
-   on --code, also on the tinted line an error is marked on. */
-:root {
-  --syn-foreground: var(--text-body);
-  --syn-token-comment: var(--neutral-700);
-  --syn-token-keyword: var(--violet-700);
-  --syn-token-function: var(--navy-700);
-  --syn-token-string: var(--green-800);
-  --syn-token-string-expression: var(--syn-token-string);
-  --syn-token-constant: var(--teal-700);
-  --syn-token-parameter: var(--neutral-900);
-  --syn-token-punctuation: var(--neutral-700);
-  --syn-token-link: var(--text-link);
-  --syn-token-inserted: var(--health-good-ink);
-  --syn-token-deleted: var(--level-error-ink);
-  --syn-token-changed: var(--level-warning-ink);
-}
-.dark {
-  --syn-token-comment: var(--text-subtle);
-  --syn-token-keyword: var(--violet-300);
-  --syn-token-function: var(--navy-300);
-  --syn-token-string: var(--green-300);
-  --syn-token-constant: var(--teal-300);
-  --syn-token-parameter: var(--text-body);
-  --syn-token-punctuation: var(--text-muted);
-}

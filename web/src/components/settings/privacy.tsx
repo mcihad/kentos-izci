@@ -2,17 +2,19 @@ import { create } from "@bufbuild/protobuf";
 import { useQuery, useTransport } from "@connectrpc/connect-query";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field } from "@kentos/components/common/field";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
+import { Segmented } from "@kentos/components/common/segmented";
 import { StatStrip } from "@kentos/components/common/stat-strip";
 import { Button } from "@kentos/components/ui/button";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@kentos/components/ui/toggle-group";
 import { Link } from "@tanstack/react-router";
 import { DownloadIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SettingsBody, SettingsForm, SettingsSection } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
 import {
   type DataSubject,
@@ -156,17 +158,8 @@ export function PrivacyRequests() {
   const filled = person ? [email, userId, username, ip].some((v) => v.trim()) : customer.trim() !== "";
 
   return (
-    <div className="grid max-w-4xl grid-cols-1 *:min-w-0 gap-6 py-6">
-      <div className="max-w-2xl">
-        <h2 className="font-semibold text-lg">Kişisel veri talepleri</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-          KVKK ve GDPR kapsamındaki bilgi edinme ve silme taleplerinde bir kişinin ya da müşterinin İzci'deki
-          olaylarını, eklerini ve geri bildirimlerini bulun, JSON olarak dışa aktarın ya da silin. Dışa
-          aktarmalar ve silmeler denetim kaydına yazılır.
-        </p>
-      </div>
-      <form
-        className="grid max-w-2xl grid-cols-1 *:min-w-0 gap-4"
+    <SettingsBody>
+      <SettingsForm
         onSubmit={(e) => {
           e.preventDefault();
           const s = create(DataSubjectSchema, {
@@ -183,33 +176,32 @@ export function PrivacyRequests() {
           void find(s);
         }}
       >
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          value={kind}
-          onValueChange={(v) => v && setKind(v as Kind)}
-          aria-label="Talep kimin için"
+        <SettingsSection
+          title="Kişisel veri talepleri"
+          description="KVKK ve GDPR kapsamındaki bilgi edinme ve silme taleplerinde bir kişinin ya da müşterinin İzci'deki olaylarını, eklerini ve geri bildirimlerini bulun, JSON olarak dışa aktarın ya da silin. Dışa aktarmalar ve silmeler denetim kaydına yazılır."
+          columns={2}
         >
-          <ToggleGroupItem value="person" className="px-4">
-            Kişi
-          </ToggleGroupItem>
-          <ToggleGroupItem value="customer" className="px-4">
-            Müşteri
-          </ToggleGroupItem>
-        </ToggleGroup>
-        {person ? (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2">
+          <Segmented
+            value={kind}
+            onValueChange={setKind}
+            label="Talep kimin için"
+            options={[
+              { value: "person", label: "Kişi" },
+              { value: "customer", label: "Müşteri" },
+            ]}
+          />
+          {person ? (
+            <>
               <Field label="E-posta" htmlFor="dsr-email">
                 <Input id="dsr-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </Field>
-              <Field label="Kullanıcı kimliği" htmlFor="dsr-id" hint="Uygulamanın gönderdiği user.id">
-                <Input id="dsr-id" value={userId} onChange={(e) => setUserId(e.target.value)} />
               </Field>
               <Field label="Kullanıcı adı" htmlFor="dsr-username">
                 <Input id="dsr-username" value={username} onChange={(e) => setUsername(e.target.value)} />
               </Field>
-              <Field label="IP adresi" htmlFor="dsr-ip">
+              <Field label="Kullanıcı kimliği" htmlFor="dsr-id" hint="Uygulamanın gönderdiği user.id">
+                <Input id="dsr-id" value={userId} onChange={(e) => setUserId(e.target.value)} />
+              </Field>
+              <Field label="IP adresi" htmlFor="dsr-ip" hint="Anonimleştirilmiş adresler .0 ile biter.">
                 <Input
                   id="dsr-ip"
                   value={ip}
@@ -217,57 +209,60 @@ export function PrivacyRequests() {
                   className="font-mono text-sm"
                 />
               </Field>
-            </div>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Kişiyi tanıtan bilgilerin hepsini yazın: bunlardan herhangi biri geçen olaylar kişiye sayılır.
-              Bir IP adresi birden çok kişiye ait olabilir; yalnız gerekirse kullanın. Anonimleştirilmiş
-              adresler .0 ile biter.
-            </p>
-          </>
-        ) : (
-          <Field
-            label="Müşteri anahtarı"
-            htmlFor="dsr-customer"
-            hint="Olaylardaki customer.id, örneğin sivas-belediyesi. Müşterinin bütün olayları kapsanır."
-          >
-            <Input
-              id="dsr-customer"
-              value={customer}
-              onChange={(e) => setCustomer(e.target.value)}
-              className="font-mono text-sm"
-            />
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                Kişiyi tanıtan bilgilerin hepsini yazın: bunlardan herhangi biri geçen olaylar kişiye sayılır.
+                Bir IP adresi birden çok kişiye ait olabilir; yalnız gerekirse kullanın.
+              </p>
+            </>
+          ) : (
+            <Field
+              label="Müşteri anahtarı"
+              htmlFor="dsr-customer"
+              span="full"
+              hint="Olaylardaki customer.id, örneğin sivas-belediyesi. Müşterinin bütün olayları kapsanır."
+            >
+              <Input
+                id="dsr-customer"
+                value={customer}
+                onChange={(e) => setCustomer(e.target.value)}
+                className="font-mono text-sm"
+              />
+            </Field>
+          )}
+          <Field label="Proje" htmlFor="dsr-project">
+            <Select value={project} onValueChange={setProject}>
+              <SelectTrigger id="dsr-project" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="*">Bütün projeler</SelectItem>
+                {projects.data?.projects.map((p) => (
+                  <SelectItem key={p.id} value={p.slug}>
+                    {p.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
-        )}
-        <Field label="Proje" htmlFor="dsr-project">
-          <Select value={project} onValueChange={setProject}>
-            <SelectTrigger id="dsr-project" className="w-full sm:w-72">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="*">Bütün projeler</SelectItem>
-              {projects.data?.projects.map((p) => (
-                <SelectItem key={p.id} value={p.slug}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <div>
-          <Button
-            type="submit"
-            disabled={!filled || (busy !== undefined && busy !== "find")}
-            loading={busy === "find"}
-            loadingText="Aranıyor…"
-          >
-            <SearchIcon className="size-4" />
-            Verileri bul
-          </Button>
-        </div>
-      </form>
+          <div>
+            <Button
+              type="submit"
+              disabled={!filled || (busy !== undefined && busy !== "find")}
+              loading={busy === "find"}
+              loadingText="Aranıyor…"
+            >
+              <SearchIcon className="size-4" />
+              Verileri bul
+            </Button>
+          </div>
+        </SettingsSection>
+      </SettingsForm>
 
       {found && subject ? (
-        <section className="grid grid-cols-1 *:min-w-0 gap-4 border-t pt-6">
+        <SettingsSection
+          title="Bulunan veriler"
+          description="Silmeden önce gerekiyorsa dışa aktarın; silinen veriler geri getirilemez."
+        >
           <StatStrip
             stats={[
               { label: "Olay", value: formatNumber(found.events) },
@@ -277,31 +272,29 @@ export function PrivacyRequests() {
             ]}
           />
           {found.latest.length > 0 ? (
-            <div className="overflow-hidden rounded-lg border">
-              <p className="border-b bg-(--surface-muted) px-4 py-2 font-medium text-muted-foreground text-xs">
-                Son olaylar
-              </p>
-              <ul className="divide-y">
-                {found.latest.map((e) => (
-                  <li
-                    key={e.id}
-                    className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5 text-sm"
-                  >
+            <RecordList aria-label="Son olaylar">
+              {found.latest.map((e) => (
+                <RecordRow
+                  key={e.id}
+                  title={
                     <Link
                       to="/o/$org/issues/$issueId"
                       params={{ org: org.slug, issueId: e.issueShortId || e.id }}
                       search={{ event: e.id }}
-                      className="font-mono text-link text-xs underline-offset-4 hover:underline"
+                      className="hover:underline"
                     >
-                      {e.issueShortId}
+                      {e.title}
                     </Link>
-                    <span className="min-w-0 flex-1 truncate">{e.title}</span>
-                    <span className="text-muted-foreground text-xs">{e.userLabel}</span>
-                    <RelativeTime value={e.receivedAt} className="text-muted-foreground text-xs" />
-                  </li>
-                ))}
-              </ul>
-            </div>
+                  }
+                  description={
+                    <>
+                      <span className="font-mono text-xs">{e.issueShortId}</span>
+                      {e.userLabel ? `, ${e.userLabel}` : ""}, <RelativeTime value={e.receivedAt} />
+                    </>
+                  }
+                />
+              ))}
+            </RecordList>
           ) : null}
           {found.events > 0n || found.feedback > 0n ? (
             <div className="flex flex-wrap gap-2">
@@ -321,9 +314,9 @@ export function PrivacyRequests() {
               </Button>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Bu bilgilerle eşleşen bir kayıt yok.</p>
+            <p className="text-muted-foreground text-sm">Bu bilgilerle eşleşen bir kayıt yok.</p>
           )}
-        </section>
+        </SettingsSection>
       ) : null}
 
       {found ? (
@@ -335,7 +328,7 @@ export function PrivacyRequests() {
           onConfirm={deleteData}
         />
       ) : null}
-    </div>
+    </SettingsBody>
   );
 }
 

@@ -1,8 +1,10 @@
+import { CodeBlock } from "@kentos/components/common/code-block";
 import { copyText } from "@kentos/components/common/copy-button";
-import { cn } from "@kentos/components/lib/utils";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
+import type { Language } from "@kentos/components/lib/highlight";
+import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import { TerminalIcon } from "lucide-react";
-import { CodeBlock } from "@/components/common/code-block";
 import type { Request } from "@/gen/izci/ingest/v1/event_pb";
 import { formatBytes } from "@/lib/format";
 
@@ -24,41 +26,38 @@ export function toCurl(r: Request): string {
   return lines.join(" \\\n");
 }
 
-function pretty(body: string): { code: string; lang?: string } {
+function pretty(body: string): { code: string; language?: Language } {
   try {
-    return { code: JSON.stringify(JSON.parse(body), null, 2), lang: "json" };
+    return { code: JSON.stringify(JSON.parse(body), null, 2), language: "json" };
   } catch {
     return { code: body };
   }
 }
 
-function Table({ rows, className }: { rows: [string, string][]; className?: string }) {
+/** Names and values as the client sent them; names may repeat. */
+function Table({ title, rows }: { title: string; rows: [string, string][] }) {
   return (
-    <dl className={cn("divide-y overflow-hidden rounded-md border text-sm", className)}>
-      {rows.map(([k, v], i) => (
-        <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: repeated header names are allowed
-          key={`${k}-${i}`}
-          className="grid sm:grid-cols-[minmax(10rem,32%)_1fr]"
-        >
-          <dt
-            className="px-3 pt-2 font-mono text-muted-foreground [overflow-wrap:anywhere] sm:bg-muted/40 sm:py-2"
-            title={k}
+    <div>
+      <h4 className="mb-1.5 text-sm text-muted-foreground">{title}</h4>
+      <DescriptionList divided labelWidth="12rem" className="rounded-lg border px-3.5">
+        {rows.map(([k, v], i) => (
+          <DescriptionItem
+            // biome-ignore lint/suspicious/noArrayIndexKey: repeated header names are allowed
+            key={`${k}-${i}`}
+            label={<span className="font-mono text-xs">{k}</span>}
+            mono
           >
-            {k}
-          </dt>
-          <dd className="px-3 pt-0.5 pb-2 font-mono [overflow-wrap:anywhere] sm:py-2">
             {v === filtered ? (
-              <span className="rounded bg-muted px-1.5 py-0.5 font-sans text-muted-foreground text-xs">
+              <Badge size="sm" variant="secondary" className="font-sans">
                 gizlendi
-              </span>
+              </Badge>
             ) : (
               v
             )}
-          </dd>
-        </div>
-      ))}
-    </dl>
+          </DescriptionItem>
+        ))}
+      </DescriptionList>
+    </div>
   );
 }
 
@@ -86,38 +85,20 @@ export function RequestView({ request: r }: { request: Request }) {
           Rota <span className="font-mono text-foreground">{r.route}</span>
         </p>
       ) : null}
-      {query.length > 0 ? (
-        <div>
-          <h4 className="mb-1.5 text-sm text-muted-foreground">Sorgu parametreleri</h4>
-          <Table rows={query} />
-        </div>
-      ) : null}
+      {query.length > 0 ? <Table title="Sorgu parametreleri" rows={query} /> : null}
       {r.headers.length > 0 ? (
-        <div>
-          <h4 className="mb-1.5 text-sm text-muted-foreground">Başlıklar</h4>
-          <Table rows={r.headers.map((h) => [h.name, h.value])} />
-        </div>
+        <Table title="Başlıklar" rows={r.headers.map((h) => [h.name, h.value])} />
       ) : null}
-      {Object.keys(r.cookies).length > 0 ? (
-        <div>
-          <h4 className="mb-1.5 text-sm text-muted-foreground">Çerezler</h4>
-          <Table rows={Object.entries(r.cookies)} />
-        </div>
-      ) : null}
+      {Object.keys(r.cookies).length > 0 ? <Table title="Çerezler" rows={Object.entries(r.cookies)} /> : null}
       {body ? (
         <div>
           <h4 className="mb-1.5 text-sm text-muted-foreground">
             Gövde {r.bodySize > 0n ? <span className="tabular">({formatBytes(r.bodySize)})</span> : null}
           </h4>
-          <CodeBlock code={body.code} lang={body.lang} maxHeight="20rem" />
+          <CodeBlock code={body.code} language={body.language} lineNumbers={false} maxHeight="20rem" />
         </div>
       ) : null}
-      {Object.keys(r.env).length > 0 ? (
-        <div>
-          <h4 className="mb-1.5 text-sm text-muted-foreground">Sunucu ortamı</h4>
-          <Table rows={Object.entries(r.env)} />
-        </div>
-      ) : null}
+      {Object.keys(r.env).length > 0 ? <Table title="Sunucu ortamı" rows={Object.entries(r.env)} /> : null}
     </div>
   );
 }

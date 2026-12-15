@@ -1,13 +1,10 @@
 import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connect-query";
+import { ActionMenu, type MenuEntry } from "@kentos/components/common/action-menu";
+import { ConfirmDialog } from "@kentos/components/common/dialogs";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
 import { cn } from "@kentos/components/lib/utils";
+import { Alert, AlertDescription } from "@kentos/components/ui/alert";
 import { Button } from "@kentos/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@kentos/components/ui/dropdown-menu";
-import { Label } from "@kentos/components/ui/label";
 import { Skeleton } from "@kentos/components/ui/skeleton";
 import { Switch } from "@kentos/components/ui/switch";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,26 +12,30 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   BellRingIcon,
   ChevronDownIcon,
+  EllipsisIcon,
   HashIcon,
   MailIcon,
   MessageCircleIcon,
   MessagesSquareIcon,
+  PencilIcon,
   PlusIcon,
   SendIcon,
   TicketIcon,
+  Trash2Icon,
+  TriangleAlertIcon,
   WebhookIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ChannelDialog, type FormKind } from "@/components/alert/channel-dialog";
-import { describeRule } from "@/components/alert/describe";
+import { deliveryError, describeRule } from "@/components/alert/describe";
 import { LinkChatDialog } from "@/components/alert/link-chat";
 import { RuleDialog } from "@/components/alert/rule-dialog";
 import { gutter, Page, Section } from "@/components/app/page";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState } from "@/components/common/states";
 import { type AlertRule, AlertService, type Channel, ChannelKind } from "@/gen/izci/api/v1/alert_pb";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, failWith } from "@/lib/errors";
 import { useOrg } from "@/lib/org";
 import { canAdmin } from "@/lib/session";
 
@@ -98,6 +99,7 @@ function AlertsPage() {
   const channels = useQuery(AlertService.method.listChannels, {});
   const rules = useQuery(AlertService.method.listAlertRules, {});
   const [linking, setLinking] = useState(false);
+  const [removing, setRemoving] = useState<{ channel?: Channel; rule?: AlertRule }>();
   const [editing, setEditing] = useState<AlertRule | "new">();
   const [channelForm, setChannelForm] = useState<{ kind: FormKind; channel?: Channel }>();
   const refresh = () =>
@@ -118,7 +120,6 @@ function AlertsPage() {
       toast.success("Kanal kaldırıldı");
       void refresh();
     },
-    onError: fail,
   });
   const test = useMutation(AlertService.method.sendTestNotification, {
     onSuccess: () => toast.success("Test bildirimi sıraya alındı. Birkaç saniye içinde kanala ulaşır."),
@@ -133,7 +134,6 @@ function AlertsPage() {
       toast.success("Kural silindi");
       void refresh();
     },
-    onError: fail,
   });
   const chs: Channel[] = channels.data?.channels ?? [];
   const telegram = status.data?.telegramConfigured ?? true;
@@ -157,9 +157,10 @@ function AlertsPage() {
 
   return (
     <Page icon={BellRingIcon} title="Uyarılar" description="Hangi hataların hangi kanallara bildirileceği">
-      <div className={cn("space-y-10 pt-2", gutter)}>
+      <div className={cn("space-y-4", gutter)}>
         <Section
           title="Kanallar"
+          bleed
           description={
             status.data?.telegramBotUsername
               ? `Telegram bildirimlerini @${status.data.telegramBotUsername} gönderir.`
@@ -167,61 +168,73 @@ function AlertsPage() {
           }
           actions={
             admin ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm">
-                    <PlusIcon className="size-4" />
-                    Kanal ekle
-                    <ChevronDownIcon className="size-3.5 opacity-70" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64">
-                  {addable.map((a) => {
-                    const Icon = kindIcons[a.kind];
-                    const off = unavailable(a.kind);
-                    return (
-                      <DropdownMenuItem
-                        key={a.kind}
-                        disabled={off}
-                        onSelect={() =>
-                          a.kind === ChannelKind.TELEGRAM
-                            ? setLinking(true)
-                            : setChannelForm({ kind: a.kind })
-                        }
-                        className="items-start"
-                      >
-                        <Icon className="mt-0.5 size-4" />
-                        <span className="grid">
-                          {a.label}
-                          {off ? (
-                            <span className="text-xs text-muted-foreground">Sunucuda yapılandırılmamış</span>
-                          ) : null}
-                        </span>
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <ActionMenu
+                title="Kanal ekle"
+                showDescriptions
+                contentClassName="w-64"
+                entries={addable.map((a) => {
+                  const off = unavailable(a.kind);
+                  return {
+                    label: a.label,
+                    icon: kindIcons[a.kind],
+                    description: off ? "Sunucuda yapılandırılmamış" : undefined,
+                    disabled: off,
+                    onSelect: () =>
+                      a.kind === ChannelKind.TELEGRAM ? setLinking(true) : setChannelForm({ kind: a.kind }),
+                  };
+                })}
+              >
+                <Button size="sm">
+                  <PlusIcon className="size-4" />
+                  Kanal ekle
+                  <ChevronDownIcon className="size-3.5 opacity-70" />
+                </Button>
+              </ActionMenu>
             ) : null
           }
         >
           {!channels.data ? (
-            <Skeleton className="h-24 w-full" />
+            <Skeleton className="m-5 h-24" />
           ) : chs.length === 0 ? (
-            <EmptyState icon={BellRingIcon} title="Kanal yok" className="card py-10">
+            <EmptyState icon={BellRingIcon} title="Kanal yok" className="py-10">
               E-posta, Slack, Teams, Telegram, webhook ya da Jira ekleyin; yeni ve geri dönen hatalar oraya
               gelsin.
             </EmptyState>
           ) : (
-            <ul className="divide-y card max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
+            <RecordList flush aria-label="Kanallar">
               {chs.map((c) => {
                 const Icon = kindIcons[c.kind] ?? BellRingIcon;
+                const entries: MenuEntry[] = [
+                  {
+                    label: "Test bildirimi gönder",
+                    icon: SendIcon,
+                    disabled: test.isPending || unavailable(c.kind),
+                    onSelect: () => test.mutate({ channelId: c.id }),
+                  },
+                ];
+                if (c.kind !== ChannelKind.TELEGRAM) {
+                  entries.push({
+                    label: "Düzenle",
+                    icon: PencilIcon,
+                    onSelect: () => setChannelForm({ kind: c.kind as FormKind, channel: c }),
+                  });
+                }
+                entries.push(
+                  { type: "separator" },
+                  {
+                    label: "Kanalı kaldır",
+                    icon: Trash2Icon,
+                    variant: "destructive",
+                    onSelect: () => setRemoving({ channel: c }),
+                  },
+                );
                 return (
-                  <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                    <Icon className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-md">{c.name}</p>
-                      <p className="mt-0.5 break-words text-xs text-muted-foreground">
+                  <RecordRow
+                    key={c.id}
+                    leading={<Icon className="size-5 text-muted-foreground" aria-hidden />}
+                    title={c.name}
+                    description={
+                      <>
                         {channelTarget(c)}, {c.project ? `${c.project.name} projesi` : "tüm projeler"},{" "}
                         {c.lastDeliveryAt ? (
                           <>
@@ -230,67 +243,45 @@ function AlertsPage() {
                         ) : (
                           "henüz bildirim gitmedi"
                         )}
-                      </p>
-                      {c.lastError ? (
-                        <p className="mt-1 break-words text-xs text-destructive">
-                          Son gönderim başarısız: {c.lastError}
-                        </p>
-                      ) : null}
-                    </div>
-                    {admin ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="mr-2 flex items-center gap-2">
+                      </>
+                    }
+                    actions={
+                      admin ? (
+                        <>
                           <Switch
-                            id={`mute-${c.id}`}
                             checked={!c.muted}
                             onCheckedChange={(on) =>
                               updateChannel.mutate({ id: c.id, name: c.name, muted: !on })
                             }
+                            aria-label={`${c.name} bildirimleri açık`}
                           />
-                          <Label
-                            htmlFor={`mute-${c.id}`}
-                            className="font-normal text-sm text-muted-foreground"
-                          >
-                            Bildirimler açık
-                          </Label>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={test.isPending || unavailable(c.kind)}
-                          onClick={() => test.mutate({ channelId: c.id })}
-                        >
-                          <SendIcon className="size-3.5" />
-                          Test
-                        </Button>
-                        {c.kind !== ChannelKind.TELEGRAM ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setChannelForm({ kind: c.kind as FormKind, channel: c })}
-                          >
-                            Düzenle
-                          </Button>
-                        ) : null}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive"
-                          onClick={() => deleteChannel.mutate({ id: c.id })}
-                        >
-                          Kaldır
-                        </Button>
-                      </div>
+                          <ActionMenu title={c.name} entries={entries}>
+                            <Button variant="ghost" size="icon-sm" aria-label={`${c.name} için işlemler`}>
+                              <EllipsisIcon />
+                            </Button>
+                          </ActionMenu>
+                        </>
+                      ) : null
+                    }
+                  >
+                    {c.lastError ? (
+                      <Alert variant="destructive">
+                        <TriangleAlertIcon />
+                        <AlertDescription>
+                          Son gönderim başarısız: {deliveryError(c.lastError)}
+                        </AlertDescription>
+                      </Alert>
                     ) : null}
-                  </li>
+                  </RecordRow>
                 );
               })}
-            </ul>
+            </RecordList>
           )}
         </Section>
 
         <Section
           title="Kurallar"
+          bleed
           actions={
             admin ? (
               <Button
@@ -306,58 +297,88 @@ function AlertsPage() {
           }
         >
           {!rules.data ? (
-            <Skeleton className="h-24 w-full" />
+            <Skeleton className="m-5 h-24" />
           ) : rules.data.rules.length === 0 ? (
-            <EmptyState icon={BellRingIcon} title="Kural yok" className="card py-10">
+            <EmptyState icon={BellRingIcon} title="Kural yok" className="py-10">
               {chs.length === 0
                 ? "Önce bir kanal ekleyin; ilk kanalla birlikte iki temel kural eklenir."
                 : "Bir kural ekleyerek başlayın."}
             </EmptyState>
           ) : (
-            <ul className="divide-y card">
+            <RecordList flush aria-label="Kurallar">
               {rules.data.rules.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
-                  <Switch
-                    checked={r.enabled}
-                    disabled={!admin}
-                    onCheckedChange={(on) => toggleRule(r, on)}
-                    aria-label={`${r.name} kuralı açık`}
-                    className="mt-0.5"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className={cn("font-medium text-md", !r.enabled && "text-muted-foreground")}>
-                      {r.name}
-                    </p>
-                    <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
+                <RecordRow
+                  key={r.id}
+                  title={<span className={cn(!r.enabled && "text-muted-foreground")}>{r.name}</span>}
+                  description={
+                    <>
                       {describeRule(r, chs)}
-                    </p>
-                    {r.lastTriggeredAt ? (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Son tetiklenme <RelativeTime value={r.lastTriggeredAt} />
-                      </p>
-                    ) : null}
-                  </div>
-                  {admin ? (
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => setEditing(r)}>
-                        Düzenle
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive"
-                        onClick={() => deleteRule.mutate({ id: r.id })}
-                      >
-                        Sil
-                      </Button>
-                    </div>
-                  ) : null}
-                </li>
+                      {r.lastTriggeredAt ? (
+                        <>
+                          {" "}
+                          Son tetiklenme <RelativeTime value={r.lastTriggeredAt} />.
+                        </>
+                      ) : null}
+                    </>
+                  }
+                  actions={
+                    <>
+                      <Switch
+                        checked={r.enabled}
+                        disabled={!admin}
+                        onCheckedChange={(on) => toggleRule(r, on)}
+                        aria-label={`${r.name} kuralı açık`}
+                      />
+                      {admin ? (
+                        <ActionMenu
+                          title={r.name}
+                          entries={[
+                            { label: "Düzenle", icon: PencilIcon, onSelect: () => setEditing(r) },
+                            { type: "separator" },
+                            {
+                              label: "Kuralı sil",
+                              icon: Trash2Icon,
+                              variant: "destructive",
+                              onSelect: () => setRemoving({ rule: r }),
+                            },
+                          ]}
+                        >
+                          <Button variant="ghost" size="icon-sm" aria-label={`${r.name} için işlemler`}>
+                            <EllipsisIcon />
+                          </Button>
+                        </ActionMenu>
+                      ) : null}
+                    </>
+                  }
+                />
               ))}
-            </ul>
+            </RecordList>
           )}
         </Section>
       </div>
+      <ConfirmDialog
+        open={removing !== undefined}
+        onOpenChange={(v) => !v && setRemoving(undefined)}
+        tone="danger"
+        icon={Trash2Icon}
+        title={
+          removing?.channel
+            ? `“${removing.channel.name}” kanalı kaldırılsın mı?`
+            : `“${removing?.rule?.name ?? ""}” kuralı silinsin mi?`
+        }
+        description={
+          removing?.channel
+            ? "Kanala bir daha bildirim gitmez; onu kullanan kurallar diğer kanallarına bildirmeyi sürdürür."
+            : "Bu kuralın koşulları için bir daha bildirim gitmez."
+        }
+        confirmLabel={removing?.channel ? "Kanalı kaldır" : "Kuralı sil"}
+        pendingLabel={removing?.channel ? "Kaldırılıyor…" : "Siliniyor…"}
+        onConfirm={() =>
+          removing?.channel
+            ? deleteChannel.mutateAsync({ id: removing.channel.id }).catch(failWith)
+            : deleteRule.mutateAsync({ id: removing?.rule?.id ?? "" }).catch(failWith)
+        }
+      />
       <LinkChatDialog open={linking} onOpenChange={setLinking} />
       {channelForm ? (
         <ChannelDialog

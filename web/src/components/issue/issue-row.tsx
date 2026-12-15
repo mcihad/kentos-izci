@@ -109,7 +109,7 @@ export function IssueRow({
               <UserAvatar
                 name={issue.assignee.name || issue.assignee.email}
                 src={issue.assignee.avatarUrl}
-                className="size-5"
+                size="xs"
               />
               <span className="hidden md:inline">{issue.assignee.name || issue.assignee.email}</span>
             </span>

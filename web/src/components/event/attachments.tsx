@@ -1,3 +1,5 @@
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
+import { Button } from "@kentos/components/ui/button";
 import { DownloadIcon, FileIcon, FileTextIcon } from "lucide-react";
 import type { EventAttachment } from "@/gen/izci/api/v1/event_pb";
 import { formatBytes } from "@/lib/format";
@@ -18,6 +20,16 @@ function kind(a: EventAttachment): string {
   if (images.includes(a.contentType)) return "Görsel";
   if (texts.includes(a.contentType)) return "Metin";
   return a.contentType;
+}
+
+function DownloadButton({ file }: { file: EventAttachment }) {
+  return (
+    <Button asChild variant="ghost" size="icon-sm">
+      <a href={`${file.url}?download=1`} aria-label={`${file.name} indir`}>
+        <DownloadIcon />
+      </a>
+    </Button>
+  );
 }
 
 /**
@@ -45,52 +57,36 @@ export function Attachments({ files }: { files: EventAttachment[] }) {
                 <span className="truncate font-mono" title={f.name}>
                   {f.name}
                 </span>
-                <a
-                  href={`${f.url}?download=1`}
-                  className="shrink-0 hover:text-foreground"
-                  aria-label={`${f.name} indir`}
-                >
-                  <DownloadIcon className="size-3.5" />
-                </a>
+                <DownloadButton file={f} />
               </figcaption>
             </figure>
           ))}
         </div>
       ) : null}
       {others.length > 0 ? (
-        <ul className="divide-y rounded-md border">
+        <RecordList aria-label="Dosyalar">
           {others.map((f) => {
-            const Icon = texts.includes(f.contentType) ? FileTextIcon : FileIcon;
+            const text = texts.includes(f.contentType);
+            const Icon = text ? FileTextIcon : FileIcon;
             return (
-              <li key={f.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                <Icon className="size-4 shrink-0 text-muted-foreground" />
-                {texts.includes(f.contentType) ? (
-                  <a
-                    href={f.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="min-w-0 truncate font-mono text-sm hover:underline"
-                  >
-                    {f.name}
-                  </a>
-                ) : (
-                  <span className="min-w-0 truncate font-mono text-sm">{f.name}</span>
-                )}
-                <span className="ml-auto flex shrink-0 gap-3 text-xs text-muted-foreground">
-                  <span>{kind(f)}</span>
-                  <span className="tabular">{formatBytes(f.sizeBytes)}</span>
-                </span>
-                <a
-                  href={`${f.url}?download=1`}
-                  className="shrink-0 text-muted-foreground hover:text-foreground"
-                  aria-label={`${f.name} indir`}
-                >
-                  <DownloadIcon className="size-3.5" />
-                </a>
-              </li>
+              <RecordRow
+                key={f.id}
+                leading={<Icon className="size-4 text-muted-foreground" />}
+                title={
+                  text ? (
+                    <a href={f.url} target="_blank" rel="noreferrer" className="font-mono hover:underline">
+                      {f.name}
+                    </a>
+                  ) : (
+                    <span className="font-mono">{f.name}</span>
+                  )
+                }
+                description={`${kind(f)}, ${formatBytes(f.sizeBytes)}`}
+                actions={<DownloadButton file={f} />}
+              />
             );
           })}
-        </ul>
+        </RecordList>
       ) : null}
     </div>
   );

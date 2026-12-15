@@ -2,8 +2,10 @@ import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connec
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field, FormError } from "@kentos/components/common/field";
 import { PasswordInput } from "@kentos/components/common/input-group";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
 import { UserAvatar } from "@kentos/components/common/user-avatar";
 import { cn } from "@kentos/components/lib/utils";
+import { Alert, AlertDescription } from "@kentos/components/ui/alert";
 import { Button } from "@kentos/components/ui/button";
 import {
   Dialog,
@@ -20,10 +22,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { CircleAlertIcon, ExternalLinkIcon, KeyRoundIcon, PlugIcon, UnplugIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { SettingsBody, SettingsSection } from "@/components/app/settings";
 import { GitHubMark } from "@/components/brand/github-mark";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
-import { pill, tones } from "@/components/issue/badges";
+import { ToneBadge } from "@/components/issue/badges";
 import { type Integration, IntegrationAuth, IntegrationService } from "@/gen/izci/api/v1/integration_pb";
 import { ProjectService } from "@/gen/izci/api/v1/project_pb";
 import { errorField, errorMessage, failWith } from "@/lib/errors";
@@ -96,64 +99,53 @@ export function Integrations({ result }: { result?: string }) {
 
   const items = list.data?.integrations ?? [];
   return (
-    <div className="grid max-w-3xl grid-cols-1 *:min-w-0 gap-6 py-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-xl">
-          <h2 className="font-semibold text-lg">GitHub</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-            İzci, bağlı GitHub hesapları üzerinden depoları okur; yapay zekânın önerdiği düzeltmeleri dal ve
-            çekme isteği olarak gönderir. Erişim anahtarları şifrelenerek saklanır.
-          </p>
-        </div>
-        {admin ? (
-          <div className="flex flex-wrap gap-2">
-            {status.data?.appConfigured ? (
+    <SettingsBody>
+      <SettingsSection
+        title="GitHub"
+        description="İzci, bağlı GitHub hesapları üzerinden depoları okur; yapay zekânın önerdiği düzeltmeleri dal ve çekme isteği olarak gönderir. Erişim anahtarları şifrelenerek saklanır."
+        actions={
+          admin ? (
+            <div className="flex flex-wrap gap-2">
+              {status.data?.appConfigured ? (
+                <Button size="sm" loading={install.isPending} onClick={() => install.mutate({})}>
+                  <GitHubMark className="size-4" />
+                  GitHub App'i kur
+                </Button>
+              ) : null}
               <Button
-                variant="outline"
+                variant={status.data?.appConfigured ? "outline" : "default"}
                 size="sm"
-                disabled={install.isPending}
-                onClick={() => install.mutate({})}
+                onClick={() => setConnecting(true)}
               >
-                <GitHubMark className="size-4" />
-                GitHub App'i kur
+                <KeyRoundIcon className="size-4" />
+                Erişim anahtarı ekle
               </Button>
-            ) : null}
-            <Button size="sm" onClick={() => setConnecting(true)}>
-              <KeyRoundIcon className="size-4" />
-              Erişim anahtarı ekle
-            </Button>
-          </div>
-        ) : null}
-      </div>
-
-      {list.isPending ? (
-        <div className="grid gap-2">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
-      ) : list.error ? (
-        <ErrorState error={list.error} onRetry={() => void list.refetch()} />
-      ) : items.length === 0 ? (
-        <EmptyState
-          icon={PlugIcon}
-          title="Bağlı GitHub hesabı yok"
-          className="rounded-lg border border-dashed"
-        >
-          Depoları yapay zekâya açmak ve düzeltmeleri çekme isteği olarak göndermek için bir hesap bağlayın.
-          {status.data?.appConfigured
-            ? ""
-            : " Sunucuda GitHub App yapılandırılmadığı için erişim anahtarı kullanılır."}
-        </EmptyState>
-      ) : (
-        <ul className="divide-y overflow-hidden rounded-lg border">
-          {items.map((i) => (
-            <IntegrationRow key={i.id} integration={i} admin={admin} onChanged={() => void invalidate()} />
-          ))}
-        </ul>
-      )}
+            </div>
+          ) : null
+        }
+      >
+        {list.isPending ? (
+          <Skeleton className="h-32 w-full" />
+        ) : list.error ? (
+          <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+        ) : items.length === 0 ? (
+          <EmptyState icon={PlugIcon} title="Bağlı GitHub hesabı yok" className="rounded-lg border">
+            Depoları yapay zekâya açmak ve düzeltmeleri çekme isteği olarak göndermek için bir hesap bağlayın.
+            {status.data?.appConfigured
+              ? ""
+              : " Sunucuda GitHub App yapılandırılmadığı için erişim anahtarı kullanılır."}
+          </EmptyState>
+        ) : (
+          <RecordList aria-label="GitHub hesapları">
+            {items.map((i) => (
+              <IntegrationRow key={i.id} integration={i} admin={admin} onChanged={() => void invalidate()} />
+            ))}
+          </RecordList>
+        )}
+      </SettingsSection>
 
       <ConnectTokenDialog open={connecting} onOpenChange={setConnecting} onDone={() => void invalidate()} />
-    </div>
+    </SettingsBody>
   );
 }
 
@@ -176,44 +168,49 @@ function IntegrationRow({
   });
   const app = i.auth === IntegrationAuth.APP;
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-      <UserAvatar name={i.accountLogin || i.name} src={i.accountAvatarUrl} className="size-8" />
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 text-md">
-          <span className="font-medium">{i.accountLogin || i.name}</span>
-          <span className={cn(pill, tones.neutral)}>{app ? "GitHub App" : "Erişim anahtarı"}</span>
-        </p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {i.name}
-          {i.createdBy ? ` · ${i.createdBy.name || i.createdBy.email}` : ""} ·{" "}
-          <RelativeTime value={i.createdAt} /> bağlandı
-        </p>
+    <>
+      <RecordRow
+        leading={<UserAvatar name={i.accountLogin || i.name} src={i.accountAvatarUrl} />}
+        title={i.accountLogin || i.name}
+        badge={<ToneBadge tone="neutral">{app ? "GitHub App" : "Erişim anahtarı"}</ToneBadge>}
+        description={
+          <>
+            {i.name}
+            {i.createdBy ? `, ${i.createdBy.name || i.createdBy.email}` : ""},{" "}
+            <RelativeTime value={i.createdAt} /> bağlandı
+          </>
+        }
+        actions={
+          admin ? (
+            <>
+              {app ? (
+                <Button variant="ghost" size="sm" asChild>
+                  <a
+                    href={`https://github.com/settings/installations/${i.installationId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Ayarlar
+                    <ExternalLinkIcon className="size-3.5" />
+                  </a>
+                </Button>
+              ) : null}
+              <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirm(true)}>
+                Kaldır
+              </Button>
+            </>
+          ) : null
+        }
+      >
         {!i.healthy ? (
-          <p className="mt-1 flex items-center gap-1.5 text-xs text-level-error-ink">
-            <CircleAlertIcon className="size-3.5" />
-            GitHub kimlik bilgilerini reddetti{i.statusMessage ? `: ${i.statusMessage}` : ""}
-          </p>
+          <Alert variant="destructive">
+            <CircleAlertIcon />
+            <AlertDescription>
+              GitHub kimlik bilgilerini reddetti{i.statusMessage ? `: ${i.statusMessage}` : ""}
+            </AlertDescription>
+          </Alert>
         ) : null}
-      </div>
-      {admin ? (
-        <div className="flex items-center gap-2">
-          {app ? (
-            <Button variant="ghost" size="sm" asChild>
-              <a
-                href={`https://github.com/settings/installations/${i.installationId}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Ayarlar
-                <ExternalLinkIcon className="size-3.5" />
-              </a>
-            </Button>
-          ) : null}
-          <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirm(true)}>
-            Kaldır
-          </Button>
-        </div>
-      ) : null}
+      </RecordRow>
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
@@ -225,7 +222,7 @@ function IntegrationRow({
         pendingLabel="Kaldırılıyor…"
         onConfirm={() => remove.mutateAsync({ id: i.id }).catch(failWith)}
       />
-    </li>
+    </>
   );
 }
 

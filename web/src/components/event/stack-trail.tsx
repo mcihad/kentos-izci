@@ -1,11 +1,12 @@
+import { CodeBlock } from "@kentos/components/common/code-block";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { cn } from "@kentos/components/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@kentos/components/ui/tooltip";
 import { ChevronRightIcon, FileCodeIcon } from "lucide-react";
-import { useMemo, useState } from "react";
-import { CodeLines } from "@/components/common/code-block";
+import { type CSSProperties, useMemo, useState } from "react";
 import type { EventDetail } from "@/gen/izci/api/v1/event_pb";
 import type { Frame } from "@/gen/izci/ingest/v1/event_pb";
-import { languageOf } from "@/lib/highlight";
+import { sourceLanguage } from "@/lib/source-language";
 import { basename, sourceUrl } from "./source";
 
 type Item =
@@ -157,6 +158,14 @@ function Marker({ kind, color }: { kind: "crash" | "app" | "lib"; color: string 
   );
 }
 
+/** Marks the code block's highlighted line in the event's level colour. */
+function crashLine(color: string): CSSProperties {
+  return {
+    "--code-line-hl": `color-mix(in oklch, ${color} 13%, transparent)`,
+    "--code-line-hl-border": color,
+  } as CSSProperties;
+}
+
 function FrameRow({
   frame,
   crash,
@@ -189,6 +198,7 @@ function FrameRow({
   const link = sourceUrl(frame, detail);
   const fn = frame.function || frame.rawFunction || frame.symbol || "?";
   const lines = [...frame.preContext, frame.contextLine, ...frame.postContext];
+  const start = frame.lineno ? frame.lineno - frame.preContext.length : 1;
 
   return (
     <li className="relative pl-8">
@@ -251,23 +261,24 @@ function FrameRow({
       {open && expandable ? (
         <div className="mb-2 ml-5 space-y-2">
           {hasCode ? (
-            <CodeLines
-              lines={lines}
-              start={frame.lineno ? frame.lineno - frame.preContext.length : 1}
-              mark={frame.preContext.length}
-              markColor={crash ? levelColor : "var(--primary)"}
-              lang={languageOf(file, frame.platform || platform)}
+            <CodeBlock
+              code={lines.join("\n")}
+              language={sourceLanguage(file, frame.platform || platform)}
+              startLine={start}
+              highlight={[start + frame.preContext.length]}
+              wrap={false}
+              // The failing line wears the event's level, other frames the brand.
+              style={crash ? crashLine(levelColor) : undefined}
             />
           ) : null}
           {hasVars ? (
-            <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5 rounded-md border px-3 py-2.5 font-mono text-sm">
+            <DescriptionList divided labelWidth="10rem" className="rounded-lg border px-3.5">
               {Object.entries(frame.vars).map(([k, v]) => (
-                <div key={k} className="contents">
-                  <dt className="text-muted-foreground">{k}</dt>
-                  <dd className="break-all">{v}</dd>
-                </div>
+                <DescriptionItem key={k} label={<span className="font-mono text-xs">{k}</span>} mono>
+                  {v}
+                </DescriptionItem>
               ))}
-            </dl>
+            </DescriptionList>
           ) : null}
         </div>
       ) : null}

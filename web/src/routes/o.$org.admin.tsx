@@ -1,10 +1,14 @@
 import { create } from "@bufbuild/protobuf";
 import { createConnectQueryKey, useInfiniteQuery, useMutation, useQuery } from "@connectrpc/connect-query";
+import { ActionMenu, type MenuEntry } from "@kentos/components/common/action-menu";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field } from "@kentos/components/common/field";
-import { thClass, theadClass, trClass } from "@kentos/components/common/table";
+import { SearchInput } from "@kentos/components/common/input-group";
+import { StatStrip } from "@kentos/components/common/stat-strip";
 import { UserAvatar } from "@kentos/components/common/user-avatar";
-import { cn } from "@kentos/components/lib/utils";
+import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import {
   Dialog,
@@ -15,18 +19,25 @@ import {
   DialogTitle,
 } from "@kentos/components/ui/dialog";
 import { Input } from "@kentos/components/ui/input";
-import { Label } from "@kentos/components/ui/label";
 import { Skeleton } from "@kentos/components/ui/skeleton";
-import { Switch } from "@kentos/components/ui/switch";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ShieldAlertIcon, ShieldCheckIcon, ShieldOffIcon, UserXIcon } from "lucide-react";
+import {
+  EllipsisIcon,
+  ShieldAlertIcon,
+  ShieldCheckIcon,
+  ShieldOffIcon,
+  UserCheckIcon,
+  UserLockIcon,
+  UserXIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { gutter, Page } from "@/components/app/page";
+import { SettingsBody, SettingsSection, TabHeader } from "@/components/app/settings";
 import { AuditEntries } from "@/components/common/audit-entries";
 import { RelativeTime } from "@/components/common/relative-time";
-import { EmptyState } from "@/components/common/states";
+import { EmptyState, ErrorState } from "@/components/common/states";
 import { TabbedCard, TabNav } from "@/components/common/tab-nav";
 import { type AdminOrganization, AdminService, type AdminUser } from "@/gen/izci/api/v1/admin_pb";
 import { OrganizationLimitsSchema } from "@/gen/izci/api/v1/organization_pb";
@@ -108,40 +119,111 @@ function AdminPage() {
 function Instance() {
   const q = useQuery(AdminService.method.getInstanceInfo, {}, { transport: baseTransport });
   const i = q.data;
-  if (!i) return <Skeleton className="my-6 h-64 w-full max-w-2xl" />;
-  const feature = (on: boolean) => (on ? "Açık" : "Kapalı");
-  return (
-    <dl className="grid max-w-2xl grid-cols-[auto_minmax(0,1fr)] gap-x-8 gap-y-2 py-6 text-sm">
-      <dt className="text-muted-foreground">Sürüm</dt>
-      <dd className="font-mono text-sm">
-        {i.version} {i.commit ? `(${i.commit.slice(0, 12)})` : ""}
-      </dd>
-      <dt className="text-muted-foreground">Go</dt>
-      <dd className="font-mono text-sm">{i.goVersion}</dd>
-      <dt className="text-muted-foreground">PostgreSQL</dt>
-      <dd className="font-mono text-sm">{i.postgresVersion}</dd>
-      <dt className="text-muted-foreground">Genel adres</dt>
-      <dd className="font-mono text-sm">{i.publicUrl}</dd>
-      <dt className="text-muted-foreground">Çalışma başlangıcı</dt>
-      <dd>{formatDateTime(i.startedAt)}</dd>
-      <dt className="text-muted-foreground">Organizasyon</dt>
-      <dd className="tabular">{formatNumber(i.organizations)}</dd>
-      <dt className="text-muted-foreground">Kullanıcı</dt>
-      <dd className="tabular">{formatNumber(i.users)}</dd>
-      <dt className="text-muted-foreground">Son 24 saatte olay</dt>
-      <dd className="tabular">{formatNumber(i.events24h)}</dd>
-      <dt className="text-muted-foreground">Telegram</dt>
-      <dd>{feature(!!i.features?.telegram)}</dd>
-      <dt className="text-muted-foreground">Yapay zekâ</dt>
-      <dd>{feature(!!i.features?.ai)}</dd>
-      <dt className="text-muted-foreground">GitHub App</dt>
-      <dd>{feature(!!i.features?.githubApp)}</dd>
-      <dt className="text-muted-foreground">MCP</dt>
-      <dd>{feature(!!i.features?.mcp)}</dd>
-      <dt className="text-muted-foreground">OpenID sağlayıcıları</dt>
-      <dd>{i.features?.oidcProviders.length ? i.features.oidcProviders.join(", ") : "Yok"}</dd>
-    </dl>
+  if (q.error) return <ErrorState error={q.error} onRetry={() => void q.refetch()} className="py-12" />;
+  if (!i) return <Skeleton className="my-6 h-64 w-full max-w-6xl" />;
+  const feature = (on: boolean) => (
+    <Badge variant={on ? "success" : "secondary"}>{on ? "Açık" : "Kapalı"}</Badge>
   );
+  return (
+    <SettingsBody>
+      <SettingsSection title="Kullanım" description="Sunucudaki bütün organizasyonların toplamı.">
+        <StatStrip
+          stats={[
+            { label: "Organizasyon", value: formatNumber(i.organizations) },
+            { label: "Kullanıcı", value: formatNumber(i.users) },
+            { label: "Son 24 saatte olay", value: formatCompact(i.events24h) },
+          ]}
+        />
+      </SettingsSection>
+      <SettingsSection title="Çalışma ortamı" description="Destek isterken bu bilgileri ekleyin.">
+        <DescriptionList divided>
+          <DescriptionItem label="Sürüm" mono>
+            {i.version} {i.commit ? `(${i.commit.slice(0, 12)})` : ""}
+          </DescriptionItem>
+          <DescriptionItem label="Go" mono>
+            {i.goVersion}
+          </DescriptionItem>
+          <DescriptionItem label="PostgreSQL" mono>
+            {i.postgresVersion}
+          </DescriptionItem>
+          <DescriptionItem label="Genel adres" mono>
+            {i.publicUrl}
+          </DescriptionItem>
+          <DescriptionItem label="Çalışma başlangıcı">{formatDateTime(i.startedAt)}</DescriptionItem>
+        </DescriptionList>
+      </SettingsSection>
+      <SettingsSection title="Özellikler" description="Ortam değişkenleriyle açılan bağlantılar.">
+        <DescriptionList layout="inline" divided>
+          <DescriptionItem label="Telegram">{feature(!!i.features?.telegram)}</DescriptionItem>
+          <DescriptionItem label="Yapay zekâ">{feature(!!i.features?.ai)}</DescriptionItem>
+          <DescriptionItem label="GitHub App">{feature(!!i.features?.githubApp)}</DescriptionItem>
+          <DescriptionItem label="MCP">{feature(!!i.features?.mcp)}</DescriptionItem>
+          <DescriptionItem label="OpenID sağlayıcıları">
+            {i.features?.oidcProviders.length ? i.features.oidcProviders.join(", ") : "Yok"}
+          </DescriptionItem>
+        </DescriptionList>
+      </SettingsSection>
+    </SettingsBody>
+  );
+}
+
+function organizationColumns(onPlan: (org: AdminOrganization) => void): DataColumn<AdminOrganization>[] {
+  return [
+    {
+      id: "name",
+      header: "Organizasyon",
+      hideable: false,
+      cell: (o) => (
+        <>
+          {o.organization?.name}
+          <span className="block font-mono font-normal text-muted-foreground text-xs">
+            {o.organization?.slug}
+          </span>
+        </>
+      ),
+    },
+    { id: "plan", header: "Plan", hideable: false, value: (o) => o.organization?.plan || "—" },
+    {
+      id: "projects",
+      header: "Proje",
+      hideable: false,
+      align: "end",
+      cell: (o) => formatNumber(o.organization?.projectCount ?? 0),
+    },
+    {
+      id: "members",
+      header: "Üye",
+      hideable: false,
+      align: "end",
+      cell: (o) => formatNumber(o.organization?.memberCount ?? 0),
+    },
+    {
+      id: "events",
+      header: "Bu ay olay",
+      hideable: false,
+      align: "end",
+      cell: (o) => formatCompact(o.monthEvents),
+    },
+    {
+      id: "last",
+      header: "Son olay",
+      hideable: false,
+      align: "end",
+      cell: (o) => <RelativeTime value={o.lastEventAt} className="text-muted-foreground" />,
+    },
+    {
+      id: "actions",
+      header: "İşlemler",
+      hideable: false,
+      align: "end",
+      mobile: "trailing",
+      cell: (o) => (
+        <Button variant="outline" size="sm" onClick={() => onPlan(o)}>
+          Planı düzenle
+        </Button>
+      ),
+    },
+  ];
 }
 
 function Organizations() {
@@ -153,73 +235,29 @@ function Organizations() {
   );
   const [editing, setEditing] = useState<AdminOrganization>();
   return (
-    <div className="max-w-5xl py-6">
-      <Input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Ad ya da kısa ad"
-        className="mb-3 max-w-sm"
-        aria-label="Organizasyon ara"
+    <div className="grid grid-cols-1 gap-5 py-6 *:min-w-0 md:py-8">
+      <TabHeader title="Organizasyonlar" description="Planları ve sınırları buradan değiştirirsiniz." />
+      <DataTable
+        caption="Organizasyonlar"
+        columns={organizationColumns(setEditing)}
+        rows={q.data?.organizations ?? []}
+        getRowId={(o) => o.organization?.id ?? ""}
+        itemLabel="organizasyon"
+        manual
+        loading={q.isPending}
+        refreshing={q.isFetching && !q.isPending}
+        error={q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : undefined}
+        empty={<EmptyState title="Organizasyon bulunamadı">Aramayı değiştirin.</EmptyState>}
+        toolbar={
+          <SearchInput
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Ad ya da kısa ad"
+            aria-label="Organizasyon ara"
+            className="w-full sm:w-72"
+          />
+        }
       />
-      <ul className="divide-y rounded-lg border md:hidden">
-        {q.data?.organizations.map((o) => (
-          <li key={o.organization?.id} className="flex items-center gap-3 px-4 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium text-md">{o.organization?.name}</p>
-              <p className="truncate font-mono text-sm text-muted-foreground">{o.organization?.slug}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {o.organization?.plan || "Plan yok"}, {formatNumber(o.organization?.projectCount ?? 0)} proje,{" "}
-                {formatNumber(o.organization?.memberCount ?? 0)} üye, bu ay {formatCompact(o.monthEvents)}{" "}
-                olay
-              </p>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => setEditing(o)}>
-              Plan
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <div className="hidden overflow-x-auto rounded-lg border md:block">
-        <table className="w-full text-sm">
-          <thead className={theadClass}>
-            <tr>
-              <th className={thClass}>Organizasyon</th>
-              <th className={thClass}>Plan</th>
-              <th className={cn(thClass, "text-right")}>Proje</th>
-              <th className={cn(thClass, "text-right")}>Üye</th>
-              <th className={cn(thClass, "text-right")}>Bu ay olay</th>
-              <th className={thClass}>Son olay</th>
-              <th className={thClass} />
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {q.data?.organizations.map((o) => (
-              <tr key={o.organization?.id} className={trClass}>
-                <td className="px-3.5 py-2">
-                  <p className="font-medium">{o.organization?.name}</p>
-                  <p className="font-mono text-sm text-muted-foreground">{o.organization?.slug}</p>
-                </td>
-                <td className="px-3.5 py-2">{o.organization?.plan || "—"}</td>
-                <td className="px-3.5 py-2 text-right tabular">
-                  {formatNumber(o.organization?.projectCount ?? 0)}
-                </td>
-                <td className="px-3.5 py-2 text-right tabular">
-                  {formatNumber(o.organization?.memberCount ?? 0)}
-                </td>
-                <td className="px-3.5 py-2 text-right tabular">{formatCompact(o.monthEvents)}</td>
-                <td className="px-3.5 py-2 text-muted-foreground">
-                  <RelativeTime value={o.lastEventAt} />
-                </td>
-                <td className="px-3.5 py-2 text-right">
-                  <Button variant="ghost" size="sm" onClick={() => setEditing(o)}>
-                    Plan
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
       {editing ? <PlanDialog org={editing} onClose={() => setEditing(undefined)} /> : null}
     </div>
   );
@@ -393,75 +431,131 @@ function Users() {
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
+  const columns: DataColumn<AdminUser>[] = [
+    {
+      id: "user",
+      header: "Kullanıcı",
+      hideable: false,
+      cell: (u) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <UserAvatar name={u.user?.name || u.user?.email || ""} src={u.user?.avatarUrl} />
+          <span className="min-w-0">
+            <span className="block truncate">{u.user?.name || u.user?.email}</span>
+            <span className="block truncate font-normal text-muted-foreground text-xs">{u.user?.email}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "state",
+      header: "Durum",
+      hideable: false,
+      cell: (u) => (
+        <span className="flex flex-wrap gap-1.5">
+          {u.disabled ? <Badge variant="danger">Devre dışı</Badge> : null}
+          {u.user?.superadmin ? <Badge variant="info">Sunucu yöneticisi</Badge> : null}
+          {u.user?.twoFactorEnabled ? <Badge variant="success">İki adımlı doğrulama</Badge> : null}
+          {!u.disabled && !u.user?.superadmin && !u.user?.twoFactorEnabled ? (
+            <span className="text-muted-foreground">Etkin</span>
+          ) : null}
+        </span>
+      ),
+    },
+    {
+      id: "organizations",
+      header: "Organizasyon",
+      hideable: false,
+      align: "end",
+      cell: (u) => formatNumber(u.organizationCount),
+    },
+    {
+      id: "login",
+      header: "Son giriş",
+      hideable: false,
+      align: "end",
+      cell: (u) => (
+        <span className="text-muted-foreground">
+          {u.lastLoginAt ? <RelativeTime value={u.lastLoginAt} /> : "hiç"}
+        </span>
+      ),
+    },
+    {
+      id: "actions",
+      header: "İşlemler",
+      hideable: false,
+      align: "end",
+      width: "3.5rem",
+      mobile: "trailing",
+      cell: (u) => {
+        const id = u.user?.id ?? "";
+        const name = u.user?.name || u.user?.email || "Kullanıcı";
+        const entries: MenuEntry[] = [
+          {
+            label: u.user?.superadmin ? "Sunucu yöneticiliğini kaldır" : "Sunucu yöneticisi yap",
+            icon: ShieldCheckIcon,
+            onSelect: () => update.mutate({ userId: id, superadmin: !u.user?.superadmin }),
+          },
+          {
+            label: u.disabled ? "Etkinleştir" : "Devre dışı bırak",
+            icon: u.disabled ? UserCheckIcon : UserLockIcon,
+            onSelect: () => update.mutate({ userId: id, disabled: !u.disabled }),
+          },
+        ];
+        if (u.user?.twoFactorEnabled) {
+          entries.push({
+            label: "İki adımlı doğrulamayı sıfırla",
+            icon: ShieldOffIcon,
+            onSelect: () => setResetting(u),
+          });
+        }
+        entries.push(
+          { type: "separator" },
+          { label: "Hesabı sil", icon: UserXIcon, variant: "destructive", onSelect: () => setRemoving(u) },
+        );
+        // Your own account is managed on the account page.
+        if (id === me) return <span className="text-muted-foreground text-sm">siz</span>;
+        return (
+          <ActionMenu title={name} entries={entries} align="end">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`${name} için işlemler`}
+              disabled={update.isPending}
+            >
+              <EllipsisIcon />
+            </Button>
+          </ActionMenu>
+        );
+      },
+    },
+  ];
   return (
-    <div className="max-w-5xl py-6">
-      <Input
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="E-posta ya da ad"
-        className="mb-3 max-w-sm"
-        aria-label="Kullanıcı ara"
+    <div className="grid grid-cols-1 gap-5 py-6 *:min-w-0 md:py-8">
+      <TabHeader
+        title="Kullanıcılar"
+        description="Sunucudaki bütün hesaplar. Erişimi kesmek için silmek yerine devre dışı bırakın."
       />
-      <ul className="divide-y rounded-lg border">
-        {q.data?.users.map((u) => {
-          const self = u.user?.id === me;
-          return (
-            <li key={u.user?.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
-              <UserAvatar
-                name={u.user?.name || u.user?.email || ""}
-                src={u.user?.avatarUrl}
-                className="size-8"
-              />
-              <div className="min-w-0 flex-[1_1_14rem]">
-                <p className="truncate font-medium text-md">{u.user?.name || u.user?.email}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                  {u.user?.email}, {u.organizationCount} organizasyon,{" "}
-                  {u.lastLoginAt ? (
-                    <>
-                      son giriş <RelativeTime value={u.lastLoginAt} />
-                    </>
-                  ) : (
-                    "hiç giriş yapmadı"
-                  )}
-                  {u.user?.twoFactorEnabled ? ", iki adımlı doğrulama açık" : null}
-                </p>
-              </div>
-              {u.user?.twoFactorEnabled ? (
-                <Button variant="ghost" size="sm" onClick={() => setResetting(u)}>
-                  İki adımlı doğrulamayı sıfırla
-                </Button>
-              ) : null}
-              <div className="flex items-center gap-2">
-                <Switch
-                  id={`sa-${u.user?.id}`}
-                  checked={u.user?.superadmin ?? false}
-                  disabled={self || update.isPending}
-                  onCheckedChange={(v) => update.mutate({ userId: u.user?.id ?? "", superadmin: v })}
-                />
-                <Label htmlFor={`sa-${u.user?.id}`} className="font-normal text-sm text-muted-foreground">
-                  Sunucu yöneticisi
-                </Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <Switch
-                  id={`off-${u.user?.id}`}
-                  checked={u.disabled}
-                  disabled={self || update.isPending}
-                  onCheckedChange={(v) => update.mutate({ userId: u.user?.id ?? "", disabled: v })}
-                />
-                <Label htmlFor={`off-${u.user?.id}`} className="font-normal text-sm text-muted-foreground">
-                  Devre dışı
-                </Label>
-              </div>
-              {self ? null : (
-                <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setRemoving(u)}>
-                  Sil
-                </Button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <DataTable
+        caption="Kullanıcılar"
+        columns={columns}
+        rows={q.data?.users ?? []}
+        getRowId={(u) => u.user?.id ?? ""}
+        itemLabel="kullanıcı"
+        manual
+        loading={q.isPending}
+        refreshing={q.isFetching && !q.isPending}
+        error={q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : undefined}
+        empty={<EmptyState title="Kullanıcı bulunamadı">Aramayı değiştirin.</EmptyState>}
+        toolbar={
+          <SearchInput
+            value={query}
+            onValueChange={setQuery}
+            placeholder="E-posta ya da ad"
+            aria-label="Kullanıcı ara"
+            className="w-full sm:w-72"
+          />
+        }
+      />
       <ConfirmDialog
         open={resetting !== undefined}
         onOpenChange={(v) => (v ? undefined : setResetting(undefined))}
@@ -501,12 +595,16 @@ function InstanceAudit() {
       getNextPageParam: (last) => last.nextPageToken || undefined,
     },
   );
-  if (q.isPending) return <Skeleton className="my-6 h-72 w-full max-w-5xl" />;
   return (
     <AuditEntries
+      title="Güvenlik kaydı"
+      description="Girişler, hesap güvenliği, sunucu yönetimi ve komut satırı işlemleri."
       rows={q.data?.pages.flatMap((p) => p.entries) ?? []}
-      hasMore={q.hasNextPage}
-      onMore={() => void q.fetchNextPage()}
+      loading={q.isPending}
+      error={q.error}
+      onRetry={() => void q.refetch()}
+      onMore={q.hasNextPage ? () => void q.fetchNextPage() : undefined}
+      loadingMore={q.isFetchingNextPage}
       empty="Girişler, başarısız giriş denemeleri, hesap güvenliği değişiklikleri, sunucu yönetimi ve komut satırı işlemleri burada görünür."
     />
   );

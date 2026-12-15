@@ -2,12 +2,15 @@ import { useMutation, useQuery } from "@connectrpc/connect-query";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field, FormError } from "@kentos/components/common/field";
 import { PasswordInput } from "@kentos/components/common/input-group";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
+import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import { Input } from "@kentos/components/ui/input";
 import { useQueryClient } from "@tanstack/react-query";
 import { KeyRoundIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { DangerSection, SettingsBody, SettingsForm, SettingsSection } from "@/components/app/settings";
 import { AuthService } from "@/gen/izci/api/v1/auth_pb";
 import { UserService } from "@/gen/izci/api/v1/user_pb";
 import { baseTransport } from "@/lib/api";
@@ -40,85 +43,96 @@ export function Profile() {
   });
   if (!user) return null;
   return (
-    <div className="grid max-w-2xl grid-cols-1 *:min-w-0 gap-10 py-6">
-      <form
-        className="grid gap-5"
+    <SettingsBody>
+      <SettingsForm
         onSubmit={(e) => {
           e.preventDefault();
           profile.mutate({ name });
         }}
       >
-        <h2 className="font-semibold text-lg">Profil</h2>
-        <Field label="Ad soyad" htmlFor="me-name">
-          <Input id="me-name" required value={name} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field label="E-posta">
-          <Input value={user.email} disabled />
-        </Field>
-        <div>
-          <Button type="submit" disabled={profile.isPending}>
-            Kaydet
-          </Button>
-        </div>
-      </form>
+        <SettingsSection
+          title="Profil"
+          description="Adınız yorumlarda, atamalarda ve denetim kaydında görünür."
+          columns={2}
+        >
+          <Field label="Ad soyad" htmlFor="me-name">
+            <Input id="me-name" required value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="E-posta">
+            <Input value={user.email} disabled />
+          </Field>
+          <div>
+            <Button
+              type="submit"
+              disabled={name.trim() === user.name}
+              loading={profile.isPending}
+              loadingText="Kaydediliyor…"
+            >
+              Kaydet
+            </Button>
+          </div>
+        </SettingsSection>
+      </SettingsForm>
       <SignInMethods linked={user.linkedProviders} />
       {user.hasPassword ? (
-        <form
-          className="grid gap-5"
+        <SettingsForm
           onSubmit={(e) => {
             e.preventDefault();
             password.mutate({ currentPassword: current, newPassword: next });
           }}
         >
-          <h2 className="font-semibold text-lg">Parola</h2>
-          <Field label="Şu anki parola" htmlFor="pw-current">
-            <PasswordInput
-              id="pw-current"
-              autoComplete="current-password"
-              required
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-            />
-          </Field>
-          <Field
-            label="Yeni parola"
-            htmlFor="pw-new"
-            hint="En az 10 karakter."
-            error={
-              password.error && errorField(password.error) === "new_password"
-                ? errorMessage(password.error)
-                : undefined
-            }
+          <SettingsSection
+            title="Parola"
+            description="Değiştirince diğer cihazlardaki oturumlarınız kapatılır."
+            columns={2}
           >
-            <PasswordInput
-              id="pw-new"
-              autoComplete="new-password"
-              minLength={10}
-              required
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-            />
-          </Field>
-          <FormError
-            message={
-              password.error && errorField(password.error) !== "new_password"
-                ? errorMessage(password.error)
-                : undefined
-            }
-          />
-          <div>
-            <Button type="submit" disabled={password.isPending}>
-              Parolayı değiştir
-            </Button>
-          </div>
-        </form>
+            <Field label="Şu anki parola" htmlFor="pw-current">
+              <PasswordInput
+                id="pw-current"
+                autoComplete="current-password"
+                required
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+              />
+            </Field>
+            <Field
+              label="Yeni parola"
+              htmlFor="pw-new"
+              hint="En az 10 karakter."
+              error={
+                password.error && errorField(password.error) === "new_password"
+                  ? errorMessage(password.error)
+                  : undefined
+              }
+            >
+              <PasswordInput
+                id="pw-new"
+                autoComplete="new-password"
+                minLength={10}
+                required
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+              />
+            </Field>
+            {password.error && errorField(password.error) !== "new_password" ? (
+              <FormError message={errorMessage(password.error)} />
+            ) : null}
+            <div>
+              <Button type="submit" loading={password.isPending} loadingText="Değiştiriliyor…">
+                Parolayı değiştir
+              </Button>
+            </div>
+          </SettingsSection>
+        </SettingsForm>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          Hesabınız kimlik sağlayıcısıyla giriş yapıyor; parola tanımlı değil.
-        </p>
+        <SettingsSection title="Parola">
+          <p className="text-muted-foreground text-sm">
+            Hesabınız kimlik sağlayıcısıyla giriş yapıyor; parola tanımlı değil.
+          </p>
+        </SettingsSection>
       )}
       <DeleteAccount email={user.email} />
-    </div>
+    </SettingsBody>
   );
 }
 
@@ -131,16 +145,19 @@ function DeleteAccount({ email }: { email: string }) {
     onSuccess: () => window.location.assign("/login"),
   });
   return (
-    <section className="rounded-lg border border-destructive/35 px-5 py-4">
-      <h2 className="font-semibold text-md">Hesabı sil</h2>
-      <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+    <>
+      <DangerSection
+        title="Hesabı sil"
+        action={
+          <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
+            Hesabımı sil
+          </Button>
+        }
+      >
         Üyelikleriniz, oturumlarınız, erişim anahtarlarınız ve bildirim tercihleriniz silinir. Yazdığınız
         yorumlar ve denetim kayıtları organizasyonlarda yazarsız olarak kalır; size atanan hatalar boşa çıkar.
         Tek sahibi olduğunuz organizasyonları önce başka birine devredin ya da silin.
-      </p>
-      <Button variant="destructive" size="sm" className="mt-3" onClick={() => setOpen(true)}>
-        Hesabımı sil
-      </Button>
+      </DangerSection>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
@@ -159,7 +176,7 @@ function DeleteAccount({ email }: { email: string }) {
         pendingLabel="Siliniyor…"
         onConfirm={() => del.mutateAsync({ confirmEmail: email }).catch(failWith)}
       />
-    </section>
+    </>
   );
 }
 
@@ -176,24 +193,19 @@ function SignInMethods({ linked }: { linked: string[] }) {
   if (list.length === 0) return null;
   const back = `/o/${org.slug}/account?tab=profile`;
   return (
-    <section className="grid gap-3">
-      <div>
-        <h2 className="font-semibold text-lg">Giriş yöntemleri</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-          Bağladığınız kimlik sağlayıcısıyla da bu hesaba giriş yaparsınız.
-        </p>
-      </div>
-      <ul className="divide-y rounded-lg border">
-        {list.map((p) => {
-          const on = linked.includes(p.id);
-          return (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <span className="flex min-w-0 items-center gap-2.5 text-md">
-                <KeyRoundIcon className="size-4 shrink-0 text-muted-foreground" />
-                <span className="truncate">{p.displayName}</span>
-              </span>
-              {on ? (
-                <span className="text-sm text-muted-foreground">Bağlı</span>
+    <SettingsSection
+      title="Giriş yöntemleri"
+      description="Bağladığınız kimlik sağlayıcısıyla da bu hesaba giriş yaparsınız."
+    >
+      <RecordList aria-label="Giriş yöntemleri">
+        {list.map((p) => (
+          <RecordRow
+            key={p.id}
+            leading={<KeyRoundIcon className="size-4 text-muted-foreground" />}
+            title={p.displayName}
+            actions={
+              linked.includes(p.id) ? (
+                <Badge variant="success">Bağlı</Badge>
               ) : (
                 <Button asChild variant="outline" size="sm">
                   <a
@@ -210,11 +222,11 @@ function SignInMethods({ linked }: { linked: string[] }) {
                     Bağla
                   </a>
                 </Button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+              )
+            }
+          />
+        ))}
+      </RecordList>
+    </SettingsSection>
   );
 }

@@ -1,15 +1,19 @@
 import { skipToken, useMutation, useQuery } from "@connectrpc/connect-query";
 import { Field, FormError } from "@kentos/components/common/field";
+import { FormRows } from "@kentos/components/common/form-rows";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
 import { Button } from "@kentos/components/ui/button";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@kentos/components/ui/command";
 import { Input } from "@kentos/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@kentos/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Link } from "@tanstack/react-router";
-import { ListIcon, LockIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { ListIcon, LockIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { SettingsBody, SettingsForm, SettingsSave, SettingsSection } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
+import { EmptyState } from "@/components/common/states";
 import { IntegrationAuth, IntegrationService } from "@/gen/izci/api/v1/integration_pb";
 import { type Project, ProjectService } from "@/gen/izci/api/v1/project_pb";
 import { errorField, errorMessage } from "@/lib/errors";
@@ -17,7 +21,14 @@ import { useOrg } from "@/lib/org";
 import { canAdmin } from "@/lib/session";
 import { useInvalidateProjects } from "./use-project";
 
-type Mapping = { from: string; to: string };
+type Mapping = { key: string; from: string; to: string };
+
+// crypto.randomUUID is missing on plain http, where self-hosted servers may run.
+let lastKey = 0;
+function mapping(from = "", to = ""): Mapping {
+  lastKey += 1;
+  return { key: `m${lastKey}`, from, to };
+}
 
 const noIntegration = "none";
 
@@ -88,9 +99,7 @@ export function ProjectRepository({ project }: { project: Project }) {
   const integrations = useQuery(IntegrationService.method.listIntegrations, {}, { enabled: admin });
   const connected = integrations.data?.integrations ?? [];
   const [mappings, setMappings] = useState<Mapping[]>(
-    repo?.pathMappings.length
-      ? repo.pathMappings.map((m) => ({ from: m.fromPrefix, to: m.toPrefix }))
-      : [{ from: "", to: "" }],
+    () => repo?.pathMappings.map((m) => mapping(m.fromPrefix, m.toPrefix)) ?? [],
   );
   const link = useMutation(ProjectService.method.linkRepository, {
     onSuccess: () => {
@@ -110,46 +119,41 @@ export function ProjectRepository({ project }: { project: Project }) {
     setMappings((m) => m.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   return (
-    <div className="grid max-w-2xl grid-cols-1 *:min-w-0 gap-6 py-6">
-      <div>
-        <h2 className="font-semibold text-lg">Kaynak kod deposu</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-          Depo bağlandığında yığın izindeki satırlar doğrudan GitHub'daki koda bağlanır. Yapay zekâ analizi
-          için ayrıca bir GitHub entegrasyonu gerekir.
-        </p>
-      </div>
+    <SettingsBody>
       {repo ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3">
-          <div className="min-w-0">
-            <a
-              href={repo.url}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium font-mono text-sm hover:underline"
-            >
-              {repo.owner}/{repo.name}
-            </a>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {repo.defaultBranch} dalı, <RelativeTime value={repo.linkedAt} /> bağlandı
-              {repo.integrationId ? "" : " · GitHub bağlantısı yok, yapay zekâ yalnız analiz yapar"}
-            </p>
-          </div>
-          {admin ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-destructive"
-              disabled={unlink.isPending}
-              onClick={() => unlink.mutate({ project: project.slug })}
-            >
-              Bağlantıyı kaldır
-            </Button>
-          ) : null}
-        </div>
+        <SettingsSection title="Bağlı depo" description="Yığın izindeki satırlar bu depodaki koda bağlanır.">
+          <RecordList aria-label="Bağlı depo">
+            <RecordRow
+              title={
+                <a href={repo.url} target="_blank" rel="noreferrer" className="font-mono hover:underline">
+                  {repo.owner}/{repo.name}
+                </a>
+              }
+              description={
+                <>
+                  {repo.defaultBranch} dalı, <RelativeTime value={repo.linkedAt} /> bağlandı
+                  {repo.integrationId ? "" : "; GitHub bağlantısı yok, yapay zekâ yalnız analiz yapar"}
+                </>
+              }
+              actions={
+                admin ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive"
+                    disabled={unlink.isPending}
+                    onClick={() => unlink.mutate({ project: project.slug })}
+                  >
+                    Bağlantıyı kaldır
+                  </Button>
+                ) : null
+              }
+            />
+          </RecordList>
+        </SettingsSection>
       ) : null}
       {admin ? (
-        <form
-          className="grid gap-5"
+        <SettingsForm
           onSubmit={(e) => {
             e.preventDefault();
             link.mutate({
@@ -163,145 +167,149 @@ export function ProjectRepository({ project }: { project: Project }) {
             });
           }}
         >
-          <Field
-            label="GitHub bağlantısı"
-            htmlFor="repo-integration"
-            hint={
-              connected.length === 0 ? (
-                <>
-                  Yapay zekânın kodu okuyup düzeltme göndermesi için önce{" "}
-                  <Link
-                    to="/o/$org/settings"
-                    params={{ org: org.slug }}
-                    search={{ tab: "integrations" }}
-                    className="text-link hover:underline"
-                  >
-                    bir GitHub hesabı bağlayın
-                  </Link>
-                  .
-                </>
-              ) : (
-                "Yapay zekâ depoyu bu bağlantıyla okur ve düzeltmeleri bu bağlantıyla gönderir."
-              )
-            }
+          <SettingsSection
+            title={repo ? "Bağlantı ayarları" : "Kaynak kod deposu"}
+            description="Depo bağlandığında yığın izindeki satırlar doğrudan GitHub'daki koda bağlanır. Yapay zekâ analizi için ayrıca bir GitHub entegrasyonu gerekir."
+            columns={2}
           >
-            <Select value={integrationId} onValueChange={setIntegrationId}>
-              <SelectTrigger id="repo-integration" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={noIntegration}>Bağlantı yok (yalnız kaynak bağlantıları)</SelectItem>
-                {connected.map((i) => (
-                  <SelectItem key={i.id} value={i.id}>
-                    {i.accountLogin || i.name} ·{" "}
-                    {i.auth === IntegrationAuth.APP ? "GitHub App" : "erişim anahtarı"}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field
-            label="Depo"
-            htmlFor="repo"
-            error={
-              link.error && errorField(link.error) === "repository" ? errorMessage(link.error) : undefined
-            }
-            hint="sahip/depo biçiminde ya da GitHub adresi olarak."
-          >
-            <div className="flex gap-2">
+            <Field
+              label="GitHub bağlantısı"
+              htmlFor="repo-integration"
+              span="full"
+              hint={
+                connected.length === 0 ? (
+                  <>
+                    Yapay zekânın kodu okuyup düzeltme göndermesi için önce{" "}
+                    <Link
+                      to="/o/$org/settings"
+                      params={{ org: org.slug }}
+                      search={{ tab: "integrations" }}
+                      className="text-link hover:underline"
+                    >
+                      bir GitHub hesabı bağlayın
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  "Yapay zekâ depoyu bu bağlantıyla okur ve düzeltmeleri bu bağlantıyla gönderir."
+                )
+              }
+            >
+              <Select value={integrationId} onValueChange={setIntegrationId}>
+                <SelectTrigger id="repo-integration" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={noIntegration}>Bağlantı yok (yalnız kaynak bağlantıları)</SelectItem>
+                  {connected.map((i) => (
+                    <SelectItem key={i.id} value={i.id}>
+                      {i.accountLogin || i.name} (
+                      {i.auth === IntegrationAuth.APP ? "GitHub App" : "erişim anahtarı"})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field
+              label="Depo"
+              htmlFor="repo"
+              error={
+                link.error && errorField(link.error) === "repository" ? errorMessage(link.error) : undefined
+              }
+              hint="sahip/depo biçiminde ya da GitHub adresi olarak."
+            >
+              <div className="flex gap-2">
+                <Input
+                  id="repo"
+                  required
+                  value={repository}
+                  onChange={(e) => setRepository(e.target.value)}
+                  placeholder="kentos/kalem"
+                  className="font-mono text-sm"
+                />
+                {integrationId !== noIntegration ? (
+                  <RepositoryPicker
+                    integrationId={integrationId}
+                    onPick={(fullName, defaultBranch) => {
+                      setRepository(fullName);
+                      setBranch(defaultBranch);
+                    }}
+                  />
+                ) : null}
+              </div>
+            </Field>
+            <Field
+              label="Varsayılan dal"
+              htmlFor="branch"
+              hint="Sürüm için commit bilinmediğinde bağlantılar bu dala gider."
+            >
               <Input
-                id="repo"
-                required
-                value={repository}
-                onChange={(e) => setRepository(e.target.value)}
-                placeholder="kentos/kalem"
+                id="branch"
+                value={branch}
+                onChange={(e) => setBranch(e.target.value)}
+                placeholder="main"
                 className="font-mono text-sm"
               />
-              {integrationId !== noIntegration ? (
-                <RepositoryPicker
-                  integrationId={integrationId}
-                  onPick={(fullName, defaultBranch) => {
-                    setRepository(fullName);
-                    setBranch(defaultBranch);
-                  }}
-                />
-              ) : null}
-            </div>
-          </Field>
-          <Field
-            label="Varsayılan dal"
-            htmlFor="branch"
-            hint="Sürüm için commit bilinmediğinde bağlantılar bu dala gider."
+            </Field>
+          </SettingsSection>
+          <SettingsSection
+            title="Yol eşlemeleri"
+            description={
+              <>
+                Uygulamanın bildirdiği dosya yolunu depodaki yola çevirir:{" "}
+                <code className="font-mono text-xs">/app/</code> önekini{" "}
+                <code className="font-mono text-xs">src/</code> yapmak gibi.
+              </>
+            }
           >
-            <Input
-              id="branch"
-              value={branch}
-              onChange={(e) => setBranch(e.target.value)}
-              placeholder="main"
-              className="w-60 font-mono text-sm"
+            <FormRows
+              label="Yol eşlemeleri"
+              rows={mappings}
+              rowKey={(m) => m.key}
+              columns={[
+                {
+                  id: "from",
+                  header: "Uygulamadaki önek",
+                  cell: (m, i) => (
+                    <Input
+                      value={m.from}
+                      onChange={(e) => setMapping(i, { from: e.target.value })}
+                      placeholder="/app/"
+                      className="font-mono text-sm"
+                    />
+                  ),
+                },
+                {
+                  id: "to",
+                  header: "Depodaki önek",
+                  cell: (m, i) => (
+                    <Input
+                      value={m.to}
+                      onChange={(e) => setMapping(i, { to: e.target.value })}
+                      placeholder="src/"
+                      className="font-mono text-sm"
+                    />
+                  ),
+                },
+              ]}
+              onAdd={() => setMappings((x) => [...x, mapping()])}
+              onRemove={(i) => setMappings((x) => x.filter((_, j) => j !== i))}
+              addLabel="Eşleme ekle"
+              emptyLabel="Eşleme yok; yollar olduğu gibi kullanılır."
             />
-          </Field>
-          <div className="grid gap-2">
-            <p className="font-medium text-sm">Yol eşlemeleri</p>
-            <p className="-mt-1 text-xs text-muted-foreground">
-              Uygulamanın bildirdiği dosya yolunu depodaki yola çevirir, örneğin{" "}
-              <code className="font-mono">/app/</code> → <code className="font-mono">src/</code>
-            </p>
-            {mappings.map((m, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place
-              <div key={i} className="flex items-center gap-2">
-                <Input
-                  aria-label="Uygulamadaki önek"
-                  value={m.from}
-                  onChange={(e) => setMapping(i, { from: e.target.value })}
-                  placeholder="/app/"
-                  className="font-mono text-sm"
-                />
-                <span className="text-muted-foreground">→</span>
-                <Input
-                  aria-label="Depodaki önek"
-                  value={m.to}
-                  onChange={(e) => setMapping(i, { to: e.target.value })}
-                  placeholder="src/"
-                  className="font-mono text-sm"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Eşlemeyi kaldır"
-                  onClick={() =>
-                    setMappings((x) => (x.length > 1 ? x.filter((_, j) => j !== i) : [{ from: "", to: "" }]))
-                  }
-                >
-                  <MinusIcon className="size-4" />
-                </Button>
-              </div>
-            ))}
-            <div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setMappings((x) => [...x, { from: "", to: "" }])}
-              >
-                <PlusIcon className="size-4" />
-                Eşleme ekle
-              </Button>
-            </div>
-          </div>
+          </SettingsSection>
           <FormError
             message={
               link.error && errorField(link.error) !== "repository" ? errorMessage(link.error) : undefined
             }
           />
-          <div>
-            <Button type="submit" disabled={link.isPending}>
-              {repo ? "Güncelle" : "Depoyu bağla"}
-            </Button>
-          </div>
-        </form>
-      ) : null}
-    </div>
+          <SettingsSave mutation={link}>{repo ? "Kaydet" : "Depoyu bağla"}</SettingsSave>
+        </SettingsForm>
+      ) : repo ? null : (
+        <EmptyState title="Bağlı depo yok">
+          Bir yönetici depoyu bağladığında yığın izindeki satırlar koda bağlanır.
+        </EmptyState>
+      )}
+    </SettingsBody>
   );
 }

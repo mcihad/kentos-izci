@@ -1,10 +1,11 @@
+import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { createConnectQueryKey, useInfiniteQuery, useMutation, useQuery } from "@connectrpc/connect-query";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
+import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { StatStrip } from "@kentos/components/common/stat-strip";
-import { tdClass, thClass, theadClass, trClass } from "@kentos/components/common/table";
 import { PageAction, PageActionMenu, PageBreadcrumb } from "@kentos/components/layout/page";
 import { cn } from "@kentos/components/lib/utils";
-import { Button } from "@kentos/components/ui/button";
 import { Skeleton } from "@kentos/components/ui/skeleton";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -23,10 +24,10 @@ import {
   MonitorBadge,
   monitorStatus,
 } from "@/components/monitor/status";
-import { type Monitor, MonitorService } from "@/gen/izci/api/v1/monitor_pb";
+import { type CheckIn, CheckInStatus, type Monitor, MonitorService } from "@/gen/izci/api/v1/monitor_pb";
 import { crontabOf, describeSchedule } from "@/lib/cron";
 import { errorMessage, failWith } from "@/lib/errors";
-import { formatDateTime, formatDuration, formatNumber } from "@/lib/format";
+import { formatDuration, formatNumber, formatShortDate, formatTime, toDate } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import { canAdmin } from "@/lib/session";
 
@@ -156,7 +157,10 @@ function MonitorView({ monitor: m, orgSlug }: { monitor: Monitor; orgSlug: strin
               note: env ? monitorStatus[env.status].label : undefined,
             },
             {
-              label: "Sonraki çalışma",
+              label:
+                !m.paused && env?.nextCheckInAt && (toDate(env.nextCheckInAt)?.getTime() ?? 0) < Date.now()
+                  ? "Beklenen çalışma"
+                  : "Sonraki çalışma",
               value: m.paused ? (
                 "Duraklatıldı"
               ) : env?.nextCheckInAt ? (
@@ -166,7 +170,7 @@ function MonitorView({ monitor: m, orgSlug }: { monitor: Monitor; orgSlug: strin
               ),
               note:
                 env?.nextCheckInLatest && !m.paused
-                  ? `En geç ${formatDateTime(env.nextCheckInLatest)}`
+                  ? `En geç ${shortDateTime(env.nextCheckInLatest)}`
                   : undefined,
             },
             {
@@ -198,18 +202,15 @@ function MonitorView({ monitor: m, orgSlug }: { monitor: Monitor; orgSlug: strin
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <MonitorSetup monitor={m} />
           <Section title="Ayarlar">
-            <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2.5 text-md">
-              <dt className="text-muted-foreground">Kısa ad</dt>
-              <dd className="font-mono text-sm">{m.slug}</dd>
-              <dt className="text-muted-foreground">Gecikme payı</dt>
-              <dd className="tabular">{m.checkinMarginMinutes} dk</dd>
-              <dt className="text-muted-foreground">En uzun çalışma</dt>
-              <dd className="tabular">{m.maxRuntimeMinutes} dk</dd>
-              <dt className="text-muted-foreground">Hata eşiği</dt>
-              <dd className="tabular">{m.failureThreshold} sorun</dd>
-              <dt className="text-muted-foreground">Toparlanma eşiği</dt>
-              <dd className="tabular">{m.recoveryThreshold} başarı</dd>
-            </dl>
+            <DescriptionList layout="inline">
+              <DescriptionItem label="Kısa ad" mono>
+                {m.slug}
+              </DescriptionItem>
+              <DescriptionItem label="Gecikme payı">{m.checkinMarginMinutes} dk</DescriptionItem>
+              <DescriptionItem label="En uzun çalışma">{m.maxRuntimeMinutes} dk</DescriptionItem>
+              <DescriptionItem label="Hata eşiği">{m.failureThreshold} sorun</DescriptionItem>
+              <DescriptionItem label="Toparlanma eşiği">{m.recoveryThreshold} başarı</DescriptionItem>
+            </DescriptionList>
           </Section>
         </div>
       </div>
@@ -229,7 +230,7 @@ function MonitorView({ monitor: m, orgSlug }: { monitor: Monitor; orgSlug: strin
         onOpenChange={setDeleting}
         tone="danger"
         icon={Trash2Icon}
-        title={`${m.name} silinsin mi?`}
+        title={`“${m.name}” izleyicisi silinsin mi?`}
         description="İzleyici ve çalışma geçmişi silinir. Açtığı hata kayıtları kalır. Görev check-in göndermeyi sürdürürse izleyici yeniden oluşmaz; monitor_config gönderiyorsa oluşur."
         confirmLabel="İzleyiciyi sil"
         pendingLabel="Siliniyor…"
@@ -244,10 +245,7 @@ function Environments({ monitor: m, orgSlug }: { monitor: Monitor; orgSlug: stri
     <Section title="Ortamlar" description="Görevin çalıştığı her ortamın durumu ayrı izlenir." bleed>
       <ul className="divide-y">
         {m.environments.map((e) => (
-          <li
-            key={e.environment}
-            className="flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 sm:px-(--card-p)"
-          >
+          <li key={e.environment} className="flex flex-wrap items-center gap-x-5 gap-y-1 px-(--card-p) py-3">
             <span className="min-w-28 font-medium">{e.environment}</span>
             <MonitorBadge monitor={m} env={e} />
             <span className="text-muted-foreground text-sm">
@@ -269,10 +267,71 @@ function Environments({ monitor: m, orgSlug }: { monitor: Monitor; orgSlug: stri
   );
 }
 
+/** "15 Ara 14:32"; the year and the seconds are in the hover text of the relative time. */
+function shortDateTime(value: Timestamp | undefined) {
+  const d = toDate(value);
+  return d ? `${formatShortDate(d)} ${formatTime(d)}` : "";
+}
+
+/** How late a run started; a minute either way is on time. */
+function Delay({ run: r }: { run: CheckIn }) {
+  const started = toDate(r.startedAt);
+  const expected = toDate(r.expectedAt);
+  if (!expected) return <span className="text-muted-foreground">Plan dışı</span>;
+  const at = <span className="text-muted-foreground">{formatTime(expected)}</span>;
+  // A missed run never started: its record's time is when that was noticed.
+  if (!started || r.status === CheckInStatus.MISSED) return at;
+  const late = started.getTime() - expected.getTime();
+  return (
+    <>
+      {at}, {late < 60_000 ? "zamanında" : `${formatDuration(late)} geç`}
+    </>
+  );
+}
+
+function runColumns(multiEnv: boolean): DataColumn<CheckIn>[] {
+  const columns: DataColumn<CheckIn>[] = [
+    { id: "status", header: "Durum", hideable: false, cell: (r) => <CheckInBadge status={r.status} /> },
+    {
+      id: "started",
+      header: "Başladı",
+      hideable: false,
+      mobile: "trailing",
+      cell: (r) => (
+        <span className="whitespace-nowrap">
+          <span className="max-md:hidden">{shortDateTime(r.startedAt)}, </span>
+          <RelativeTime value={r.startedAt} className="text-muted-foreground" />
+        </span>
+      ),
+    },
+    { id: "expected", header: "Beklenen", hideable: false, cell: (r) => <Delay run={r} /> },
+    {
+      id: "duration",
+      header: "Süre",
+      hideable: false,
+      align: "end",
+      value: (r) => {
+        const d = durationMs(r);
+        return d === undefined ? undefined : formatDuration(d);
+      },
+    },
+  ];
+  if (multiEnv)
+    columns.push({ id: "environment", header: "Ortam", hideable: false, value: (r) => r.environment });
+  columns.push({
+    id: "release",
+    header: "Sürüm",
+    hideable: false,
+    value: (r) => r.release,
+    className: "font-mono text-muted-foreground",
+  });
+  return columns;
+}
+
 function Runs({ monitor: m }: { monitor: Monitor }) {
   const runs = useInfiniteQuery(
     MonitorService.method.listCheckIns,
-    { monitorId: m.id, pageSize: 50, pageToken: "" },
+    { monitorId: m.id, pageSize: 20, pageToken: "" },
     {
       pageParamKey: "pageToken",
       getNextPageParam: (last) => last.nextPageToken || undefined,
@@ -280,99 +339,27 @@ function Runs({ monitor: m }: { monitor: Monitor }) {
     },
   );
   const rows = runs.data?.pages.flatMap((p) => p.checkIns) ?? [];
-  const multiEnv = m.environments.length > 1;
   return (
     <Section title="Çalışmalar" description="En yeni çalışma en üstte." bleed>
-      {runs.isPending ? (
-        <div className="space-y-2 p-4">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      ) : rows.length === 0 ? (
-        <EmptyState title="Henüz çalışma yok" className="py-10">
-          Görev ilk check-in'ini gönderdiğinde burada görünür.
-        </EmptyState>
-      ) : (
-        <>
-          <ul className="divide-y md:hidden">
-            {rows.map((r) => {
-              const d = durationMs(r);
-              return (
-                <li key={r.id} className="px-4 py-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <CheckInBadge status={r.status} />
-                    <span className="text-muted-foreground text-sm">
-                      <RelativeTime value={r.startedAt} />
-                    </span>
-                  </div>
-                  <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground text-sm">
-                    {d !== undefined ? (
-                      <span className="text-foreground tabular">{formatDuration(d)}</span>
-                    ) : null}
-                    {multiEnv ? <span>{r.environment}</span> : null}
-                    {r.expectedAt ? <span>Beklenen {formatDateTime(r.expectedAt)}</span> : null}
-                    {r.release ? <span className="font-mono">{r.release}</span> : null}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-sm">
-              <thead className={theadClass}>
-                <tr>
-                  <th className={cn(thClass, "pl-(--card-p)")}>Durum</th>
-                  <th className={thClass}>Başladı</th>
-                  <th className={thClass}>Beklenen zaman</th>
-                  <th className={cn(thClass, "text-right")}>Süre</th>
-                  {multiEnv ? <th className={thClass}>Ortam</th> : null}
-                  <th className={cn(thClass, "pr-(--card-p)")}>Sürüm</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {rows.map((r) => {
-                  const d = durationMs(r);
-                  return (
-                    <tr key={r.id} className={trClass}>
-                      <td className={cn(tdClass, "pl-(--card-p)")}>
-                        <CheckInBadge status={r.status} />
-                      </td>
-                      <td className={cn(tdClass, "whitespace-nowrap")}>
-                        {formatDateTime(r.startedAt)}{" "}
-                        <span className="text-muted-foreground">
-                          (<RelativeTime value={r.startedAt} />)
-                        </span>
-                      </td>
-                      <td className={cn(tdClass, "whitespace-nowrap text-muted-foreground")}>
-                        {r.expectedAt ? formatDateTime(r.expectedAt) : "—"}
-                      </td>
-                      <td className={cn(tdClass, "text-right tabular")}>
-                        {d !== undefined ? formatDuration(d) : "—"}
-                      </td>
-                      {multiEnv ? <td className={tdClass}>{r.environment}</td> : null}
-                      <td className={cn(tdClass, "pr-(--card-p) font-mono text-muted-foreground")}>
-                        {r.release || "—"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {runs.hasNextPage ? (
-            <div className="flex justify-center border-t py-3">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => void runs.fetchNextPage()}
-                disabled={runs.isFetchingNextPage}
-              >
-                Daha eski çalışmalar
-              </Button>
-            </div>
-          ) : null}
-        </>
-      )}
+      <DataTable
+        flush
+        caption="Çalışmalar"
+        columns={runColumns(m.environments.length > 1)}
+        rows={rows}
+        getRowId={(r) => r.id}
+        itemLabel="çalışma"
+        mobileSkipEmpty
+        manual
+        loading={runs.isPending}
+        error={runs.error ? <ErrorState error={runs.error} onRetry={() => void runs.refetch()} /> : undefined}
+        empty={
+          <EmptyState title="Henüz çalışma yok" className="py-10">
+            Görev ilk check-in'ini gönderdiğinde burada görünür.
+          </EmptyState>
+        }
+        onLoadMore={runs.hasNextPage ? () => void runs.fetchNextPage() : undefined}
+        loadingMore={runs.isFetchingNextPage}
+      />
     </Section>
   );
 }

@@ -1,12 +1,14 @@
 import { clone, create } from "@bufbuild/protobuf";
 import { useQuery, useTransport } from "@connectrpc/connect-query";
 import { Field } from "@kentos/components/common/field";
+import { Alert, AlertDescription, AlertTitle } from "@kentos/components/ui/alert";
 import { Button } from "@kentos/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { Textarea } from "@kentos/components/ui/textarea";
-import { FlaskConicalIcon } from "lucide-react";
+import { CircleAlertIcon, FlaskConicalIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { SettingsBody, SettingsForm, SettingsSave, SettingsSection } from "@/components/app/settings";
 import { EventPick, EventService } from "@/gen/izci/api/v1/event_pb";
 import { IssueService } from "@/gen/izci/api/v1/issue_pb";
 import {
@@ -110,140 +112,139 @@ export function ProjectGrouping({ project }: { project: Project }) {
   };
 
   return (
-    <form
-      className="grid max-w-3xl grid-cols-1 *:min-w-0 gap-6 py-6"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void (async () => {
-          try {
-            if ((await check("")).problems.length > 0) return;
-          } catch (err) {
-            toast.error(errorMessage(err));
-            return;
+    <SettingsBody>
+      <SettingsForm
+        onSubmit={(e) => {
+          e.preventDefault();
+          void (async () => {
+            try {
+              if ((await check("")).problems.length > 0) return;
+            } catch (err) {
+              toast.error(errorMessage(err));
+              return;
+            }
+            const settings = clone(ProjectSettingsSchema, project.settings ?? create(ProjectSettingsSchema));
+            settings.grouping = grouping();
+            update.mutate({ slug: project.slug, settings });
+          })();
+        }}
+      >
+        <SettingsSection
+          title="Gruplama kuralları"
+          description={
+            <>
+              Olayların hangi hatada toplanacağını değiştirir. Kurallar yalnız yeni olaylara uygulanır; mevcut
+              hatalar parmak izlerini korur. Yanlış ayrılmış hataları hata listesinden seçip
+              birleştirebilirsiniz.
+              <span className="mt-2 block">
+                Değerler büyük/küçük harf ayırmaz; <code className="font-mono text-xs">*</code> her şeyle,{" "}
+                <code className="font-mono text-xs">?</code> tek karakterle eşleşir, başına{" "}
+                <code className="font-mono text-xs">!</code> koyulan eşleştirici tersine döner.
+              </span>
+            </>
           }
-          const settings = clone(ProjectSettingsSchema, project.settings ?? create(ProjectSettingsSchema));
-          settings.grouping = grouping();
-          update.mutate({ slug: project.slug, settings });
-        })();
-      }}
-    >
-      <div className="max-w-2xl">
-        <h2 className="font-semibold text-lg">Gruplama kuralları</h2>
-        <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
-          Olayların hangi hatada toplanacağını değiştirir. Kurallar yalnız yeni olaylara uygulanır; mevcut
-          hatalar parmak izlerini korur. Yanlış ayrılmış hataları hata listesinden seçip birleştirebilirsiniz.
-          Değerler büyük/küçük harf ayırmaz; <code className="font-mono text-xs">*</code> her şeyle,{" "}
-          <code className="font-mono text-xs">?</code> tek karakterle eşleşir, başına{" "}
-          <code className="font-mono text-xs">!</code> koyulan eşleştirici tersine döner.
-        </p>
-      </div>
+        >
+          <Field
+            label="Parmak izi kuralları"
+            htmlFor="fp-rules"
+            hint="Eşleştiriciler: error.type, error.value, message, logger, level, transaction, environment, release, tags.<ad>, stack.module, stack.function, stack.filename. Parmak izinde virgülle ayrılan parçalar ve {{ default }}, {{ error.type }}, {{ error.value }}, {{ message }}, {{ transaction }}, {{ stack.function }}, {{ tags.<ad> }} gibi değişkenler kullanılabilir. Eşleşen kural uygulamanın gönderdiği parmak izinden önce gelir."
+          >
+            <Textarea
+              id="fp-rules"
+              value={fingerprint}
+              onChange={(e) => setFingerprint(e.target.value)}
+              disabled={!admin}
+              spellCheck={false}
+              placeholder={fingerprintExample}
+              className="min-h-40 font-mono text-sm"
+            />
+          </Field>
+          <Field
+            label="Yığın izi kuralları"
+            htmlFor="st-rules"
+            hint="Eşleştiriciler: stack.module, stack.function, stack.filename, stack.package. Eylemler: +group ve -group çerçevenin gruplamaya katılıp katılmayacağını, +app ve -app uygulama kodu sayılıp sayılmayacağını belirler (SDK'nın işaretini de geçersiz kılar). Birden çok kural eşleşirse sonuncusu geçerlidir."
+          >
+            <Textarea
+              id="st-rules"
+              value={stacktrace}
+              onChange={(e) => setStacktrace(e.target.value)}
+              disabled={!admin}
+              spellCheck={false}
+              placeholder={stacktraceExample}
+              className="min-h-32 font-mono text-sm"
+            />
+          </Field>
+          {problems.length > 0 ? (
+            <Alert variant="destructive">
+              <CircleAlertIcon />
+              <AlertTitle>Kurallar kaydedilemez</AlertTitle>
+              <AlertDescription>
+                <ul className="grid gap-1">
+                  {problems.map((p) => (
+                    <li key={`${p.field}-${p.line}`}>{problemText(p)}</li>
+                  ))}
+                </ul>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+        </SettingsSection>
 
-      <Field
-        label="Parmak izi kuralları"
-        htmlFor="fp-rules"
-        hint="Eşleştiriciler: error.type, error.value, message, logger, level, transaction, environment, release, tags.<ad>, stack.module, stack.function, stack.filename. Parmak izinde virgülle ayrılan parçalar ve {{ default }}, {{ error.type }}, {{ error.value }}, {{ message }}, {{ transaction }}, {{ stack.function }}, {{ tags.<ad> }} gibi değişkenler kullanılabilir. Eşleşen kural uygulamanın gönderdiği parmak izinden önce gelir."
-      >
-        <Textarea
-          id="fp-rules"
-          value={fingerprint}
-          onChange={(e) => setFingerprint(e.target.value)}
-          disabled={!admin}
-          spellCheck={false}
-          placeholder={fingerprintExample}
-          className="min-h-40 font-mono text-sm"
-        />
-      </Field>
-      <Field
-        label="Yığın izi kuralları"
-        htmlFor="st-rules"
-        hint="Eşleştiriciler: stack.module, stack.function, stack.filename, stack.package. Eylemler: +group ve -group çerçevenin gruplamaya katılıp katılmayacağını, +app ve -app uygulama kodu sayılıp sayılmayacağını belirler (SDK'nın işaretini de geçersiz kılar). Birden çok kural eşleşirse sonuncusu geçerlidir."
-      >
-        <Textarea
-          id="st-rules"
-          value={stacktrace}
-          onChange={(e) => setStacktrace(e.target.value)}
-          disabled={!admin}
-          spellCheck={false}
-          placeholder={stacktraceExample}
-          className="min-h-32 font-mono text-sm"
-        />
-      </Field>
-
-      {problems.length > 0 ? (
-        <ul className="grid gap-1 rounded-md border border-destructive/35 px-4 py-3 text-sm" role="alert">
-          {problems.map((p) => (
-            <li key={`${p.field}-${p.line}`}>{problemText(p)}</li>
-          ))}
-        </ul>
-      ) : null}
-
-      <section className="grid gap-3 rounded-lg border px-4 py-4">
-        <div>
-          <h3 className="font-semibold text-md">Dene</h3>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Kuralları kaydetmeden önce bir hatanın son olayına uygulayın: hangi parmak izini alacağını ve
-            hangi hataya düşeceğini görün.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <Select value={issue} onValueChange={setIssue}>
-            <SelectTrigger className="w-full sm:w-96" aria-label="Örnek hata">
-              <SelectValue placeholder="Bir hata seçin" />
-            </SelectTrigger>
-            <SelectContent className="max-h-72">
-              {issues.data?.issues.map((i) => (
-                <SelectItem key={i.id} value={i.id}>
-                  <span className="font-mono text-xs">{i.shortId}</span> {i.title}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button type="button" variant="outline" disabled={testing} onClick={() => void test()}>
-            <FlaskConicalIcon className="size-4" />
-            {issue ? "Dene" : "Kuralları denetle"}
-          </Button>
-        </div>
-        {result?.grouping ? (
-          <div className="grid gap-1.5 text-sm">
-            <p>
-              {result.grouping.strategy === "rule" ? (
-                <>
-                  Kural eşleşti:{" "}
-                  <code className="rounded bg-(--surface-muted) px-1 font-mono text-xs">
-                    {result.grouping.rule}
-                  </code>
-                </>
-              ) : (
-                "Hiçbir parmak izi kuralı eşleşmedi; varsayılan gruplama kullanılır."
-              )}
-            </p>
-            <ul className="grid gap-0.5 font-mono text-muted-foreground text-xs">
-              {result.grouping.components.slice(0, 12).map((c) => (
-                <li key={c} className="truncate" title={c}>
-                  {c}
-                </li>
-              ))}
-            </ul>
-            <p className="text-muted-foreground">
-              {result.sameIssue
-                ? "Olay bugünkü hatasında kalır."
-                : result.issueShortId
-                  ? `Bu kurallarla benzer olaylar ${result.issueShortId} hatasına düşer.`
-                  : "Bu kurallarla benzer olaylar yeni bir hata açar."}
-            </p>
+        <SettingsSection
+          title="Kuralları deneyin"
+          description="Kaydetmeden önce bir hatanın son olayına uygulayın: hangi parmak izini alacağını ve hangi hataya düşeceğini görün."
+        >
+          {/* Choosing a sample changes nothing that could be saved. */}
+          <div className="flex flex-wrap items-end gap-2" onChange={(e) => e.stopPropagation()}>
+            <Select value={issue} onValueChange={setIssue}>
+              <SelectTrigger className="w-full sm:w-96" aria-label="Örnek hata">
+                <SelectValue placeholder="Bir hata seçin" />
+              </SelectTrigger>
+              <SelectContent className="max-h-72">
+                {issues.data?.issues.map((i) => (
+                  <SelectItem key={i.id} value={i.id}>
+                    <span className="font-mono text-xs">{i.shortId}</span> {i.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button type="button" variant="outline" loading={testing} onClick={() => void test()}>
+              <FlaskConicalIcon className="size-4" />
+              {issue ? "Dene" : "Kuralları denetle"}
+            </Button>
           </div>
-        ) : result && problems.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Kurallarda sorun yok.</p>
-        ) : null}
-      </section>
+          {result?.grouping ? (
+            <div className="grid gap-1.5 rounded-lg border bg-(--surface-muted) px-4 py-3 text-sm">
+              <p>
+                {result.grouping.strategy === "rule" ? (
+                  <>
+                    Kural eşleşti: <code className="font-mono text-xs">{result.grouping.rule}</code>
+                  </>
+                ) : (
+                  "Hiçbir parmak izi kuralı eşleşmedi; varsayılan gruplama kullanılır."
+                )}
+              </p>
+              <ul className="grid gap-0.5 font-mono text-muted-foreground text-xs">
+                {result.grouping.components.slice(0, 12).map((c) => (
+                  <li key={c} className="truncate" title={c}>
+                    {c}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-muted-foreground">
+                {result.sameIssue
+                  ? "Olay bugünkü hatasında kalır."
+                  : result.issueShortId
+                    ? `Bu kurallarla benzer olaylar ${result.issueShortId} hatasına düşer.`
+                    : "Bu kurallarla benzer olaylar yeni bir hata açar."}
+              </p>
+            </div>
+          ) : result && problems.length === 0 ? (
+            <p className="text-muted-foreground text-sm">Kurallarda sorun yok.</p>
+          ) : null}
+        </SettingsSection>
 
-      {admin ? (
-        <div>
-          <Button type="submit" disabled={update.isPending}>
-            Kaydet
-          </Button>
-        </div>
-      ) : null}
-    </form>
+        {admin ? <SettingsSave mutation={update}>Kuralları kaydet</SettingsSave> : null}
+      </SettingsForm>
+    </SettingsBody>
   );
 }

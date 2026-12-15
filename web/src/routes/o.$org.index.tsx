@@ -1,7 +1,7 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { StackedBars } from "@kentos/components/charts/stacked-bars";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
 import { StatStrip } from "@kentos/components/common/stat-strip";
-import { tdClass, thClass, theadClass, trClass } from "@kentos/components/common/table";
 import { cn } from "@kentos/components/lib/utils";
 import { Skeleton } from "@kentos/components/ui/skeleton";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -14,7 +14,8 @@ import { Sparkline } from "@/components/charts/sparkline";
 import { EmptyState, ErrorState } from "@/components/common/states";
 import { healthLabels } from "@/components/customer/health";
 import { IssueRow } from "@/components/issue/issue-row";
-import { DashboardService } from "@/gen/izci/api/v1/dashboard_pb";
+import type { CustomerSummary } from "@/gen/izci/api/v1/customer_pb";
+import { DashboardService, type ProjectHealth } from "@/gen/izci/api/v1/dashboard_pb";
 import type { IssueSummary } from "@/gen/izci/api/v1/issue_pb";
 import { formatCompact, formatNumber, formatPercent } from "@/lib/format";
 import { levels, periods } from "@/lib/labels";
@@ -31,6 +32,65 @@ export const Route = createFileRoute("/o/$org/")({
   }),
   component: OverviewPage,
 });
+
+const projectColumns: DataColumn<ProjectHealth>[] = [
+  { id: "name", header: "Proje", hideable: false, value: (p) => p.project?.name },
+  {
+    id: "trend",
+    header: "Eğilim",
+    hideable: false,
+    mobile: "hidden",
+    cell: (p) => <Sparkline series={p.series} className="h-5 w-24" />,
+  },
+  { id: "events", header: "Olay", hideable: false, align: "end", value: (p) => formatCompact(p.events) },
+  {
+    id: "open",
+    header: "Açık",
+    hideable: false,
+    align: "end",
+    value: (p) => formatNumber(p.unresolvedIssues),
+  },
+  { id: "new", header: "Yeni", hideable: false, align: "end", value: (p) => formatNumber(p.newIssues) },
+];
+
+const customerColumns: DataColumn<CustomerSummary>[] = [
+  {
+    id: "name",
+    header: "Müşteri",
+    hideable: false,
+    cell: (c) => (
+      <span className="inline-flex items-center gap-2">
+        <span
+          className="size-2 shrink-0 rounded-full"
+          style={{ background: healthLabels[c.health].color }}
+          title={healthLabels[c.health].label}
+        />
+        {c.customer?.name || c.customer?.key}
+      </span>
+    ),
+  },
+  {
+    id: "trend",
+    header: "Eğilim",
+    hideable: false,
+    mobile: "hidden",
+    cell: (c) => <Sparkline series={c.series} className="h-5 w-24" />,
+  },
+  {
+    id: "events",
+    header: "Olay",
+    hideable: false,
+    align: "end",
+    value: (c) => formatCompact(c.periodEvents),
+  },
+  {
+    id: "open",
+    header: "Açık",
+    hideable: false,
+    align: "end",
+    value: (c) => formatNumber(c.unresolvedIssues),
+  },
+];
 
 function OverviewPage() {
   const org = useOrg();
@@ -143,122 +203,80 @@ function OverviewPage() {
               )}
             </Section>
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              <Section
-                title="Hızla artanlar"
-                description="Önceki döneme göre en çok artan çözülmemiş hatalar"
-                bleed
-              >
-                <IssueList issues={d.trendingIssues} empty="Artış gösteren hata yok." />
-              </Section>
-              <Section title="Yeni hatalar" description="Bu dönemde ilk kez görülenler" bleed>
-                <IssueList issues={d.newIssues} empty="Bu dönemde yeni hata çıkmadı." />
-              </Section>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              <Section title="Projeler" bleed>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className={theadClass}>
-                      <tr>
-                        <th className={thClass}>Proje</th>
-                        <th className={`hidden sm:table-cell ${thClass}`}>Eğilim</th>
-                        <th className={`text-right ${thClass}`}>Olay</th>
-                        <th className={`text-right ${thClass}`}>Açık</th>
-                        <th className={`text-right ${thClass}`}>Yeni</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {d.projects.map((p) => (
-                        <tr key={p.project?.id} className={trClass}>
-                          <td className={`max-w-0 ${tdClass}`}>
-                            <Link
-                              to="/o/$org/issues"
-                              params={{ org: org.slug }}
-                              search={{ projects: p.project?.slug }}
-                              className="block truncate font-medium hover:underline"
-                            >
-                              {p.project?.name}
-                            </Link>
-                          </td>
-                          <td className={`hidden sm:table-cell ${tdClass}`}>
-                            <Sparkline series={p.series} className="h-5 w-24" />
-                          </td>
-                          <td className={`text-right tabular ${tdClass}`}>{formatCompact(p.events)}</td>
-                          <td className={`text-right tabular ${tdClass}`}>
-                            {formatNumber(p.unresolvedIssues)}
-                          </td>
-                          <td className={`text-right tabular ${tdClass}`}>{formatNumber(p.newIssues)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Section>
-              <Section
-                title="En çok etkilenen müşteriler"
-                bleed
-                actions={
-                  <Link
-                    to="/o/$org/customers"
-                    params={{ org: org.slug }}
-                    className="font-semibold text-link text-sm hover:text-link-hover hover:underline"
-                  >
-                    Tüm müşteriler
-                  </Link>
-                }
-              >
-                {d.customers.length === 0 ? (
-                  <EmptyState title="Müşteri bilgisi gelmedi" className="py-10">
-                    Uygulamalarınız olaylarla birlikte müşteri bilgisini gönderdiğinde burada görünür.
-                  </EmptyState>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead className={theadClass}>
-                        <tr>
-                          <th className={thClass}>Müşteri</th>
-                          <th className={`hidden sm:table-cell ${thClass}`}>Eğilim</th>
-                          <th className={`text-right ${thClass}`}>Olay</th>
-                          <th className={`text-right ${thClass}`}>Açık</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y">
-                        {d.customers.map((c) => (
-                          <tr key={c.customer?.id} className={trClass}>
-                            <td className={`max-w-0 ${tdClass}`}>
-                              <Link
-                                to="/o/$org/customers/$key"
-                                params={{ org: org.slug, key: c.customer?.key ?? "" }}
-                                className="flex items-center gap-2 hover:underline"
-                              >
-                                <span
-                                  className="size-2 shrink-0 rounded-full"
-                                  style={{ background: healthLabels[c.health].color }}
-                                  title={healthLabels[c.health].label}
-                                />
-                                <span className="truncate font-medium">
-                                  {c.customer?.name || c.customer?.key}
-                                </span>
-                              </Link>
-                            </td>
-                            <td className={`hidden sm:table-cell ${tdClass}`}>
-                              <Sparkline series={c.series} className="h-5 w-24" />
-                            </td>
-                            <td className={`text-right tabular ${tdClass}`}>
-                              {formatCompact(c.periodEvents)}
-                            </td>
-                            <td className={`text-right tabular ${tdClass}`}>
-                              {formatNumber(c.unresolvedIssues)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </Section>
+            {/* Two columns that each end where their content does: lists of unequal length leave no
+                empty card. Phones read both as one column, the errors first. */}
+            <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+              <div className="contents xl:grid xl:min-w-0 xl:gap-4">
+                <Section
+                  className="max-xl:order-1"
+                  title="Hızla artanlar"
+                  description="Önceki döneme göre en çok artan çözülmemiş hatalar"
+                  bleed
+                >
+                  <IssueList issues={d.trendingIssues} empty="Artış gösteren hata yok." />
+                </Section>
+                <Section className="max-xl:order-3" title="Projeler" bleed>
+                  <DataTable
+                    flush
+                    caption="Projeler"
+                    columns={projectColumns}
+                    rows={d.projects}
+                    getRowId={(p) => p.project?.id ?? ""}
+                    renderLink={(p, props) => (
+                      <Link
+                        to="/o/$org/issues"
+                        params={{ org: org.slug }}
+                        search={{ projects: p.project?.slug }}
+                        {...props}
+                      />
+                    )}
+                  />
+                </Section>
+              </div>
+              <div className="contents xl:grid xl:min-w-0 xl:gap-4">
+                <Section
+                  className="max-xl:order-2"
+                  title="Yeni hatalar"
+                  description="Bu dönemde ilk kez görülenler"
+                  bleed
+                >
+                  <IssueList issues={d.newIssues} empty="Bu dönemde yeni hata çıkmadı." />
+                </Section>
+                <Section
+                  className="max-xl:order-4"
+                  title="En çok etkilenen müşteriler"
+                  bleed
+                  actions={
+                    <Link
+                      to="/o/$org/customers"
+                      params={{ org: org.slug }}
+                      className="font-semibold text-link text-sm hover:text-link-hover hover:underline"
+                    >
+                      Tüm müşteriler
+                    </Link>
+                  }
+                >
+                  <DataTable
+                    flush
+                    caption="En çok etkilenen müşteriler"
+                    columns={customerColumns}
+                    rows={d.customers}
+                    getRowId={(c) => c.customer?.id ?? ""}
+                    empty={
+                      <EmptyState title="Müşteri bilgisi gelmedi" className="py-10">
+                        Uygulamalarınız olaylarla birlikte müşteri bilgisini gönderdiğinde burada görünür.
+                      </EmptyState>
+                    }
+                    renderLink={(c, props) => (
+                      <Link
+                        to="/o/$org/customers/$key"
+                        params={{ org: org.slug, key: c.customer?.key ?? "" }}
+                        {...props}
+                      />
+                    )}
+                  />
+                </Section>
+              </div>
             </div>
           </>
         )}
@@ -282,10 +300,10 @@ function IssueList({ issues, empty }: { issues: IssueSummary[]; empty: string })
 
 function OverviewSkeleton() {
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-56 w-full" />
-      <div className="grid gap-6 xl:grid-cols-2">
+      <Skeleton className="h-72 w-full" />
+      <div className="grid gap-4 xl:grid-cols-2">
         <Skeleton className="h-64" />
         <Skeleton className="h-64" />
       </div>

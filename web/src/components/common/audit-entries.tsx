@@ -1,8 +1,8 @@
-import { thClass, theadClass, trClass } from "@kentos/components/common/table";
-import { Button } from "@kentos/components/ui/button";
-import type * as React from "react";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
+import type { ReactNode } from "react";
+import { TabHeader } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
-import { EmptyState } from "@/components/common/states";
+import { EmptyState, ErrorState } from "@/components/common/states";
 import type { AuditLogEntry } from "@/gen/izci/api/v1/organization_pb";
 
 const actionLabels: Record<string, string> = {
@@ -22,6 +22,8 @@ const actionLabels: Record<string, string> = {
   "customer.update": "Müşteri bilgilerini değiştirdi",
   "event.delete": "Olayı sildi",
   "instance.setup": "İzci kurulumunu tamamladı",
+  "integration.connect": "GitHub hesabı bağladı",
+  "integration.delete": "GitHub bağlantısını kaldırdı",
   "invitation.create": "Üye davet etti",
   "invitation.revoke": "Daveti geri aldı",
   "issue.delete": "Hatayı sildi",
@@ -35,6 +37,9 @@ const actionLabels: Record<string, string> = {
   "monitor.update": "Zamanlanmış görev izleyicisini değiştirdi",
   "organization.plan_update": "Planı değiştirdi",
   "organization.update": "Organizasyon ayarlarını değiştirdi",
+  "owner_alias.update": "Sahip eşlemesini değiştirdi",
+  "ownership.import_codeowners": "CODEOWNERS dosyasını içe aktardı",
+  "ownership.update": "Sahiplik kurallarını değiştirdi",
   "privacy.delete": "Kişisel verileri sildi",
   "privacy.export": "Kişisel verileri dışa aktardı",
   "project.create": "Proje oluşturdu",
@@ -96,86 +101,92 @@ function details(e: AuditLogEntry): string {
   return out.join(", ");
 }
 
-/** Audit log entries as a table (a list on phones), with paging. */
+const columns: DataColumn<AuditLogEntry>[] = [
+  {
+    id: "action",
+    header: "İşlem",
+    hideable: false,
+    cell: (e) => (
+      <>
+        {actionLabels[e.action] ?? e.action}
+        {details(e) ? (
+          <span className="block font-normal text-muted-foreground text-xs">{details(e)}</span>
+        ) : null}
+      </>
+    ),
+  },
+  {
+    id: "target",
+    header: "Hedef",
+    hideable: false,
+    className: "max-w-60 truncate text-muted-foreground",
+    mobile: "subtitle",
+    // A login targets the person who signed in; their name is in the next column.
+    value: (e) => e.targetName || (e.targetId === e.actor?.id ? undefined : e.targetId),
+  },
+  {
+    id: "actor",
+    header: "Kişi",
+    hideable: false,
+    className: "max-w-48 truncate",
+    value: (e) => e.actor?.name || e.actor?.email || "Sistem",
+  },
+  {
+    id: "ip",
+    header: "IP adresi",
+    hideable: false,
+    className: "font-mono text-xs text-muted-foreground",
+    value: (e) => e.ipAddress,
+  },
+  {
+    id: "time",
+    header: "Zaman",
+    hideable: false,
+    align: "end",
+    mobile: "trailing",
+    cell: (e) => <RelativeTime value={e.createdAt} className="text-muted-foreground" />,
+  },
+];
+
+/** A tab with audit log entries, newest first. */
 export function AuditEntries({
+  title,
+  description,
   rows,
-  hasMore,
+  loading,
+  error,
+  onRetry,
   onMore,
+  loadingMore,
   empty,
 }: {
+  title: string;
+  description: string;
   rows: AuditLogEntry[];
-  hasMore: boolean;
-  onMore: () => void;
-  empty: React.ReactNode;
+  loading: boolean;
+  error: unknown;
+  onRetry: () => void;
+  /** Loads older entries; missing on the last page. */
+  onMore?: () => void;
+  loadingMore: boolean;
+  empty: ReactNode;
 }) {
-  if (rows.length === 0)
-    return (
-      <EmptyState title="Henüz kayıt yok" className="my-6 max-w-5xl rounded-lg border py-10">
-        {empty}
-      </EmptyState>
-    );
   return (
-    <div className="max-w-5xl py-6">
-      <ul className="divide-y rounded-lg border md:hidden">
-        {rows.map((e) => (
-          <li key={e.id} className="px-4 py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="font-medium text-md">{actionLabels[e.action] ?? e.action}</p>
-              <span className="shrink-0 text-sm text-muted-foreground">
-                <RelativeTime value={e.createdAt} />
-              </span>
-            </div>
-            <p className="mt-0.5 truncate text-sm text-muted-foreground">
-              {e.actor?.name || e.actor?.email || "Sistem"}
-              {e.ipAddress ? `, ${e.ipAddress}` : ""}
-            </p>
-            {e.targetName || e.targetId ? (
-              <p className="mt-1 truncate font-mono text-sm">{e.targetName || e.targetId}</p>
-            ) : null}
-            {details(e) ? <p className="mt-0.5 text-muted-foreground text-xs">{details(e)}</p> : null}
-          </li>
-        ))}
-      </ul>
-      <div className="hidden overflow-x-auto rounded-lg border md:block">
-        <table className="w-full text-sm">
-          <thead className={theadClass}>
-            <tr>
-              <th className={thClass}>Zaman</th>
-              <th className={thClass}>Kişi</th>
-              <th className={thClass}>İşlem</th>
-              <th className={thClass}>Hedef</th>
-              <th className={thClass}>IP</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {rows.map((e) => (
-              <tr key={e.id} className={trClass}>
-                <td className="whitespace-nowrap px-3.5 py-2 text-muted-foreground">
-                  <RelativeTime value={e.createdAt} />
-                </td>
-                <td className="max-w-44 truncate px-3.5 py-2">
-                  {e.actor?.name || e.actor?.email || "Sistem"}
-                </td>
-                <td className="px-3.5 py-2">
-                  {actionLabels[e.action] ?? e.action}
-                  {details(e) ? (
-                    <span className="block text-muted-foreground text-xs">{details(e)}</span>
-                  ) : null}
-                </td>
-                <td className="max-w-52 truncate px-3.5 py-2 font-mono text-sm text-muted-foreground">
-                  {e.targetName || e.targetId}
-                </td>
-                <td className="px-3.5 py-2 font-mono text-sm text-muted-foreground">{e.ipAddress || "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {hasMore ? (
-        <Button variant="ghost" size="sm" className="mt-2" onClick={onMore}>
-          Daha eski kayıtlar
-        </Button>
-      ) : null}
+    <div className="grid grid-cols-1 gap-5 py-6 *:min-w-0 md:py-8">
+      <TabHeader title={title} description={description} />
+      <DataTable
+        caption={title}
+        columns={columns}
+        rows={rows}
+        getRowId={(e) => e.id}
+        itemLabel="kayıt"
+        manual
+        loading={loading}
+        error={error ? <ErrorState error={error} onRetry={onRetry} /> : undefined}
+        empty={<EmptyState title="Henüz kayıt yok">{empty}</EmptyState>}
+        onLoadMore={onMore}
+        loadingMore={loadingMore}
+      />
     </div>
   );
 }

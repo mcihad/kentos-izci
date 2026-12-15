@@ -8,11 +8,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GitPullRequestDraftIcon, GitPullRequestIcon, SparklesIcon } from "lucide-react";
 import { changeStats, runDuration, runTrigger } from "@/components/ai/labels";
 import { RunStatusPill } from "@/components/ai/run-view";
+import { ProjectSelect } from "@/components/app/filters";
 import { gutter, Page } from "@/components/app/page";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
 import { type AiRun, AiRunStatus, AiService } from "@/gen/izci/api/v1/ai_pb";
-import { ProjectService } from "@/gen/izci/api/v1/project_pb";
 import { formatDuration, formatNumber } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 
@@ -43,7 +43,6 @@ function AiPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const status = useQuery(AiService.method.getAiStatus, {});
-  const projects = useQuery(ProjectService.method.listProjects, {});
   const filter = statuses.find((s) => s.id === (search.status ?? "all")) ?? {
     id: "all",
     label: "",
@@ -64,24 +63,10 @@ function AiPage() {
       description="Hataların yapay zekâ analizleri ve önerilen düzeltmeler"
       filters={
         <>
-          <Select
-            value={search.project ?? "all"}
-            onValueChange={(v) =>
-              void navigate({ search: (p) => ({ ...p, project: v === "all" ? undefined : v }) })
-            }
-          >
-            <SelectTrigger size="sm" className="w-44 text-sm" aria-label="Proje">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tüm projeler</SelectItem>
-              {projects.data?.projects.map((p) => (
-                <SelectItem key={p.slug} value={p.slug}>
-                  {p.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ProjectSelect
+            value={search.project ?? ""}
+            onChange={(v) => void navigate({ search: (p) => ({ ...p, project: v || undefined }) })}
+          />
           <Select
             value={filter.id}
             onValueChange={(v) =>
@@ -90,7 +75,7 @@ function AiPage() {
               })
             }
           >
-            <SelectTrigger size="sm" className="w-40 text-sm" aria-label="Durum">
+            <SelectTrigger size="sm" aria-label="Durum">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

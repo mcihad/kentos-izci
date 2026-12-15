@@ -78,7 +78,8 @@ export function IssueOwners({ issue, writable }: { issue: Issue; writable: boole
                 <UserAvatar
                   name={o.user?.name || o.user?.email || ""}
                   src={o.user?.avatarUrl}
-                  className="mt-0.5 size-6"
+                  size="sm"
+                  className="mt-0.5"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-md">

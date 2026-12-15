@@ -1,13 +1,10 @@
 import { useQuery } from "@connectrpc/connect-query";
-import { Segmented } from "@kentos/components/common/segmented";
 import { Skeleton } from "@kentos/components/ui/skeleton";
-import { useState } from "react";
 import { Section } from "@/components/app/page";
-import { CodeBlock } from "@/components/common/code-block";
+import { SnippetTabs } from "@/components/project/snippet-tabs";
+import type { Snippet } from "@/components/project/snippets";
 import { type Monitor, MonitorIntervalUnit } from "@/gen/izci/api/v1/monitor_pb";
 import { ProjectService } from "@/gen/izci/api/v1/project_pb";
-
-type Lang = "dotnet" | "javascript" | "python" | "go" | "http";
 
 const units: Record<MonitorIntervalUnit, string> = {
   [MonitorIntervalUnit.UNSPECIFIED]: "hour",
@@ -21,7 +18,7 @@ const units: Record<MonitorIntervalUnit, string> = {
 
 const title = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function snippets(m: Monitor, base: string, publicId: string): Record<Lang, { code: string; lang: string }> {
+function snippets(m: Monitor, base: string, publicId: string): Snippet[] {
   const s = m.schedule?.kind;
   const cron = s?.case === "crontab" ? s.value : "";
   const every = s?.case === "interval" ? s.value.value : 1;
@@ -30,9 +27,11 @@ function snippets(m: Monitor, base: string, publicId: string): Record<Lang, { co
   const margin = m.checkinMarginMinutes;
   const runtime = m.maxRuntimeMinutes;
   const url = `${base}/api/${publicId}/cron/${m.slug}/<anahtar>/`;
-  return {
-    dotnet: {
-      lang: "csharp",
+  return [
+    {
+      id: "dotnet",
+      label: ".NET",
+      language: "csharp",
       code: `var checkInId = SentrySdk.CaptureCheckIn("${m.slug}", CheckInStatus.InProgress,
     configureMonitorOptions: o =>
     {
@@ -52,8 +51,10 @@ catch
     throw;
 }`,
     },
-    javascript: {
-      lang: "javascript",
+    {
+      id: "javascript",
+      label: "Node.js",
+      language: "js",
       code: `import * as Sentry from "@sentry/node";
 
 await Sentry.withMonitor("${m.slug}", () => runJob(), {
@@ -63,8 +64,10 @@ await Sentry.withMonitor("${m.slug}", () => runJob(), {
   maxRuntime: ${runtime},
 });`,
     },
-    python: {
-      lang: "python",
+    {
+      id: "python",
+      label: "Python",
+      language: "python",
       code: `from sentry_sdk.crons import monitor
 
 @monitor(monitor_slug="${m.slug}", monitor_config={
@@ -76,28 +79,31 @@ await Sentry.withMonitor("${m.slug}", () => runJob(), {
 def run_job():
     ...`,
     },
-    go: {
-      lang: "go",
+    {
+      id: "go",
+      label: "Go",
+      language: "go",
       code: `err := izci.WithMonitor(ctx, "${m.slug}", &izci.MonitorConfig{
 	${cron ? `Crontab: "${cron}",` : `Interval: ${every}, Unit: izci.${title(unit)},`}
 	Timezone:   "${tz}",
 	MaxRuntime: ${runtime} * time.Minute,
 }, runJob)`,
     },
-    http: {
-      lang: "shellscript",
+    {
+      id: "http",
+      label: "HTTP",
+      language: "bash",
       code: `# When the job starts
 curl -X POST '${url}?status=in_progress'
 # When it ends: status=ok on success, status=error on failure
 curl -X POST '${url}?status=ok'`,
     },
-  };
+  ];
 }
 
 /** How to report runs of this monitor, for each supported client. */
 export function MonitorSetup({ monitor }: { monitor: Monitor }) {
   const ep = useQuery(ProjectService.method.getIngestEndpoints, { project: monitor.project?.slug ?? "" });
-  const [lang, setLang] = useState<Lang>("dotnet");
   const publicId = ep.data?.sentryDsnTemplate.split("/").pop() ?? "";
   return (
     <Section
@@ -105,22 +111,11 @@ export function MonitorSetup({ monitor }: { monitor: Monitor }) {
       description="Görev başlarken ve biterken check-in gönderir. Sentry SDK'ları ayarları olduğu gibi kullanır; anahtar olarak projenin API anahtarını verin."
     >
       {ep.data ? (
-        <div className="grid grid-cols-1 gap-3">
-          <Segmented
-            label="İstemci"
-            value={lang}
-            onChange={setLang}
-            className="max-w-xl"
-            options={[
-              { value: "dotnet", label: ".NET" },
-              { value: "javascript", label: "Node.js" },
-              { value: "python", label: "Python" },
-              { value: "go", label: "Go" },
-              { value: "http", label: "HTTP" },
-            ]}
-          />
-          <CodeBlock {...snippets(monitor, ep.data.baseUrl, publicId)[lang]} maxHeight="24rem" />
-        </div>
+        <SnippetTabs
+          label="İstemci"
+          initial="dotnet"
+          snippets={snippets(monitor, ep.data.baseUrl, publicId)}
+        />
       ) : (
         <Skeleton className="h-48 w-full" />
       )}

@@ -30,4 +30,12 @@ describe("sections", () => {
       ["Y", 1],
     ]);
   });
+  it("keeps a section that comes back as one group", () => {
+    const g = (slug: string, section: string) => ({ slug, section, title: slug, description: "" });
+    const out = sections([g("a", "X"), g("b", "Y"), g("c", "X")]);
+    expect(out.map((s) => [s.name, s.guides.map((x) => x.slug)])).toEqual([
+      ["X", ["a", "c"]],
+      ["Y", ["b"]],
+    ]);
+  });
 });

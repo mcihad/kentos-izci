@@ -69,7 +69,7 @@ export function TabbedCard({ tabs, children }: { tabs: ReactNode; children: Reac
   return (
     <div className="card max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
       {tabs}
-      <div className="px-4 sm:px-(--card-p)">{children}</div>
+      <div className="px-(--card-p)">{children}</div>
     </div>
   );
 }

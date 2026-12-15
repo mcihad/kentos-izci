@@ -126,7 +126,7 @@ export function IssueAi({
       <div className="flex flex-wrap items-center justify-between gap-3">
         {list.length > 1 ? (
           <Select value={selected?.id} onValueChange={(v) => onSelectRun(v)}>
-            <SelectTrigger size="sm" className="w-auto min-w-64 text-sm" aria-label="Analiz">
+            <SelectTrigger size="sm" className="w-auto min-w-64" aria-label="Analiz">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

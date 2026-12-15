@@ -176,9 +176,10 @@ A change is done when:
   files into `node_modules`: edits to existing kit files show up at once; after
   adding or deleting kit files run `pnpm -C web components:sync`. Import
   primitives from `@kentos/components/ui/<name>` (button, dialog, select, …),
-  generic pieces from `@kentos/components/common/<name>` (field, kbd,
-  segmented, stat-strip, states, copy-button, user-avatar, table,
-  appearance-panel), charts from `@kentos/components/charts/<name>` and
+  generic pieces from `@kentos/components/common/<name>` (data-table,
+  record-list, description-list, form-layout, action-menu, dialogs, field,
+  segmented, stat-strip, states, code-block, markdown, user-avatar, …; the
+  kit's `docs/catalog.md` lists them all), charts from `@kentos/components/charts/<name>` and
   `cn`/theme/format helpers from `@kentos/components/lib/<name>`. Anything
   reusable by other KentOS applications belongs in the kit (add a showcase
   demo there); izci-specific components stay in `web/src/components`. The
@@ -186,7 +187,7 @@ A change is done when:
   `KENTOS_COMPONENTS=…`) and CI clones it next to the checkout.
 - **Layout of `web/src`:** `routes/` (TanStack Router, file based, English
   paths: `/o/$org/issues/$issueId`), `lib/` (transports, errors, formatting,
-  labels, session, triage, highlighting), `components/` by area (`app`,
+  labels, session, triage, source languages), `components/` by area (`app`,
   `issue`, `event`, `customer`, `project`, `settings`, `account`, `charts`,
   `common`, `brand`). `components/common/states.tsx` and
   `components/charts/sparkline.tsx` wrap kit components for API types (errors,
@@ -219,13 +220,30 @@ A change is done when:
   so lists can run edge to edge on phones. The footer is off unless
   `showFooter`. The issue page keeps its own header (level strip, triage bar)
   inside a bare `PageWrapper`.
+- **Records:** one kit component per kind of content, so the same thing looks
+  the same on every page. Rows people compare, sort or page through are a
+  `DataTable` (`manual` + `onLoadMore` for cursor lists, `renderLink` when a
+  row opens a page, `flush` inside a `Section bleed`). A few records that need
+  no columns (keys, members, rules, sessions) are a `RecordList`. The fields
+  of one record are a `DescriptionList`. Figures are a `StatStrip`. A warning
+  or an error in the page is an `Alert`. Issue rows, monitor rows and the
+  trail are izci's own.
+- **Settings tabs:** built from `components/app/settings.tsx`. A form is a
+  `SettingsForm` of `SettingsSection`s (title and help at the start, fields
+  beside them) that ends in `SettingsSave mutation={…}`: the bar floats only
+  while there are unsaved changes. A tab with a table starts with `TabHeader`.
+- **Menus:** `ActionMenu` (or `SplitButton`) from the kit, never the raw
+  dropdown: it opens as a bottom sheet on phones. Pass `renderLink` for
+  entries that go to a page, `media` for an avatar, `checked` for the current
+  choice. Deleting or revoking something asks first (`ConfirmDialog`,
+  `tone="danger"`).
 - **Dialogs and toasts:** results of actions are toasts (`toast` from
   `sonner`, shown with the tinted tone: success, error, warning and info on
   their status colours); questions use the kit's dialogs: `dialogs.confirm/prompt/alert`
   from `@kentos/components/common/dialog-host` in handlers (`<DialogHost />`
   is mounted in `routes/__root.tsx`) or `ConfirmDialog`, `InputDialog`,
-  `ProgressDialog`… from `common/dialogs`. Pass `onConfirm` a promise whose
-  rejection is an `Error` with `errorMessage(err)`, so the dialog shows it.
+  `ProgressDialog`… from `common/dialogs`. Pass `onConfirm` a promise ending in
+  `.catch(failWith)` (`lib/errors`), so the dialog shows the Turkish message.
   Never `window.confirm`/`prompt`/`alert`.
 - **Buttons and inputs:** a pending action is `<Button loading={m.isPending}
   loadingText="Kaydediliyor…">`, not a hand-written ternary or spinner.
@@ -261,10 +279,13 @@ A change is done when:
   (`text-2xs` 12px … `text-3xl`); no `text-[Npx]`, nothing under
   12px. Text in a level or health color uses the `*-ink` token; text in the
   brand color uses `text-brand-ink` or `text-link`, never `text-primary`
-  (a fill colour, too dark on dark surfaces). Syntax colors are the `--syn-*`
-  variables (one Shiki css-variables theme for both modes).
-- **Phones:** every table has a `md:hidden` list beside it; list and main
-  cards run edge to edge below `sm`; tab strips use `TabStrip`/`TabNav`
+  (a fill colour, too dark on dark surfaces). Code is the kit's
+  `CodeBlock`; stack frames and diffs highlight with its `lib/highlight`;
+  `lib/source-language.ts` only picks the language from a file name or
+  platform.
+- **Phones:** `DataTable` turns its rows into a list below `md` (set each
+  column's `mobile` role; `mobileSkipEmpty` where fields are often empty); list
+  and main cards run edge to edge below `sm`; tab strips use `TabStrip`/`TabNav`
   over the kit's `TabsNav` (items are `TabsNavItem asChild` around a
   `Link`, with `badge` for counts; the row scrolls by touch and wheel and
   keeps the current tab in view); in-card tabs use the kit's `Tabs`; controls never drop under 36–40px
@@ -272,7 +293,7 @@ A change is done when:
 - **Budget:** `pnpm build` fails when first-load JavaScript exceeds 200 KB
   gzip (`web/scripts/check-bundle.mjs`). Route definitions (`validateSearch`,
   `beforeLoad`) stay in the entry chunk, so they must not reference generated
-  message code; syntax grammars and pages load on demand.
+  message code; syntax highlighting and pages load on demand.
 - **Generated code:** `buf/validate/validate_pb` is aliased to a small stub in
   `vite.config.ts`; the UI never evaluates validation rules.
 - **Commits:** Conventional Commits in English (`feat(ingest): …`).

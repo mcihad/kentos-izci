@@ -1,3 +1,4 @@
+import { Alert, AlertDescription, AlertTitle } from "@kentos/components/ui/alert";
 import { Link } from "@tanstack/react-router";
 import { TriangleAlertIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -46,35 +47,32 @@ export function ProcessingErrors({
   const org = useOrg();
   if (errors.length === 0) return null;
   return (
-    <div
-      role="note"
-      className="mb-6 rounded-lg border border-status-warning-border bg-status-warning-bg px-4 py-3 text-sm text-status-warning-fg"
-    >
-      <p className="flex items-center gap-2 font-semibold">
-        <TriangleAlertIcon className="size-4 shrink-0" />
-        Yığın izinin bir kısmı özgün koda çevrilemedi
-      </p>
-      <ul className="mt-2 grid list-disc gap-1 pl-6">
-        {errors.map((e) => (
-          <li key={`${e.kind}-${e.target}`}>
-            {describe(
-              e,
-              release,
-              images.find((im) => im.type === "sourcemap" && im.codeFile === e.target)?.debugId,
-            )}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2">
-        Yükleme adımları:{" "}
-        <Link
-          to="/o/$org/docs/$"
-          params={{ org: org.slug, _splat: "kaynak-eslemeleri" }}
-          className="font-medium underline underline-offset-4"
-        >
-          Kaynak eşlemeleri ve semboller
-        </Link>
-      </p>
-    </div>
+    <Alert variant="warning" role="note" className="mt-5">
+      <TriangleAlertIcon />
+      <AlertTitle>Yığın izinin bir kısmı özgün koda çevrilemedi</AlertTitle>
+      <AlertDescription>
+        <ul className="grid list-disc gap-1 pl-5">
+          {errors.map((e) => (
+            <li key={`${e.kind}-${e.target}`}>
+              {describe(
+                e,
+                release,
+                images.find((im) => im.type === "sourcemap" && im.codeFile === e.target)?.debugId,
+              )}
+            </li>
+          ))}
+        </ul>
+        <p>
+          Yükleme adımları:{" "}
+          <Link
+            to="/o/$org/docs/$"
+            params={{ org: org.slug, _splat: "kaynak-eslemeleri" }}
+            className="font-medium underline underline-offset-4"
+          >
+            Kaynak eşlemeleri ve semboller
+          </Link>
+        </p>
+      </AlertDescription>
+    </Alert>
   );
 }

@@ -1,6 +1,7 @@
+import type { Language } from "@kentos/components/lib/highlight";
 import type { GetIngestEndpointsResponse } from "@/gen/izci/api/v1/project_pb";
 
-export type Snippet = { id: string; label: string; lang: string; intro: string; code: string };
+export type Snippet = { id: string; label: string; language: Language; intro?: string; code: string };
 
 /** Ready-to-paste setup code for each supported way of sending events. */
 export function setupSnippets(ep: GetIngestEndpointsResponse): Snippet[] {
@@ -24,7 +25,7 @@ export function setupSnippets(ep: GetIngestEndpointsResponse): Snippet[] {
     {
       id: "go",
       label: "Go",
-      lang: "go",
+      language: "go",
       intro: "İzci Go SDK'sı paniği, hata zincirini, isteği ve sunucu kaynak kullanımını otomatik toplar.",
       code: `// go get github.com/mcihad/kentos-izci/sdk/go
 import izci "github.com/mcihad/kentos-izci/sdk/go"
@@ -53,7 +54,7 @@ izci.CaptureError(err)`,
     {
       id: "dotnet",
       label: ".NET",
-      lang: "csharp",
+      language: "csharp",
       intro:
         "Sentry .NET SDK'sını İzci'ye yönlendirin. Müşteri ve kiracı etiketleri İzci'de ayrı alanlara dönüşür.",
       code: `// dotnet add package Sentry.AspNetCore
@@ -75,7 +76,7 @@ SentrySdk.ConfigureScope(scope =>
     {
       id: "node",
       label: "Node.js",
-      lang: "typescript",
+      language: "ts",
       intro: "Sentry Node SDK'sı İzci ile olduğu gibi çalışır; yalnızca DSN değişir.",
       code: `// npm install @sentry/node
 import * as Sentry from "@sentry/node";
@@ -92,7 +93,7 @@ Sentry.setTag("customer_name", "Sivas Belediyesi");`,
     {
       id: "browser",
       label: "Tarayıcı",
-      lang: "typescript",
+      language: "ts",
       intro: "Tarayıcıdan gönderim için anahtarın izin verilen kaynaklarına uygulamanızın adresini ekleyin.",
       code: `// npm install @sentry/browser
 import * as Sentry from "@sentry/browser";
@@ -109,7 +110,7 @@ Sentry.setTag("customer", tenant.key);`,
     {
       id: "python",
       label: "Python",
-      lang: "python",
+      language: "python",
       intro: "Sentry Python SDK'sı İzci ile olduğu gibi çalışır.",
       code: `# pip install sentry-sdk
 import sentry_sdk
@@ -124,7 +125,7 @@ sentry_sdk.set_tag("customer", "sivas-belediyesi")`,
     {
       id: "flutter",
       label: "Flutter",
-      lang: "dart",
+      language: "dart",
       intro: "Sentry Flutter SDK'sı mobil ve masaüstü uygulamalardan gönderir.",
       code: `// flutter pub add sentry_flutter
 await SentryFlutter.init(
@@ -141,7 +142,7 @@ Sentry.configureScope((scope) => scope.setTag('customer', 'sivas-belediyesi'));`
     {
       id: "curl",
       label: "HTTP (JSON)",
-      lang: "shellscript",
+      language: "bash",
       intro: "SDK'sı olmayan her dil Connect protokolüyle düz JSON gönderebilir.",
       code: `curl ${base}/izci.ingest.v1.IngestService/SendEvent \\
   -H "Authorization: Bearer $IZCI_KEY" \\
@@ -151,7 +152,7 @@ Sentry.configureScope((scope) => scope.setTag('customer', 'sivas-belediyesi'));`
     {
       id: "grpc",
       label: "gRPC",
-      lang: "shellscript",
+      language: "bash",
       intro: `Yerel gRPC istemcileri ${ep.grpcTarget} adresine ${ep.grpcTls ? "TLS ile" : "şifresiz HTTP/2 ile"} bağlanır. İstemcileri proto dosyalarından üretebilirsiniz.`,
       code: `buf curl --schema proto --protocol grpc${ep.grpcTls ? "" : " --http2-prior-knowledge"} \\
   -H "authorization: Bearer $IZCI_KEY" \\

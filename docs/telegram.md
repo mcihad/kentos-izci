@@ -66,7 +66,7 @@ Aynı hata 12 saat içinde sıklık kuralını yeniden tetiklerse yeni mesaj at�
 - Telegram'ın hız sınırlarına uyulur (sohbet başına ve `retry_after`).
 - Geçici hatalarda en çok 8 kez, artan aralıklarla yeniden denenir.
 - Bot gruptan atılırsa ya da engellenirse sohbet **Uyarılar** sayfasında hata mesajıyla işaretlenir.
-- **Uyarılar** sayfasında her sohbetin yanındaki **Test** düğmesi, kurulumu gerçek bir hata beklemeden sınar.
+- **Uyarılar** sayfasında her sohbetin menüsündeki **Test bildirimi gönder**, kurulumu gerçek bir hata beklemeden sınar.
 
 ## Sorun giderme
 

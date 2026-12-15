@@ -1,5 +1,5 @@
 import { cn } from "@kentos/components/lib/utils";
-import { pill, tones } from "@/components/issue/badges";
+import { type Tone, ToneBadge } from "@/components/issue/badges";
 import {
   type CheckIn,
   CheckInStatus,
@@ -9,30 +9,30 @@ import {
 } from "@/gen/izci/api/v1/monitor_pb";
 import { formatDateTime, formatDuration, toDate } from "@/lib/format";
 
-type Look = { label: string; tone: string; color: string };
+type Look = { label: string; tone: Tone; color: string };
 
 /** How the state of a monitor environment is shown. */
 export const monitorStatus: Record<MonitorStatus, Look> = {
-  [MonitorStatus.UNSPECIFIED]: { label: "Bilinmiyor", tone: tones.neutral, color: "var(--level-debug)" },
+  [MonitorStatus.UNSPECIFIED]: { label: "Bilinmiyor", tone: "neutral", color: "var(--level-debug)" },
   [MonitorStatus.WAITING]: {
     label: "İlk çalışma bekleniyor",
-    tone: tones.neutral,
+    tone: "neutral",
     color: "var(--level-debug)",
   },
-  [MonitorStatus.OK]: { label: "Başarılı", tone: tones.success, color: "var(--health-good)" },
-  [MonitorStatus.ERROR]: { label: "Hata verdi", tone: tones.danger, color: "var(--level-error)" },
-  [MonitorStatus.MISSED]: { label: "Kaçırıldı", tone: tones.warning, color: "var(--level-warning)" },
-  [MonitorStatus.TIMEOUT]: { label: "Zaman aşımı", tone: tones.fatal, color: "var(--level-fatal)" },
+  [MonitorStatus.OK]: { label: "Başarılı", tone: "success", color: "var(--health-good)" },
+  [MonitorStatus.ERROR]: { label: "Hata verdi", tone: "danger", color: "var(--level-error)" },
+  [MonitorStatus.MISSED]: { label: "Kaçırıldı", tone: "warning", color: "var(--level-warning)" },
+  [MonitorStatus.TIMEOUT]: { label: "Zaman aşımı", tone: "fatal", color: "var(--level-fatal)" },
 };
 
 /** How a run is shown. */
 export const checkInStatus: Record<CheckInStatus, Look> = {
-  [CheckInStatus.UNSPECIFIED]: { label: "Bilinmiyor", tone: tones.neutral, color: "var(--level-debug)" },
-  [CheckInStatus.IN_PROGRESS]: { label: "Çalışıyor", tone: tones.info, color: "var(--level-info)" },
-  [CheckInStatus.OK]: { label: "Başarılı", tone: tones.success, color: "var(--health-good)" },
-  [CheckInStatus.ERROR]: { label: "Hata", tone: tones.danger, color: "var(--level-error)" },
-  [CheckInStatus.MISSED]: { label: "Kaçırıldı", tone: tones.warning, color: "var(--level-warning)" },
-  [CheckInStatus.TIMEOUT]: { label: "Zaman aşımı", tone: tones.fatal, color: "var(--level-fatal)" },
+  [CheckInStatus.UNSPECIFIED]: { label: "Bilinmiyor", tone: "neutral", color: "var(--level-debug)" },
+  [CheckInStatus.IN_PROGRESS]: { label: "Çalışıyor", tone: "info", color: "var(--level-info)" },
+  [CheckInStatus.OK]: { label: "Başarılı", tone: "success", color: "var(--health-good)" },
+  [CheckInStatus.ERROR]: { label: "Hata", tone: "danger", color: "var(--level-error)" },
+  [CheckInStatus.MISSED]: { label: "Kaçırıldı", tone: "warning", color: "var(--level-warning)" },
+  [CheckInStatus.TIMEOUT]: { label: "Zaman aşımı", tone: "fatal", color: "var(--level-fatal)" },
 };
 
 const severity: Record<MonitorStatus, number> = {
@@ -65,15 +65,24 @@ export function MonitorBadge({
   env?: MonitorEnvironment;
   className?: string;
 }) {
-  if (monitor.paused) return <span className={cn(pill, tones.neutral, className)}>Duraklatıldı</span>;
+  if (monitor.paused)
+    return (
+      <ToneBadge tone="neutral" className={className}>
+        Duraklatıldı
+      </ToneBadge>
+    );
   const e = env ?? headlineEnv(monitor);
   const look = monitorStatus[e?.status ?? MonitorStatus.WAITING];
-  return <span className={cn(pill, look.tone, className)}>{look.label}</span>;
+  return (
+    <ToneBadge tone={look.tone} className={className}>
+      {look.label}
+    </ToneBadge>
+  );
 }
 
 export function CheckInBadge({ status }: { status: CheckInStatus }) {
   const look = checkInStatus[status];
-  return <span className={cn(pill, look.tone)}>{look.label}</span>;
+  return <ToneBadge tone={look.tone}>{look.label}</ToneBadge>;
 }
 
 /**

@@ -1,8 +1,12 @@
 import { create } from "@bufbuild/protobuf";
 import { DurationSchema } from "@bufbuild/protobuf/wkt";
 import { createConnectQueryKey, useMutation, useQuery } from "@connectrpc/connect-query";
+import { CodeBlock } from "@kentos/components/common/code-block";
 import { SecretValue } from "@kentos/components/common/copy-button";
+import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field, FormError } from "@kentos/components/common/field";
+import { RecordList, RecordRow } from "@kentos/components/common/record-list";
+import { Badge } from "@kentos/components/ui/badge";
 import { Button } from "@kentos/components/ui/button";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import {
@@ -21,12 +25,17 @@ import { useQueryClient } from "@tanstack/react-query";
 import { KeyRoundIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { CodeBlock } from "@/components/common/code-block";
+import { SettingsBody, SettingsSection } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState } from "@/components/common/states";
-import { type CreateAccessTokenResponse, TokenScope, UserService } from "@/gen/izci/api/v1/user_pb";
+import {
+  type AccessToken,
+  type CreateAccessTokenResponse,
+  TokenScope,
+  UserService,
+} from "@/gen/izci/api/v1/user_pb";
 import { baseTransport } from "@/lib/api";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, failWith } from "@/lib/errors";
 import { useOrg } from "@/lib/org";
 import { useSensitiveMutation } from "@/lib/reauth";
 import { useSession } from "@/lib/session";
@@ -62,6 +71,7 @@ export function Tokens() {
   const qc = useQueryClient();
   const list = useQuery(UserService.method.listAccessTokens, {}, { transport: baseTransport });
   const [creating, setCreating] = useState(false);
+  const [revoking, setRevoking] = useState<AccessToken>();
   const revoke = useMutation(UserService.method.revokeAccessToken, {
     transport: baseTransport,
     onSuccess: () => {
@@ -74,67 +84,83 @@ export function Tokens() {
         }),
       });
     },
-    onError: (err) => toast.error(errorMessage(err)),
   });
   return (
-    <div className="max-w-3xl py-6">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-semibold text-lg">Kişisel erişim anahtarları</h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            MCP istemcileri (Claude Code, opencode, Cursor), betikler ve API için. Anahtar sizin
-            yetkilerinizle çalışır.
-          </p>
-        </div>
-        <Button size="sm" onClick={() => setCreating(true)}>
-          <PlusIcon className="size-4" />
-          Anahtar oluştur
-        </Button>
-      </div>
-      {!list.data ? (
-        <Skeleton className="h-32 w-full" />
-      ) : list.data.tokens.length === 0 ? (
-        <EmptyState icon={KeyRoundIcon} title="Henüz erişim anahtarınız yok" className="rounded-lg border" />
-      ) : (
-        <ul className="divide-y rounded-lg border">
-          {list.data.tokens.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-md">{t.name}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  <span className="font-mono">{t.prefix}…</span>,{" "}
-                  {t.organization?.name ?? "tüm organizasyonlar"},{" "}
-                  {t.scopes.map((s) => scopeLabels[s]).join(" + ")},{" "}
-                  {t.lastUsedAt ? (
-                    <>
-                      son kullanım <RelativeTime value={t.lastUsedAt} />
-                      {t.lastUsedIp ? <span className="font-mono"> ({t.lastUsedIp})</span> : null}
-                    </>
-                  ) : (
-                    "hiç kullanılmadı"
-                  )}
-                  {t.expiresAt ? (
-                    <>
-                      , <RelativeTime value={t.expiresAt} /> sona eriyor
-                    </>
-                  ) : null}
-                </p>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive"
-                disabled={revoke.isPending}
-                onClick={() => revoke.mutate({ id: t.id })}
-              >
-                İptal et
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+    <SettingsBody>
+      <SettingsSection
+        title="Kişisel erişim anahtarları"
+        description="MCP istemcileri (Claude Code, opencode, Cursor), betikler ve API için. Anahtar sizin yetkilerinizle çalışır."
+        actions={
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <PlusIcon className="size-4" />
+            Anahtar oluştur
+          </Button>
+        }
+      >
+        {!list.data ? (
+          <Skeleton className="h-32 w-full" />
+        ) : list.data.tokens.length === 0 ? (
+          <EmptyState icon={KeyRoundIcon} title="Henüz erişim anahtarınız yok" className="rounded-lg border">
+            Bir yapay zekâ istemcisini ya da betiği İzci'ye bağlamak için anahtar oluşturun.
+          </EmptyState>
+        ) : (
+          <RecordList aria-label="Kişisel erişim anahtarları">
+            {list.data.tokens.map((t) => (
+              <RecordRow
+                key={t.id}
+                title={t.name}
+                badge={t.scopes.map((s) => (
+                  <Badge key={s} variant="secondary">
+                    {scopeLabels[s]}
+                  </Badge>
+                ))}
+                description={
+                  <>
+                    <span className="font-mono text-xs">{t.prefix}…</span>,{" "}
+                    {t.organization?.name ?? "tüm organizasyonlar"},{" "}
+                    {t.lastUsedAt ? (
+                      <>
+                        son kullanım <RelativeTime value={t.lastUsedAt} />
+                        {t.lastUsedIp ? ` (${t.lastUsedIp})` : null}
+                      </>
+                    ) : (
+                      "hiç kullanılmadı"
+                    )}
+                    {t.expiresAt ? (
+                      <>
+                        , <RelativeTime value={t.expiresAt} /> sona eriyor
+                      </>
+                    ) : null}
+                  </>
+                }
+                actions={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive"
+                    onClick={() => setRevoking(t)}
+                  >
+                    İptal et
+                  </Button>
+                }
+              />
+            ))}
+          </RecordList>
+        )}
+      </SettingsSection>
+      <ConfirmDialog
+        open={!!revoking}
+        onOpenChange={(v) => !v && setRevoking(undefined)}
+        tone="danger"
+        icon={KeyRoundIcon}
+        title={`“${revoking?.name ?? ""}” anahtarı iptal edilsin mi?`}
+        description="Bu anahtarı kullanan istemciler ve betikler hemen erişimi kaybeder. Bu işlem geri alınamaz."
+        confirmLabel="Anahtarı iptal et"
+        pendingLabel="İptal ediliyor…"
+        onConfirm={() => (revoking ? revoke.mutateAsync({ id: revoking.id }).catch(failWith) : undefined)}
+      />
       <CreateTokenDialog open={creating} onOpenChange={setCreating} />
-    </div>
+    </SettingsBody>
   );
 }
 
@@ -190,14 +216,15 @@ function CreateTokenDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               <div className="grid gap-1.5">
                 <p className="font-medium text-sm">Claude Code</p>
                 <CodeBlock
-                  lang="shellscript"
+                  language="bash"
+                  lineNumbers={false}
                   code={`claude mcp add --transport http izci ${mcpUrl} \\\n  --header "Authorization: Bearer ${created.secret}"`}
                 />
               </div>
               <div className="grid gap-1.5">
-                <p className="font-medium text-sm">opencode (opencode.json)</p>
+                <p className="font-medium text-sm">opencode</p>
                 <CodeBlock
-                  lang="json"
+                  filename="opencode.json"
                   code={JSON.stringify(
                     {
                       mcp: {
@@ -214,9 +241,9 @@ function CreateTokenDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                 />
               </div>
               <div className="grid gap-1.5">
-                <p className="font-medium text-sm">Cursor (.cursor/mcp.json)</p>
+                <p className="font-medium text-sm">Cursor</p>
                 <CodeBlock
-                  lang="json"
+                  filename=".cursor/mcp.json"
                   code={JSON.stringify(
                     {
                       mcpServers: {
@@ -231,7 +258,8 @@ function CreateTokenDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               <div className="grid gap-1.5">
                 <p className="font-medium text-sm">Yerel süreç olarak (stdio)</p>
                 <CodeBlock
-                  lang="shellscript"
+                  language="bash"
+                  lineNumbers={false}
                   code={`IZCI_TOKEN=${created.secret} izci mcp --url ${window.location.origin}`}
                 />
               </div>

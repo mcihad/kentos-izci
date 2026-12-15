@@ -64,7 +64,7 @@ export function Section({
     <section className={cn("card min-w-0 overflow-hidden", className)}>
       <div
         className={cn(
-          "flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-4 pb-3.5 sm:px-(--card-p) sm:pt-(--card-p)",
+          "flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-(--card-p) pt-4 pb-3.5  sm:pt-(--card-p)",
           bleed && "border-b",
         )}
       >
@@ -74,7 +74,7 @@ export function Section({
         </div>
         {actions}
       </div>
-      <div className={bleed ? undefined : "px-4 pb-4 sm:px-(--card-p) sm:pb-(--card-p)"}>{children}</div>
+      <div className={bleed ? undefined : "px-(--card-p) pb-4  sm:pb-(--card-p)"}>{children}</div>
     </section>
   );
 }

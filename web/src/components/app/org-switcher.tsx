@@ -1,3 +1,4 @@
+import { ActionMenu, type MenuLinkProps } from "@kentos/components/common/action-menu";
 import { SidebarBrand } from "@kentos/components/layout/sidebar";
 import {
   Dialog,
@@ -6,16 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@kentos/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@kentos/components/ui/dropdown-menu";
 import { Link } from "@tanstack/react-router";
-import { CheckIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { roleLabels } from "@/lib/labels";
@@ -30,40 +23,31 @@ export function OrgSwitcher() {
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <SidebarBrand
-            logo={<Logo inverse className="size-5" />}
-            title={org.name}
-            subtitle={`İzci · ${roleLabels[org.role]}`}
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-64">
-          <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
-            Organizasyonlar
-          </DropdownMenuLabel>
-          {session?.memberships.map((m) => (
-            <DropdownMenuItem key={m.organization?.id} asChild>
-              <Link
-                to="/o/$org"
-                params={{ org: m.organization?.slug ?? "" }}
-                className="flex items-center gap-2"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{m.organization?.name}</span>
-                  <span className="block text-muted-foreground text-xs">{roleLabels[m.role]}</span>
-                </span>
-                {m.organization?.slug === org.slug ? <CheckIcon className="size-4 text-brand-ink" /> : null}
-              </Link>
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setCreating(true)}>
-            <PlusIcon className="size-4" />
-            Yeni organizasyon
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ActionMenu
+        title="Organizasyonlar"
+        align="start"
+        showDescriptions
+        contentClassName="w-64"
+        entries={[
+          { type: "label", label: "Organizasyonlar" },
+          ...(session?.memberships ?? []).map((m) => ({
+            label: m.organization?.name ?? "",
+            description: roleLabels[m.role],
+            checked: m.organization?.slug === org.slug,
+            renderLink: (props: MenuLinkProps) => (
+              <Link to="/o/$org" params={{ org: m.organization?.slug ?? "" }} {...props} />
+            ),
+          })),
+          { type: "separator" },
+          { label: "Yeni organizasyon", icon: PlusIcon, onSelect: () => setCreating(true) },
+        ]}
+      >
+        <SidebarBrand
+          logo={<Logo inverse className="size-5" />}
+          title={org.name}
+          subtitle={`İzci · ${roleLabels[org.role]}`}
+        />
+      </ActionMenu>
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

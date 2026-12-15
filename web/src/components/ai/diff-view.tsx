@@ -1,10 +1,10 @@
 import { CopyButton } from "@kentos/components/common/copy-button";
+import { highlightLines, type Token, tokenClass } from "@kentos/components/lib/highlight";
 import { cn } from "@kentos/components/lib/utils";
 import { ChevronRightIcon, FileMinusIcon, FilePenLineIcon, FilePlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { TokenLine } from "@/components/common/code-block";
 import { type DiffFile, parseDiff } from "@/lib/diff";
-import { languageOf, useTokens } from "@/lib/highlight";
+import { sourceLanguage } from "@/lib/source-language";
 
 const statusIcon = { added: FilePlusIcon, deleted: FileMinusIcon, modified: FilePenLineIcon };
 const statusLabel = { added: "yeni dosya", deleted: "silindi", modified: "değişti" };
@@ -24,22 +24,22 @@ export function DiffView({ diff }: { diff: string }) {
 function DiffFileView({ file }: { file: DiffFile }) {
   const [open, setOpen] = useState(file.additions + file.deletions <= 400);
   const Icon = statusIcon[file.status];
-  const lang = languageOf(file.path);
   // Each side is highlighted as one text so that multi-line constructs
   // (comments, strings) keep their colors.
-  const { newText, oldText } = useMemo(() => {
+  const { newTokens, oldTokens } = useMemo(() => {
     const n: string[] = [];
     const o: string[] = [];
-    for (const h of file.hunks) {
-      for (const l of h.lines) {
-        if (l.kind !== "del") n.push(l.text);
-        if (l.kind !== "add") o.push(l.text);
+    if (open) {
+      for (const h of file.hunks) {
+        for (const l of h.lines) {
+          if (l.kind !== "del") n.push(l.text);
+          if (l.kind !== "add") o.push(l.text);
+        }
       }
     }
-    return { newText: n.join("\n"), oldText: o.join("\n") };
-  }, [file]);
-  const newTokens = useTokens(open ? newText : "", lang);
-  const oldTokens = useTokens(open && file.deletions > 0 ? oldText : "", lang);
+    const lang = sourceLanguage(file.path);
+    return { newTokens: highlightLines(n.join("\n"), lang), oldTokens: highlightLines(o.join("\n"), lang) };
+  }, [file, open]);
 
   let ni = 0;
   let oi = 0;
@@ -79,7 +79,7 @@ function DiffFileView({ file }: { file: DiffFile }) {
                 {file.hunks.map((h) => (
                   <HunkRows key={h.id} header={h.header}>
                     {h.lines.map((l, li) => {
-                      const tokens = l.kind === "del" ? oldTokens?.[oi] : newTokens?.[ni];
+                      const tokens = l.kind === "del" ? oldTokens[oi] : newTokens[ni];
                       if (l.kind !== "del") ni++;
                       if (l.kind !== "add") oi++;
                       return (
@@ -111,7 +111,7 @@ function DiffFileView({ file }: { file: DiffFile }) {
                             <span className="sr-only">
                               {l.kind === "add" ? "eklendi: " : l.kind === "del" ? "silindi: " : ""}
                             </span>
-                            <TokenLine tokens={tokens} text={l.text} />
+                            <CodeLine tokens={tokens} />
                           </td>
                         </tr>
                       );
@@ -125,6 +125,17 @@ function DiffFileView({ file }: { file: DiffFile }) {
       ) : null}
     </section>
   );
+}
+
+/** One highlighted source line; an empty one keeps its height. */
+function CodeLine({ tokens }: { tokens: Token[] | undefined }) {
+  if (!tokens?.length) return " ";
+  return tokens.map((t, i) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: tokens of a line never reorder
+    <span key={i} className={tokenClass[t.kind]}>
+      {t.text}
+    </span>
+  ));
 }
 
 function HunkRows({ header, children }: { header: string; children: React.ReactNode }) {
