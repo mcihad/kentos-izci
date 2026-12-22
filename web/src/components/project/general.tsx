@@ -55,7 +55,7 @@ export function ProjectGeneral({ project }: { project: Project }) {
           description="Listelerde, bildirimlerde ve hata kimliklerinde görünür."
           columns={2}
         >
-          <Field label="Proje adı" htmlFor="p-name">
+          <Field label="Proje adı" htmlFor="p-name" hint="Değiştirmek bağlantıları bozmaz.">
             <Input
               id="p-name"
               value={name}
@@ -64,13 +64,10 @@ export function ProjectGeneral({ project }: { project: Project }) {
               required
             />
           </Field>
-          <Field
-            label="Kısa ad"
-            hint="Adreslerde ve hata kimliklerinde (KALEM-1A) kullanılır; değiştirilemez."
-          >
+          <Field label="Kısa ad" hint="Hata kimliklerinin başı; değiştirilemez.">
             <Input value={project.slug} disabled className="font-mono text-sm" />
           </Field>
-          <Field label="Platform" htmlFor="p-platform">
+          <Field label="Platform" span="full" htmlFor="p-platform">
             <Select value={platform} onValueChange={setPlatform} disabled={!admin}>
               <SelectTrigger id="p-platform" className="w-full">
                 <SelectValue />
@@ -92,6 +89,7 @@ export function ProjectGeneral({ project }: { project: Project }) {
         >
           <Field
             label="Dakikalık olay sınırı"
+            span="full"
             htmlFor="p-rate"
             hint="Boş ya da 0: yalnızca organizasyon kotası uygulanır."
           >

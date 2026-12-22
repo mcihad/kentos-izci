@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@kentos/components/ui/textarea";
 import { CheckCircle2Icon } from "lucide-react";
 import { useState } from "react";
+import { FieldRow } from "@/components/app/field-row";
 import {
   AlertService,
   type Channel,
@@ -323,8 +324,13 @@ export function ChannelDialog({
                       onChange={(e) => set("baseUrl", e.target.value)}
                     />
                   </Field>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Field label="Proje anahtarı" htmlFor="jira-project">
+                  <FieldRow>
+                    <Field
+                      label="Proje anahtarı"
+                      htmlFor="jira-project"
+                      short
+                      hint="Kayıt numaralarının başı."
+                    >
                       <Input
                         id="jira-project"
                         required
@@ -334,14 +340,14 @@ export function ChannelDialog({
                         onChange={(e) => set("projectKey", e.target.value)}
                       />
                     </Field>
-                    <Field label="Kayıt türü" htmlFor="jira-type" hint="Jira'daki adıyla.">
+                    <Field label="Kayıt türü" htmlFor="jira-type" short hint="Jira'daki adıyla.">
                       <Input
                         id="jira-type"
                         value={form.issueType}
                         onChange={(e) => set("issueType", e.target.value)}
                       />
                     </Field>
-                  </div>
+                  </FieldRow>
                   <Field
                     label="Hesap e-postası"
                     htmlFor="jira-email"

@@ -317,7 +317,6 @@ function CreateKeyDialog({
                   min={0}
                   value={rate}
                   onChange={(e) => setRate(e.target.value)}
-                  className="w-40"
                 />
               </Field>
               <FormError

@@ -14,6 +14,7 @@ import {
 import { Input } from "@kentos/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { useState } from "react";
+import { FieldRow } from "@/components/app/field-row";
 import {
   type Monitor,
   MonitorIntervalUnit,
@@ -231,12 +232,8 @@ export function MonitorDialog({
               />
             </Field>
           ) : (
-            <Field
-              label="Aralık"
-              htmlFor="monitor-interval"
-              hint="Bir çalışmadan sonrakine kadar geçen süre."
-            >
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-2">
+            <FieldRow>
+              <Field label="Aralık" htmlFor="monitor-interval" short hint="İki çalışma arasındaki süre.">
                 <Input
                   id="monitor-interval"
                   type="number"
@@ -245,11 +242,13 @@ export function MonitorDialog({
                   value={form.interval}
                   onChange={(e) => set("interval", e.target.value)}
                 />
+              </Field>
+              <Field label="Birim" htmlFor="monitor-unit" short hint="Aralığın birimi.">
                 <Select
                   value={String(form.unit)}
                   onValueChange={(v) => set("unit", Number(v) as MonitorIntervalUnit)}
                 >
-                  <SelectTrigger className="w-full" aria-label="Birim">
+                  <SelectTrigger id="monitor-unit" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -260,8 +259,8 @@ export function MonitorDialog({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </Field>
+              </Field>
+            </FieldRow>
           )}
           <Field label="Saat dilimi" htmlFor="monitor-zone" hint="Crontab bu saat dilimine göre okunur.">
             <Select value={form.timezone} onValueChange={(v) => set("timezone", v)}>
@@ -277,10 +276,11 @@ export function MonitorDialog({
               </SelectContent>
             </Select>
           </Field>
-          <div className="grid grid-cols-2 gap-4">
+          <FieldRow>
             <Field
               label="Gecikme payı (dk)"
               htmlFor="monitor-margin"
+              short
               hint="Bu kadar gecikirse kaçırılmış sayılır."
             >
               <Input
@@ -292,7 +292,12 @@ export function MonitorDialog({
                 onChange={(e) => set("margin", e.target.value)}
               />
             </Field>
-            <Field label="En uzun süre (dk)" htmlFor="monitor-runtime" hint="Aşarsa zaman aşımı sayılır.">
+            <Field
+              label="En uzun süre (dk)"
+              htmlFor="monitor-runtime"
+              short
+              hint="Aşarsa zaman aşımı sayılır."
+            >
               <Input
                 id="monitor-runtime"
                 type="number"
@@ -305,6 +310,7 @@ export function MonitorDialog({
             <Field
               label="Hata eşiği"
               htmlFor="monitor-failures"
+              short
               hint="Art arda bu kadar sorunda kayıt açılır."
             >
               <Input
@@ -319,6 +325,7 @@ export function MonitorDialog({
             <Field
               label="Toparlanma eşiği"
               htmlFor="monitor-recoveries"
+              short
               hint="Art arda bu kadar başarıda kapanır."
             >
               <Input
@@ -330,7 +337,7 @@ export function MonitorDialog({
                 onChange={(e) => set("recoveries", e.target.value)}
               />
             </Field>
-          </div>
+          </FieldRow>
           <FormError message={error ? errorMessage(error) : undefined} />
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

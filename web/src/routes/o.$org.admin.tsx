@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { FieldRow } from "@/components/app/field-row";
 import { ListSearch } from "@/components/app/filters";
 import { gutter, Page } from "@/components/app/page";
 import { SettingsBody, SettingsSection, TabHeader } from "@/components/app/settings";
@@ -315,11 +316,11 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
             });
           }}
         >
-          <Field label="Plan adı" htmlFor="plan-name">
-            <Input id="plan-name" required value={plan} onChange={(e) => setPlan(e.target.value)} />
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Aylık olay" htmlFor="plan-events">
+          <FieldRow>
+            <Field label="Plan adı" htmlFor="plan-name" short>
+              <Input id="plan-name" required value={plan} onChange={(e) => setPlan(e.target.value)} />
+            </Field>
+            <Field label="Aylık olay" htmlFor="plan-events" short>
               <Input
                 id="plan-events"
                 type="number"
@@ -328,7 +329,7 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
                 onChange={(e) => setMonthly(e.target.value)}
               />
             </Field>
-            <Field label="Saklama (gün)" htmlFor="plan-retention">
+            <Field label="Saklama (gün)" htmlFor="plan-retention" short>
               <Input
                 id="plan-retention"
                 type="number"
@@ -337,7 +338,7 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
                 onChange={(e) => setRetention(e.target.value)}
               />
             </Field>
-            <Field label="Proje" htmlFor="plan-projects">
+            <Field label="Proje" htmlFor="plan-projects" short>
               <Input
                 id="plan-projects"
                 type="number"
@@ -346,7 +347,7 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
                 onChange={(e) => setProjects(e.target.value)}
               />
             </Field>
-            <Field label="Üye" htmlFor="plan-members">
+            <Field label="Üye" htmlFor="plan-members" short>
               <Input
                 id="plan-members"
                 type="number"
@@ -355,7 +356,7 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
                 onChange={(e) => setMembers(e.target.value)}
               />
             </Field>
-            <Field label="Aylık analiz" htmlFor="plan-ai">
+            <Field label="Aylık analiz" htmlFor="plan-ai" short>
               <Input
                 id="plan-ai"
                 type="number"
@@ -364,7 +365,7 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
                 onChange={(e) => setAiRuns(e.target.value)}
               />
             </Field>
-          </div>
+          </FieldRow>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
               Vazgeç

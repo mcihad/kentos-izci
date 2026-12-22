@@ -229,7 +229,7 @@ export function PrivacyRequests() {
               />
             </Field>
           )}
-          <Field label="Proje" htmlFor="dsr-project">
+          <Field label="Proje" span="full" htmlFor="dsr-project">
             <Select value={project} onValueChange={setProject}>
               <SelectTrigger id="dsr-project" className="w-full">
                 <SelectValue />

@@ -345,7 +345,7 @@ function CreateTokenDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                 }
               >
                 <Select value={chosen} onValueChange={setExpiry}>
-                  <SelectTrigger id="tok-exp" className="w-40">
+                  <SelectTrigger id="tok-exp" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

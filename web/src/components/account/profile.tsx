@@ -86,7 +86,7 @@ export function Profile() {
             description="Değiştirince diğer cihazlardaki oturumlarınız kapatılır."
             columns={2}
           >
-            <Field label="Şu anki parola" htmlFor="pw-current">
+            <Field label="Şu anki parola" htmlFor="pw-current" hint="Siz olduğunuzu doğrular.">
               <PasswordInput
                 id="pw-current"
                 autoComplete="current-password"

@@ -19,6 +19,7 @@ import { Skeleton } from "@kentos/components/ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { FieldRow } from "@/components/app/field-row";
 import { IssueRow } from "@/components/issue/issue-row";
 import { type Series, StatsPeriod } from "@/gen/izci/api/v1/common_pb";
 import { IssueService, IssueSort } from "@/gen/izci/api/v1/issue_pb";
@@ -312,7 +313,7 @@ export function AddWidgetDialog({
               className="font-mono text-sm"
             />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <FieldRow>
             <Field label="Dönem">
               <Select value={String(period)} onValueChange={(v) => setPeriod(Number(v) as StatsPeriod)}>
                 <SelectTrigger className="w-full">
@@ -343,20 +344,19 @@ export function AddWidgetDialog({
                 </Select>
               </Field>
             ) : null}
-          </div>
-          {kind === DashboardWidgetKind.ISSUES ? (
-            <Field label="Gösterilecek hata" htmlFor="w-limit">
-              <Input
-                id="w-limit"
-                type="number"
-                min={1}
-                max={20}
-                value={limit}
-                onChange={(e) => setLimit(e.target.value)}
-                className="w-24"
-              />
-            </Field>
-          ) : null}
+            {kind === DashboardWidgetKind.ISSUES ? (
+              <Field label="Gösterilecek hata" htmlFor="w-limit">
+                <Input
+                  id="w-limit"
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={limit}
+                  onChange={(e) => setLimit(e.target.value)}
+                />
+              </Field>
+            ) : null}
+          </FieldRow>
           {projects.length > 0 ? (
             <p className="text-muted-foreground text-xs">Projeler: {projects.join(", ")}</p>
           ) : null}

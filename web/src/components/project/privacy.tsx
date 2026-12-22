@@ -90,6 +90,7 @@ export function ProjectPrivacy({ project }: { project: Project }) {
         >
           <Field
             label="Saklama süresi (gün)"
+            span="full"
             htmlFor="retention"
             hint="0: organizasyonun süresi. Kısaltmak kimliğinizi yeniden doğrulamanızı ister."
           >
@@ -171,7 +172,7 @@ export function ProjectPrivacy({ project }: { project: Project }) {
           <Field
             label="Uygulama kodu sayılacak önekler"
             htmlFor="inapp-include"
-            hint="Modül, paket ya da dosya yolu öneki; her satıra bir tane."
+            hint="Her satıra bir modül, paket ya da yol."
           >
             <Textarea
               id="inapp-include"
@@ -182,7 +183,11 @@ export function ProjectPrivacy({ project }: { project: Project }) {
               placeholder={"KentOS.\ngithub.com/kentos/"}
             />
           </Field>
-          <Field label="Kütüphane sayılacak önekler" htmlFor="inapp-exclude">
+          <Field
+            label="Kütüphane sayılacak önekler"
+            htmlFor="inapp-exclude"
+            hint="Her satıra bir modül, paket ya da yol."
+          >
             <Textarea
               id="inapp-exclude"
               value={exclude}

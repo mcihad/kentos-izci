@@ -241,6 +241,19 @@ A change is done when:
   while there are unsaved changes, and leaving the tab then asks first. A form
   with its own save button renders `LeaveGuard`; a redirect that must not ask
   (the record is gone) passes `ignoreBlocker`. A tab with a table starts with `TabHeader`.
+- **Form symmetry (strict):** fields next to each other must line up exactly:
+  labels, controls and hints on the same lines, controls of the same height
+  and width. The owner checks this on every form.
+  - Put `Field`s side by side only with `FieldRow`
+    (`components/app/field-row.tsx`) or the kit's `FormSection columns={2}`,
+    never in a hand-made `grid-cols-*` or flex row
+    (`field-row.test.ts` fails on it).
+  - Both fields of a pair have a hint, of similar length, or neither has.
+  - A field that is alone in a two-column section gets `span="full"`.
+  - Controls fill their column: no `w-40` or `max-w-*` on inputs and selects.
+  - Before a form is done, measure it in the browser (tops and widths of the
+    controls in a row) and look at it: at 375px and on desktop, with every
+    optional part open and with an error message showing.
 - **Menus:** `ActionMenu` (or `SplitButton`) from the kit, never the raw
   dropdown: it opens as a bottom sheet on phones. Pass `renderLink` for
   entries that go to a page, `media` for an avatar, `checked` for the current
