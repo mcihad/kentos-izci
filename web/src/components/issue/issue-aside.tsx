@@ -169,8 +169,9 @@ export function IssueAside({
           ) : null}
           {issue.grouping.components.length ? (
             <ul className="mt-2 grid gap-1 font-mono text-sm text-muted-foreground">
-              {issue.grouping.components.slice(0, 12).map((c) => (
-                <li key={c} className="truncate" title={c}>
+              {issue.grouping.components.slice(0, 12).map((c, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a recursive call repeats a component, the list never changes
+                <li key={i} className="truncate" title={c}>
                   {c}
                 </li>
               ))}
