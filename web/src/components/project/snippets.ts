@@ -92,7 +92,8 @@ Sentry.init({
 });
 
 Sentry.setTag("customer", "sivas-belediyesi");
-Sentry.setTag("customer_name", "Sivas Belediyesi");`,
+Sentry.setTag("customer_name", "Sivas Belediyesi");
+Sentry.setAttribute("customer", "sivas-belediyesi"); // for timings and logs`,
     },
     {
       id: "browser",
@@ -111,7 +112,8 @@ Sentry.init({
 });
 
 Sentry.setUser({ id: user.id, email: user.email });
-Sentry.setTag("customer", tenant.key);`,
+Sentry.setTag("customer", tenant.key);
+Sentry.setAttribute("customer", tenant.key); // for timings and logs`,
     },
     {
       id: "python",
@@ -119,6 +121,8 @@ Sentry.setTag("customer", tenant.key);`,
       language: "python",
       intro: "Sentry Python SDK'sı İzci ile olduğu gibi çalışır.",
       code: `# pip install sentry-sdk
+import logging
+
 import sentry_sdk
 from sentry_sdk.integrations.logging import LoggingIntegration
 
@@ -127,9 +131,11 @@ sentry_sdk.init(
     environment="production",
     release="1.4.2",
     traces_sample_rate=1.0,  # request timings and steps
-    integrations=[LoggingIntegration(capture_sentry_logs=True)],
+    # Log lines beside them; those from ERROR up are reported as errors
+    integrations=[LoggingIntegration(event_level=logging.ERROR)],
 )
-sentry_sdk.set_tag("customer", "sivas-belediyesi")`,
+sentry_sdk.set_tag("customer", "sivas-belediyesi")
+sentry_sdk.set_attribute("customer", "sivas-belediyesi")  # for timings and logs`,
     },
     {
       id: "flutter",

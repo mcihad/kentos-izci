@@ -88,6 +88,104 @@ func TestSDKTracesAreStored(t *testing.T) {
 	}
 }
 
+// TestStreamedSDKTracesAreStored sends one request that went from a browser
+// (@sentry/browser 11) through Node (@sentry/node 11) to Python (sentry-python
+// 3). These SDKs send spans as they end, without tags, and call pages and
+// requests by a general name.
+func TestStreamedSDKTracesAreStored(t *testing.T) {
+	e := newEnv(t, 0)
+	for _, name := range []string{"browser11-01-span", "browser11-02-span", "browser11-03-log", "browser11-04-event",
+		"node11-01-span", "node11-02-log", "node11-03-trace_metric", "node11-04-event",
+		"python3-01-span", "python3-02-log", "python3-03-event", "node10-01-transaction", "node10-02-log"} {
+		expectOK(t, post(t, envelopeURL(e), "application/x-sentry-envelope", "", sdkFile(t, name), nil))
+	}
+	if err := e.Traces.Close(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	const chain = "8d8f5f69d66c4764940e6f017214a4af"
+	for _, tc := range []struct {
+		op, name, release, server string
+		failed                    bool
+	}{
+		{"pageload", "/", "portal@11.29.0", "", false},
+		{"navigation", "/liste/{id}", "portal@11.29.0", "", false},
+		{"http.server", "GET /api/belge/:id", "api@11.29.0", "", true},
+		{"http.server", "GET /borc/{id}", "hesap@3.1.0", "web-01", true},
+		{"http.server", "GET /api/belge/:id", "api@10.78.2", "web-01", true},
+	} {
+		if n := sum(t, e, `SELECT count(*) FROM trace_requests r JOIN trace_endpoints p ON p.id = r.endpoint_id
+			WHERE p.op = $1 AND p.name = $2 AND r.release = $3 AND r.server_name = $4 AND r.customer_key = 'sivas-belediyesi' AND r.failed = $5`,
+			tc.op, tc.name, tc.release, tc.server, tc.failed); n != 1 {
+			t.Errorf("%s of %s: %d requests", tc.name, tc.release, n)
+		}
+	}
+	if n := sum(t, e, `SELECT count(DISTINCT spans->'r') FROM trace_spans WHERE trace_id = decode($1, 'hex')`, chain); n != 3 {
+		t.Errorf("the request went through %d applications, want 3", n)
+	}
+	// Calls show the address, not only the host.
+	if n := sum(t, e, `SELECT count(*) FROM trace_spans WHERE spans::text LIKE '%"GET http://127.0.0.1:5345/borc/7"%'`); n != 1 {
+		t.Error("the call from Node to Python has no address")
+	}
+	for body, want := range map[string]struct{ server, logger string }{
+		"Belge açılamadı 7":              {"", "auto.log.console"},
+		"Belge %s için borç okunamadı 7": {"web-01", "auto.log.console"},
+		"Borç 7 gecikmeli hesaplandı":    {"web-01", "hesap"},
+		// Without parameters the SDK sends no template.
+		"Borç bölünemedi": {"web-01", "hesap"},
+	} {
+		if n := sum(t, e, `SELECT count(*) FROM logs WHERE body = $1 AND trace_id = decode($2, 'hex') AND span_id IS NOT NULL
+			AND server_name = $3 AND logger = $4 AND customer_key = 'sivas-belediyesi'`, body, chain, want.server, want.logger); n != 1 {
+			t.Errorf("log %q: %d lines", body, n)
+		}
+	}
+	if n := sum(t, e, `SELECT count(*) FROM events WHERE trace_id = decode($1, 'hex')`, chain); n != 3 {
+		t.Errorf("%d errors belong to the request, want 3", n)
+	}
+	for _, secret := range []string{"gizli-", "10000000146", "Ayşe", "example.com", "3310", "mehmet"} {
+		if n := sum(t, e, `SELECT count(*) FROM trace_spans WHERE spans::text LIKE '%' || $1 || '%'`, secret); n != 0 {
+			t.Errorf("%q was stored with a trace", secret)
+		}
+		if n := sum(t, e, `SELECT count(*) FROM logs WHERE body || attributes::text LIKE '%' || $1 || '%'`, secret); n != 0 {
+			t.Errorf("%q was stored with a log line", secret)
+		}
+	}
+}
+
+// TestSegmentContextIsShared decodes a request of which one step ended before
+// the application named the customer, and one calls a database elsewhere.
+func TestSegmentContextIsShared(t *testing.T) {
+	attr := func(pairs ...string) string {
+		list := []string{`"sentry.sdk.name":{"type":"string","value":"sentry.python"}`, `"sentry.segment.id":{"type":"string","value":"b7ad6b7169203331"}`}
+		for i := 0; i < len(pairs); i += 2 {
+			list = append(list, `"`+pairs[i]+`":{"type":"string","value":"`+pairs[i+1]+`"}`)
+		}
+		return `"attributes":{` + strings.Join(list, ",") + `}`
+	}
+	span := func(id, rest string) string {
+		return `{"trace_id":"` + traceA + `","span_id":"` + id + `","start_timestamp":1797946375,"end_timestamp":1797946376,` + rest + `}`
+	}
+	spans, err := sentry.DecodeSpans([]byte(`{"version":2,"items":[`+strings.Join([]string{
+		span("0000000000000001", `"name":"hazırlık","is_segment":false,`+attr("server.address", "web-01")),
+		span("0000000000000002", `"name":"SELECT 1","is_segment":false,`+attr("server.address", "db-01", "sentry.op", "db")),
+		span(spanA, `"name":"generic WSGI request","is_segment":true,`+attr("server.address", "web-01", "customer_id", "sivas", "tenant", "merkez",
+			"sentry.op", "http.server", "sentry.segment.name.source", "route", "http.request.method", "GET", "url.full", "http://web/borc/7?a=b")),
+	}, ",")+`]}`), 0)
+	if err != nil || len(spans) != 3 {
+		t.Fatalf("%d spans, %v", len(spans), err)
+	}
+	for _, s := range spans {
+		if r := s.Resource; r != spans[0].Resource || r.Customer != "sivas" || r.Tenant != "merkez" || r.ServerName != "web-01" {
+			t.Errorf("%s: %+v", s.Name, r)
+		}
+	}
+	if got := spans[1].Attributes["server.address"]; got != "db-01" {
+		t.Errorf("the address of the database became %v", got)
+	}
+	if s := spans[2]; s.Name != "GET /borc/7" || s.FixedName {
+		t.Errorf("request is called %q (fixed: %v)", s.Name, s.FixedName)
+	}
+}
+
 // TestGoSDKTraces lets the unmodified sentry-go SDK send a transaction, its
 // spans, a log line and an error of the same request.
 func TestGoSDKTraces(t *testing.T) {

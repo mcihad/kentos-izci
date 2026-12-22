@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -210,6 +211,7 @@ func DecodeTransaction(data []byte, drift time.Duration) ([]*trace.Span, error) 
 		setDefault(root.Attributes, "http.request.method", string(t.Request.Method))
 		setDefault(root.Attributes, "url.full", string(t.Request.URL))
 	}
+	nameSegment(root)
 	var response struct {
 		StatusCode integer `json:"status_code"`
 	}
@@ -263,6 +265,51 @@ type spanItem struct {
 	Data        map[string]any  `json:"data"`
 	SegmentID   text            `json:"segment_id"`
 	Platform    text            `json:"platform"`
+
+	// attrs holds Attributes and Data, decoded.
+	attrs map[string]any
+}
+
+func (s *spanItem) segment() bool {
+	return s.IsSegment.value || (s.SegmentID != "" && s.SegmentID == s.SpanID)
+}
+
+// shareSegmentContext gives the steps of a request the customer, tenant and
+// server of the request itself. Steps that ended before the application named
+// the customer lack it, and would look like those of another application.
+func shareSegmentContext(items []*spanItem) {
+	type key struct{ trace, segment text }
+	shared := map[key]map[string]string{}
+	for _, s := range items {
+		if !s.segment() {
+			continue
+		}
+		// The Python SDK has the name of its own host here; others have the
+		// address the client asked for.
+		if strings.HasPrefix(textAttr(s.attrs, "sentry.sdk.name"), "sentry.python") {
+			setDefault(s.attrs, serverKey, textAttr(s.attrs, "server.address"))
+			delete(s.attrs, "server.address")
+		}
+		values := map[string]string{serverKey: textAttr(s.attrs, serverKey)}
+		for _, keys := range [][]string{customerKeys, tenantKeys} {
+			for _, k := range keys {
+				setDefaultText(values, keys[0], textAttr(s.attrs, k))
+			}
+		}
+		shared[key{s.TraceID, s.SpanID}] = values
+	}
+	for _, s := range items {
+		values, ok := shared[key{s.TraceID, text(firstNonEmpty(string(s.SegmentID), textAttr(s.attrs, "sentry.segment.id")))}]
+		if !ok || s.segment() {
+			continue
+		}
+		if textAttr(s.attrs, "server.address") == values[serverKey] {
+			delete(s.attrs, "server.address")
+		}
+		for k, v := range values {
+			setDefault(s.attrs, k, v)
+		}
+	}
 }
 
 // DecodeSpans reads a "span" item: a list of spans, or one span from SDKs of
@@ -277,14 +324,25 @@ func DecodeSpans(data []byte, drift time.Duration) ([]*trace.Span, error) {
 	if list.Items == nil {
 		list.Items = []json.RawMessage{data}
 	}
-	resources := resourceCache{}
-	var out []*trace.Span
+	items := make([]*spanItem, 0, len(list.Items))
 	for _, raw := range list.Items {
 		var s spanItem
 		if unmarshalObject(raw, &s) != nil {
 			continue
 		}
-		if sp := convertSpanItem(&s, drift, resources); sp != nil {
+		s.attrs = typedAttributes(s.Attributes)
+		for k, v := range plainAttributes(s.Data) {
+			if _, taken := s.attrs[k]; !taken {
+				s.attrs[k] = v
+			}
+		}
+		items = append(items, &s)
+	}
+	shareSegmentContext(items)
+	resources := resourceCache{}
+	var out []*trace.Span
+	for _, s := range items {
+		if sp := convertSpanItem(s, drift, resources); sp != nil {
 			out = append(out, sp)
 		}
 	}
@@ -313,20 +371,17 @@ func convertSpanItem(s *spanItem, drift time.Duration, resources resourceCache) 
 			end = start
 		}
 	}
-	attrs := typedAttributes(s.Attributes)
-	for k, v := range plainAttributes(s.Data) {
-		if _, taken := attrs[k]; !taken {
-			attrs[k] = v
-		}
-	}
+	attrs := s.attrs
 	name := firstNonEmpty(string(s.Name), string(s.Description), textAttr(attrs, "sentry.description"))
 	sp := &trace.Span{Resource: resources.of(attrs, string(s.Platform)), TraceID: traceID, ID: id, Name: name,
 		Op: firstNonEmpty(string(s.Op), textAttr(attrs, "sentry.op")), Start: start.Add(drift), Duration: end.Sub(start), Attributes: attrs,
-		Segment: s.IsSegment.value || (s.SegmentID != "" && s.SegmentID == s.SpanID)}
+		Segment: s.segment()}
 	sp.ParentID, _ = trace.ParseSpanID(string(s.ParentSpanID))
 	if sp.Segment {
 		sp.FixedName = fixedSource(firstNonEmpty(textAttr(attrs, "sentry.segment.name.source"), textAttr(attrs, "sentry.span.source")))
+		nameSegment(sp)
 	}
+	nameCall(sp)
 	for _, l := range s.Links {
 		addLink(sp, string(l.TraceID), string(l.SpanID))
 	}
@@ -363,6 +418,10 @@ func DecodeLogs(data []byte, drift time.Duration) ([]*trace.Log, error) {
 			continue
 		}
 		attrs := typedAttributes(l.Attributes)
+		// On a log line this is the host that wrote it, not one that was
+		// called.
+		setDefault(attrs, serverKey, textAttr(attrs, "server.address"))
+		delete(attrs, "server.address")
 		row := &trace.Log{Body: string(l.Body), Severity: severityOf(int(l.SeverityNumber.value), string(l.Level)),
 			Logger:   firstNonEmpty(textAttr(attrs, "logger.name"), textAttr(attrs, "sentry.logger.name"), textAttr(attrs, "sentry.origin")),
 			Resource: resources.of(attrs, ""), Attributes: attrs}
@@ -462,6 +521,16 @@ func severityOf(number int, level string) int {
 	return base
 }
 
+// Attributes that name the server, customer and tenant of a span or log line.
+// Tags do not reach them in SDKs that stream spans; applications set these as
+// attributes, under the names they use for tags.
+const serverKey = "server_name"
+
+var (
+	customerKeys = []string{"customer", "customer_id", "customer.id", "izci.customer", "izci.customer_id"}
+	tenantKeys   = []string{"tenant", "tenant_id", "tenant.id", "izci.tenant", "izci.tenant_id"}
+)
+
 // resourceCache shares the resource of items that name the same one.
 type resourceCache map[string]*trace.Resource
 
@@ -483,15 +552,10 @@ func (c resourceCache) of(attrs map[string]any, platformName string) *trace.Reso
 	name := textAttr(attrs, "sentry.sdk.name")
 	r := &trace.Resource{
 		Environment: take("sentry.environment"), Release: take("sentry.release"),
-		ServerName: take("server.address.host", "sentry.server_name", "server_name"),
+		ServerName: take(serverKey, "sentry.server_name", "server.address.host"),
 		SDK:        strings.Trim(name+"/"+textAttr(attrs, "sentry.sdk.version"), "/"),
 		Service:    take("service.name"),
-		Customer:   take("customer", "customer.id", "izci.customer"), Tenant: take("tenant", "tenant.id", "izci.tenant"),
-	}
-	// Logs carry the host as "server.address"; on a span it is the address
-	// of the server that was called.
-	if r.ServerName == "" && textAttr(attrs, "sentry.message.template") != "" {
-		r.ServerName = take("server.address")
+		Customer:   take(customerKeys...), Tenant: take(tenantKeys...),
 	}
 	r.Platform = platform(platformName, &sdkInfo{Name: text(name)})
 	key := strings.Join([]string{r.Environment, r.Release, r.ServerName, r.SDK, r.Service, r.Customer, r.Tenant, r.Platform}, "\x00")
@@ -525,6 +589,44 @@ func fixedSource(source string) bool {
 		return false
 	}
 	return true
+}
+
+// nameSegment gives a request or page a name of its own. SDKs that stream
+// spans call every page "Pageload" and every request without a route "GET";
+// the Python SDK calls them "generic WSGI request".
+func nameSegment(s *trace.Span) {
+	if s.FixedName && !strings.HasPrefix(s.Name, "generic ") {
+		return
+	}
+	method := ""
+	switch s.Op {
+	case "http.server":
+		method = firstNonEmpty(textAttr(s.Attributes, "http.request.method"), textAttr(s.Attributes, "http.method"))
+	case "pageload", "navigation":
+	default:
+		return
+	}
+	path := textAttr(s.Attributes, "url.path")
+	if path == "" {
+		if u, err := url.Parse(textAttr(s.Attributes, "url.full")); err == nil {
+			path = u.EscapedPath()
+		}
+	}
+	s.NameByPath(method, path)
+}
+
+// nameCall shows the address of a request or file, of which SDKs that stream
+// spans name the host only: "GET api.example.com".
+func nameCall(s *trace.Span) {
+	if s.Op != "http.client" && !strings.HasPrefix(s.Op, "resource.") {
+		return
+	}
+	addr := textAttr(s.Attributes, "url.full")
+	if strings.Contains(s.Name, "/") || !strings.Contains(addr, "://") {
+		return
+	}
+	addr, _, _ = strings.Cut(addr, "?")
+	s.Name, s.FixedName = strings.TrimSpace(textAttr(s.Attributes, "http.request.method")+" "+addr), false
 }
 
 // finishSpan derives the kind, status and outcome of a span.
@@ -638,6 +740,12 @@ func plainAny(v any) (any, bool) {
 		return out, true
 	}
 	return anyString(v), true
+}
+
+func setDefaultText(values map[string]string, key, value string) {
+	if values[key] == "" && value != "" {
+		values[key] = value
+	}
 }
 
 func setDefault(attrs map[string]any, key, value string) {

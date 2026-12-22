@@ -15,6 +15,7 @@ Sentry.init({
 Sentry.setUser({ id: "3310" });
 Sentry.setTag("customer", "tokat-belediyesi");
 Sentry.setTag("customer_name", "Tokat Belediyesi");
+Sentry.setAttribute("customer", "tokat-belediyesi"); // for timings and logs
 
 function raporSablonu(ad) {
   throw new RangeError(`Rapor şablonu bulunamadı: ${ad}`);

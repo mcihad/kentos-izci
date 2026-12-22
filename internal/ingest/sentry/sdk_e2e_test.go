@@ -56,11 +56,11 @@ func TestSDKEnvelopesEndToEnd(t *testing.T) {
 	}
 	// Events are written in batches after the response; wait for them.
 	deadline := time.Now().Add(10 * time.Second)
-	for count(`SELECT count(*) FROM events`) < 27 && time.Now().Before(deadline) {
+	for count(`SELECT count(*) FROM events`) < 30 && time.Now().Before(deadline) {
 		time.Sleep(50 * time.Millisecond)
 	}
-	if n := count(`SELECT count(*) FROM events`); n != 27 {
-		t.Errorf("stored %d events, want 27 (every event item of the fixtures)", n)
+	if n := count(`SELECT count(*) FROM events`); n != 30 {
+		t.Errorf("stored %d events, want 30 (every event item of the fixtures)", n)
 	}
 	if n := count(`SELECT count(*) FROM event_attachments`); n != 5 {
 		t.Errorf("stored %d attachments, want 5", n)

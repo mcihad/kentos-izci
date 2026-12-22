@@ -15,13 +15,27 @@ Bu veriler hatalardan ayrı bir kuyrukta işlenir, ayrı sınırları ve kotası
 |---|---|---|
 | .NET | `o.TracesSampleRate = 1.0;` | `o.EnableLogs = true;` (`ILogger` kayıtları) |
 | JavaScript | `tracesSampleRate: 1.0`; tarayıcıda ayrıca `integrations: [Sentry.browserTracingIntegration()]` | `integrations: [Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] })]`; 10 ve öncesinde ayrıca `enableLogs: true` |
-| Python | `traces_sample_rate=1.0` | `integrations=[LoggingIntegration(capture_sentry_logs=True)]`; 2.68 öncesinde `enable_logs=True` |
+| Python | `traces_sample_rate=1.0` | `integrations=[LoggingIntegration(event_level=logging.ERROR)]`; 2.68–2.x sürümlerinde `LoggingIntegration(capture_sentry_logs=True)`, daha eskilerde `enable_logs=True` |
 | Flutter, Dart | `options.tracesSampleRate = 1.0;` | `options.enableLogs = true;` |
 | Go (`sentry-go`) | `EnableTracing: true, TracesSampleRate: 1.0` | Ayar gerekmez; `sentry.NewLogger` ya da `slog` bağlantısı kullanılınca gider |
 
 **Örnekleme oranını 1,0 bırakın.** Neyin uzun süre saklanacağına İzci karar verir: hatalı ve yavaş istekleri tutar, sıradan olanların çoğunu iki gün sonra siler. SDK ise kararı istek başlarken, sonucu bilmeden verir; oranı düşürürseniz hatalı isteklerin akışı da o oranda eksik kalır. Oranı yalnız [sınırlara](#sınırlar) takılıyorsanız düşürün.
 
-Müşteri ve tenant, hatalardaki [etiketlerden](sentry.md#müşteri-ve-tenant) okunur. Sentry SDK'sının OpenTelemetry kipi de (.NET'te `UseOtlp()`, Python'da `OTLPIntegration`) çalışır; SDK, OTLP adresini DSN'den kendisi bulur.
+Müşteri ve tenant, hatalardaki [etiketlerden](sentry.md#müşteri-ve-tenant) okunur. **Yeni SDK'lar etiketleri yalnız hatalara ekler:** `@sentry/*` 11 ve `sentry-sdk` 3 (ayrıca bütün sürümlerin logları) için aynı bilgiyi öznitelik olarak da verin, yoksa Performans sayfasında müşteri boş kalır:
+
+```js
+Sentry.setTag("customer", "sivas-belediyesi");       // hatalar
+Sentry.setAttribute("customer", "sivas-belediyesi"); // istekler ve loglar
+```
+
+```python
+sentry_sdk.set_tag("customer", "sivas-belediyesi")
+sentry_sdk.set_attribute("customer", "sivas-belediyesi")
+```
+
+SDK bir sayfaya ya da isteğe yalnız "Pageload" veya "GET" gibi genel bir ad verdiyse İzci adı adresten çıkarır ve içindeki kimlikleri gizler: `GET /borc/{id}`.
+
+Sentry SDK'sının OpenTelemetry kipi de (.NET'te `UseOtlp()`, Python'da `OTLPIntegration`) çalışır; SDK, OTLP adresini DSN'den kendisi bulur.
 
 ## OpenTelemetry ile
 

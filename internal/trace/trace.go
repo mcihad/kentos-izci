@@ -18,6 +18,7 @@ package trace
 
 import (
 	"encoding/hex"
+	"strings"
 	"time"
 )
 
@@ -147,6 +148,17 @@ type Span struct {
 	// FixedName is set when Name is known to hold no identifiers, such as a
 	// route pattern; other segment names have theirs replaced.
 	FixedName bool
+}
+
+// NameByPath names a request or page after its path when the SDK chose a name
+// that says nothing about it, such as the bare method. Identifiers in the
+// path are replaced later.
+func (s *Span) NameByPath(method, path string) {
+	path, _, _ = strings.Cut(path, "?")
+	if strings.Contains(s.Name, "/") || !strings.HasPrefix(path, "/") {
+		return
+	}
+	s.Name, s.FixedName = strings.TrimSpace(method+" "+path), false
 }
 
 // Event is something that happened during a span.

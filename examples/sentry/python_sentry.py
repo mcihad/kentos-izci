@@ -19,6 +19,7 @@ sentry_sdk.set_user({"id": "3310"})
 sentry_sdk.set_tag("customer", "sivas-belediyesi")
 sentry_sdk.set_tag("customer_name", "Sivas Belediyesi")
 sentry_sdk.set_tag("tenant", "sivas")
+sentry_sdk.set_attribute("customer", "sivas-belediyesi")  # for timings and logs
 
 
 def borc_hesapla(abone):

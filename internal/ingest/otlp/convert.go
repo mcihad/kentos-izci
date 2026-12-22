@@ -232,14 +232,7 @@ func nameSegment(s *trace.Span) {
 		s.Name, s.FixedName = strings.TrimSpace(method+" "+route), true
 		return
 	}
-	if strings.Contains(s.Name, "/") {
-		return
-	}
-	path := firstText(s.Attributes, "url.path", "http.target")
-	path, _, _ = strings.Cut(path, "?")
-	if path != "" {
-		s.Name = strings.TrimSpace(method + " " + path)
-	}
+	s.NameByPath(method, firstText(s.Attributes, "url.path", "http.target"))
 }
 
 // convertLogs reads the log records of a request.

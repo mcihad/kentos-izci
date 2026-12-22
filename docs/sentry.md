@@ -69,6 +69,7 @@ Sentry.init({
   integrations: [Sentry.feedbackIntegration()], // isteğe bağlı: geri bildirim düğmesi
 });
 Sentry.setTag("customer", musteri.kod);
+Sentry.setAttribute("customer", musteri.kod); // istek süreleri ve loglar için
 ```
 
 **Node.js (NestJS, Express)**
@@ -77,15 +78,28 @@ Sentry.setTag("customer", musteri.kod);
 const Sentry = require("@sentry/node");
 Sentry.init({ dsn: process.env.IZCI_DSN, environment: "production", release: "rapor@2.1.0", tracesSampleRate: 1.0 });
 Sentry.setTag("customer", "tokat-belediyesi");
+Sentry.setAttribute("customer", "tokat-belediyesi"); // istek süreleri ve loglar için
 ```
 
 **Python**
 
 ```python
+import logging, os
 import sentry_sdk
-sentry_sdk.init(dsn=os.environ["IZCI_DSN"], environment="production", release="tahsilat@3.0.1", traces_sample_rate=1.0)
+from sentry_sdk.integrations.logging import LoggingIntegration
+
+sentry_sdk.init(
+    dsn=os.environ["IZCI_DSN"],
+    environment="production",
+    release="tahsilat@3.0.1",
+    traces_sample_rate=1.0,
+    integrations=[LoggingIntegration(event_level=logging.ERROR)],
+)
 sentry_sdk.set_tag("customer", "sivas-belediyesi")
+sentry_sdk.set_attribute("customer", "sivas-belediyesi")  # istek süreleri ve loglar için
 ```
+
+`sentry-sdk` 3 ile `logger.error(…)` kayıtları kendiliğinden hata olmaz ve loglar gönderilmez; ikisini de yukarıdaki `LoggingIntegration` satırı açar. 2.x'te `logger.error(…)` bu satır olmadan da hata olur.
 
 **Flutter**
 
@@ -123,6 +137,8 @@ let _guard = sentry::init(("https://izk_…@izci.example.com/7", options));
 | `tenant_name` etiketi | `tenant.name` |
 | `izci.` önekli aynı etiketler | aynı alanlar |
 | `izci` adlı context (`{"customer": …, "tenant": …}`) | aynı alanlar (etiket yoksa) |
+
+İstek süreleri ve loglarda aynı adlar öznitelik olarak da okunur (`setAttribute`); bkz. [İzleme](izleme.md#sentry-sdksıyla).
 
 ## Hangi veri ne olur
 
