@@ -62,6 +62,7 @@ type Config struct {
 	Log       LogConfig
 	DB        DBConfig
 	Retention RetentionConfig
+	Trace     TraceConfig
 	Ingest    IngestConfig
 	Auth      AuthConfig
 	Telegram  TelegramConfig
@@ -121,6 +122,29 @@ type RetentionConfig struct {
 	Days int `env:"RETENTION_DAYS" envDefault:"90"`
 	// PremakeDays is how many future daily partitions are created ahead.
 	PremakeDays int `env:"PARTITION_PREMAKE_DAYS" envDefault:"7"`
+}
+
+// TraceConfig bounds the traces and log lines izci stores. None of it
+// affects errors. Every duration is also bounded by RETENTION_DAYS.
+type TraceConfig struct {
+	// Days is how long the steps of every trace are kept.
+	Days int `env:"TRACE_DAYS" envDefault:"2"`
+	// KeptDays is how long the traces of errors, failed and slow requests
+	// and of the sample are kept.
+	KeptDays int `env:"TRACE_KEPT_DAYS" envDefault:"30"`
+	// RequestDays is how long single requests are listed.
+	RequestDays int `env:"TRACE_REQUEST_DAYS" envDefault:"14"`
+	// LogDays is how long log lines from warning up are kept.
+	LogDays int `env:"LOG_DAYS" envDefault:"30"`
+	// SamplePercent of the ordinary traces are kept like slow ones.
+	SamplePercent float64 `env:"TRACE_SAMPLE_PERCENT" envDefault:"5"`
+	// SpansPerMinute is the default limit of trace steps per project.
+	SpansPerMinute int `env:"TRACE_SPANS_PER_MINUTE" envDefault:"120000"`
+	// LogsPerMinute is the default limit of log lines per project.
+	LogsPerMinute int `env:"TRACE_LOGS_PER_MINUTE" envDefault:"30000"`
+	// QueueMB bounds the memory of traces and log lines waiting to be
+	// written; what does not fit is refused.
+	QueueMB int `env:"TRACE_QUEUE_MB" envDefault:"64"`
 }
 
 // IngestConfig tunes the event pipeline.
@@ -584,6 +608,24 @@ func (c *Config) finalize() error {
 		if host, port, err := net.SplitHostPort(a); err != nil || host == "" || port == "" {
 			errs = append(errs, fmt.Errorf("UPTIME_REFERENCE_ADDRESSES must be a list of host:port, or off (got %q)", a))
 		}
+	}
+
+	for _, v := range []struct {
+		name     string
+		n        int
+		min, max int
+	}{
+		{"TRACE_DAYS", c.Trace.Days, 1, 90}, {"TRACE_KEPT_DAYS", c.Trace.KeptDays, 1, 3650},
+		{"TRACE_REQUEST_DAYS", c.Trace.RequestDays, 1, 3650}, {"LOG_DAYS", c.Trace.LogDays, 1, 3650},
+		{"TRACE_SPANS_PER_MINUTE", c.Trace.SpansPerMinute, 1, 100_000_000},
+		{"TRACE_LOGS_PER_MINUTE", c.Trace.LogsPerMinute, 1, 100_000_000}, {"TRACE_QUEUE_MB", c.Trace.QueueMB, 1, 4096},
+	} {
+		if v.n < v.min || v.n > v.max {
+			errs = append(errs, fmt.Errorf("%s must be between %d and %d (got %d)", v.name, v.min, v.max, v.n))
+		}
+	}
+	if !(c.Trace.SamplePercent >= 0 && c.Trace.SamplePercent <= 100) {
+		errs = append(errs, fmt.Errorf("TRACE_SAMPLE_PERCENT must be between 0 and 100 (got %v)", c.Trace.SamplePercent))
 	}
 
 	if c.Ingest.Ack != "durable" && c.Ingest.Ack != "async" {

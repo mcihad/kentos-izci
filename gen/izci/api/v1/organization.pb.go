@@ -343,6 +343,11 @@ type OrganizationLimits struct {
 	MaxMembers uint32 `protobuf:"varint,4,opt,name=max_members,json=maxMembers,proto3" json:"max_members,omitempty"`
 	// AI runs per calendar month.
 	MonthlyAiRuns uint32 `protobuf:"varint,5,opt,name=monthly_ai_runs,json=monthlyAiRuns,proto3" json:"monthly_ai_runs,omitempty"`
+	// Trace steps (spans) stored per calendar month. They never count toward
+	// monthly_events.
+	MonthlySpans uint64 `protobuf:"varint,6,opt,name=monthly_spans,json=monthlySpans,proto3" json:"monthly_spans,omitempty"`
+	// Log lines stored per calendar month.
+	MonthlyLogs   uint64 `protobuf:"varint,7,opt,name=monthly_logs,json=monthlyLogs,proto3" json:"monthly_logs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -408,6 +413,20 @@ func (x *OrganizationLimits) GetMaxMembers() uint32 {
 func (x *OrganizationLimits) GetMonthlyAiRuns() uint32 {
 	if x != nil {
 		return x.MonthlyAiRuns
+	}
+	return 0
+}
+
+func (x *OrganizationLimits) GetMonthlySpans() uint64 {
+	if x != nil {
+		return x.MonthlySpans
+	}
+	return 0
+}
+
+func (x *OrganizationLimits) GetMonthlyLogs() uint64 {
+	if x != nil {
+		return x.MonthlyLogs
 	}
 	return 0
 }
@@ -504,7 +523,15 @@ type DailyUsage struct {
 	// Events dropped by rate limits or quota.
 	RateLimited uint64 `protobuf:"varint,3,opt,name=rate_limited,json=rateLimited,proto3" json:"rate_limited,omitempty"`
 	// Events dropped by project filters.
-	Filtered      uint64 `protobuf:"varint,4,opt,name=filtered,proto3" json:"filtered,omitempty"`
+	Filtered uint64 `protobuf:"varint,4,opt,name=filtered,proto3" json:"filtered,omitempty"`
+	// Trace steps (spans) stored.
+	Spans uint64 `protobuf:"varint,5,opt,name=spans,proto3" json:"spans,omitempty"`
+	// Trace steps dropped by rate limits or quota.
+	SpansDropped uint64 `protobuf:"varint,6,opt,name=spans_dropped,json=spansDropped,proto3" json:"spans_dropped,omitempty"`
+	// Log lines stored.
+	Logs uint64 `protobuf:"varint,7,opt,name=logs,proto3" json:"logs,omitempty"`
+	// Log lines dropped by rate limits or quota.
+	LogsDropped   uint64 `protobuf:"varint,8,opt,name=logs_dropped,json=logsDropped,proto3" json:"logs_dropped,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -563,6 +590,34 @@ func (x *DailyUsage) GetRateLimited() uint64 {
 func (x *DailyUsage) GetFiltered() uint64 {
 	if x != nil {
 		return x.Filtered
+	}
+	return 0
+}
+
+func (x *DailyUsage) GetSpans() uint64 {
+	if x != nil {
+		return x.Spans
+	}
+	return 0
+}
+
+func (x *DailyUsage) GetSpansDropped() uint64 {
+	if x != nil {
+		return x.SpansDropped
+	}
+	return 0
+}
+
+func (x *DailyUsage) GetLogs() uint64 {
+	if x != nil {
+		return x.Logs
+	}
+	return 0
+}
+
+func (x *DailyUsage) GetLogsDropped() uint64 {
+	if x != nil {
+		return x.LogsDropped
 	}
 	return 0
 }
@@ -1598,7 +1653,16 @@ type GetUsageResponse struct {
 	Days []*DailyUsage `protobuf:"bytes,7,rep,name=days,proto3" json:"days,omitempty"`
 	// Events of this month dropped by rate limits or quota, by project and
 	// reason, largest loss first.
-	Rejections    []*ProjectRejections `protobuf:"bytes,8,rep,name=rejections,proto3" json:"rejections,omitempty"`
+	Rejections []*ProjectRejections `protobuf:"bytes,8,rep,name=rejections,proto3" json:"rejections,omitempty"`
+	// Trace steps (spans) stored this month. Traces and logs have limits of
+	// their own and never use up those of events.
+	Spans uint64 `protobuf:"varint,9,opt,name=spans,proto3" json:"spans,omitempty"`
+	// Trace steps dropped by rate limits or quota this month.
+	SpansDropped uint64 `protobuf:"varint,10,opt,name=spans_dropped,json=spansDropped,proto3" json:"spans_dropped,omitempty"`
+	// Log lines stored this month.
+	Logs uint64 `protobuf:"varint,11,opt,name=logs,proto3" json:"logs,omitempty"`
+	// Log lines dropped by rate limits or quota this month.
+	LogsDropped   uint64 `protobuf:"varint,12,opt,name=logs_dropped,json=logsDropped,proto3" json:"logs_dropped,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1687,6 +1751,34 @@ func (x *GetUsageResponse) GetRejections() []*ProjectRejections {
 		return x.Rejections
 	}
 	return nil
+}
+
+func (x *GetUsageResponse) GetSpans() uint64 {
+	if x != nil {
+		return x.Spans
+	}
+	return 0
+}
+
+func (x *GetUsageResponse) GetSpansDropped() uint64 {
+	if x != nil {
+		return x.SpansDropped
+	}
+	return 0
+}
+
+func (x *GetUsageResponse) GetLogs() uint64 {
+	if x != nil {
+		return x.Logs
+	}
+	return 0
+}
+
+func (x *GetUsageResponse) GetLogsDropped() uint64 {
+	if x != nil {
+		return x.LogsDropped
+	}
+	return 0
 }
 
 // ListAuditLogRequest pages through the audit log.
@@ -1911,27 +2003,33 @@ const file_izci_api_v1_organization_proto_rawDesc = "" +
 	"ai_enabled\x18\x05 \x01(\bR\taiEnabled\x12.\n" +
 	"\x0etoken_max_days\x18\x06 \x01(\rB\b\xbaH\x05*\x03\x18\xc2\x1cR\ftokenMaxDays\x120\n" +
 	"\x0ftoken_idle_days\x18\a \x01(\rB\b\xbaH\x05*\x03\x18\xc2\x1cR\rtokenIdleDays\x12/\n" +
-	"\x0eretention_days\x18\b \x01(\rB\b\xbaH\x05*\x03\x18\xc2\x1cR\rretentionDays\"\xce\x01\n" +
+	"\x0eretention_days\x18\b \x01(\rB\b\xbaH\x05*\x03\x18\xc2\x1cR\rretentionDays\"\x96\x02\n" +
 	"\x12OrganizationLimits\x12%\n" +
 	"\x0emonthly_events\x18\x01 \x01(\x04R\rmonthlyEvents\x12%\n" +
 	"\x0eretention_days\x18\x02 \x01(\rR\rretentionDays\x12!\n" +
 	"\fmax_projects\x18\x03 \x01(\rR\vmaxProjects\x12\x1f\n" +
 	"\vmax_members\x18\x04 \x01(\rR\n" +
 	"maxMembers\x12&\n" +
-	"\x0fmonthly_ai_runs\x18\x05 \x01(\rR\rmonthlyAiRuns\"\xfe\x01\n" +
+	"\x0fmonthly_ai_runs\x18\x05 \x01(\rR\rmonthlyAiRuns\x12#\n" +
+	"\rmonthly_spans\x18\x06 \x01(\x04R\fmonthlySpans\x12!\n" +
+	"\fmonthly_logs\x18\a \x01(\x04R\vmonthlyLogs\"\xfe\x01\n" +
 	"\x06Member\x12(\n" +
 	"\x04user\x18\x01 \x01(\v2\x14.izci.api.v1.UserRefR\x04user\x12%\n" +
 	"\x04role\x18\x02 \x01(\x0e2\x11.izci.api.v1.RoleR\x04role\x127\n" +
 	"\tjoined_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bjoinedAt\x12<\n" +
 	"\flast_seen_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"lastSeenAt\x12,\n" +
-	"\x12two_factor_enabled\x18\x05 \x01(\bR\x10twoFactorEnabled\"{\n" +
+	"\x12two_factor_enabled\x18\x05 \x01(\bR\x10twoFactorEnabled\"\xed\x01\n" +
 	"\n" +
 	"DailyUsage\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12\x1a\n" +
 	"\baccepted\x18\x02 \x01(\x04R\baccepted\x12!\n" +
 	"\frate_limited\x18\x03 \x01(\x04R\vrateLimited\x12\x1a\n" +
-	"\bfiltered\x18\x04 \x01(\x04R\bfiltered\"\xc7\x01\n" +
+	"\bfiltered\x18\x04 \x01(\x04R\bfiltered\x12\x14\n" +
+	"\x05spans\x18\x05 \x01(\x04R\x05spans\x12#\n" +
+	"\rspans_dropped\x18\x06 \x01(\x04R\fspansDropped\x12\x12\n" +
+	"\x04logs\x18\a \x01(\x04R\x04logs\x12!\n" +
+	"\flogs_dropped\x18\b \x01(\x04R\vlogsDropped\"\xc7\x01\n" +
 	"\x11ProjectRejections\x121\n" +
 	"\aproject\x18\x01 \x01(\v2\x17.izci.api.v1.ProjectRefR\aproject\x124\n" +
 	"\x06reason\x18\x02 \x01(\x0e2\x1c.izci.api.v1.RejectionReasonR\x06reason\x12\x14\n" +
@@ -1997,7 +2095,7 @@ const file_izci_api_v1_organization_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06userId\"\x16\n" +
 	"\x14RemoveMemberResponse\"M\n" +
 	"\x0fGetUsageRequest\x12:\n" +
-	"\x05month\x18\x01 \x01(\tB$\xbaH!r\x1f2\x1d^$|^[0-9]{4}-(0[1-9]|1[0-2])$R\x05month\"\xe9\x02\n" +
+	"\x05month\x18\x01 \x01(\tB$\xbaH!r\x1f2\x1d^$|^[0-9]{4}-(0[1-9]|1[0-2])$R\x05month\"\xdb\x03\n" +
 	"\x10GetUsageResponse\x12\x14\n" +
 	"\x05month\x18\x01 \x01(\tR\x05month\x12'\n" +
 	"\x0fevents_accepted\x18\x02 \x01(\x04R\x0eeventsAccepted\x12.\n" +
@@ -2008,7 +2106,12 @@ const file_izci_api_v1_organization_proto_rawDesc = "" +
 	"\x04days\x18\a \x03(\v2\x17.izci.api.v1.DailyUsageR\x04days\x12>\n" +
 	"\n" +
 	"rejections\x18\b \x03(\v2\x1e.izci.api.v1.ProjectRejectionsR\n" +
-	"rejections\"Z\n" +
+	"rejections\x12\x14\n" +
+	"\x05spans\x18\t \x01(\x04R\x05spans\x12#\n" +
+	"\rspans_dropped\x18\n" +
+	" \x01(\x04R\fspansDropped\x12\x12\n" +
+	"\x04logs\x18\v \x01(\x04R\x04logs\x12!\n" +
+	"\flogs_dropped\x18\f \x01(\x04R\vlogsDropped\"Z\n" +
 	"\x13ListAuditLogRequest\x12$\n" +
 	"\tpage_size\x18\x01 \x01(\rB\a\xbaH\x04*\x02\x18dR\bpageSize\x12\x1d\n" +
 	"\n" +

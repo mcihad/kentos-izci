@@ -523,6 +523,20 @@ export function Usage() {
           />
         </section>
       ) : null}
+      {u.spans + u.spansDropped + u.logs + u.logsDropped > 0n ? (
+        <section>
+          <h2 className="font-semibold text-md text-strong">Performans izleri ve loglar</h2>
+          <p className="mt-0.5 mb-3 max-w-prose text-muted-foreground text-sm">
+            İsteklerin adımları ve log satırları olay kotasından düşülmez; sınırları ayrıdır.
+          </p>
+          <DescriptionList layout="grid" columns={2}>
+            <DescriptionItem label="Saklanan adım">{formatNumber(u.spans)}</DescriptionItem>
+            <DescriptionItem label="Sınıra takılan adım">{formatNumber(u.spansDropped)}</DescriptionItem>
+            <DescriptionItem label="Saklanan log satırı">{formatNumber(u.logs)}</DescriptionItem>
+            <DescriptionItem label="Sınıra takılan log satırı">{formatNumber(u.logsDropped)}</DescriptionItem>
+          </DescriptionList>
+        </section>
+      ) : null}
       {u.limits ? (
         <section>
           <h2 className="mb-3 font-semibold text-md text-strong">Plan sınırları</h2>
@@ -538,6 +552,12 @@ export function Usage() {
             </DescriptionItem>
             <DescriptionItem label="Proje">{u.limits.maxProjects || "Sınırsız"}</DescriptionItem>
             <DescriptionItem label="Üye">{u.limits.maxMembers || "Sınırsız"}</DescriptionItem>
+            <DescriptionItem label="Aylık performans adımı">
+              {u.limits.monthlySpans ? formatNumber(u.limits.monthlySpans) : "Sınırsız"}
+            </DescriptionItem>
+            <DescriptionItem label="Aylık log satırı">
+              {u.limits.monthlyLogs ? formatNumber(u.limits.monthlyLogs) : "Sınırsız"}
+            </DescriptionItem>
           </DescriptionList>
         </section>
       ) : null}

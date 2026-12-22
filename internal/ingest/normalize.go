@@ -1,8 +1,10 @@
 package ingest
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"net/netip"
 	"net/url"
@@ -102,8 +104,11 @@ type Processed struct {
 	Unhandled   bool
 	Score       int16
 	Tags        map[string]string
-	Warnings    []string
-	Payload     []byte
+	// TraceID is the 16-byte id of the trace the event belongs to, nil when
+	// it has none.
+	TraceID  []byte
+	Warnings []string
+	Payload  []byte
 }
 
 var payloadJSON = protojson.MarshalOptions{UseProtoNames: true}
@@ -231,6 +236,7 @@ func Normalize(ev *ingestv1.Event, opt NormalizeOptions) (*Processed, error) {
 	if r := ev.GetRequest(); r != nil {
 		p.URL = r.GetUrl()
 	}
+	p.TraceID = traceIDOf(ev)
 	p.Tags = facetTags(ev, p)
 	p.Score = score(ev, p)
 
@@ -853,6 +859,15 @@ func applyIPPrivacy(ev *ingestv1.Event, p *Processed, mode apiv1.IpStorage) {
 			}
 		}
 	}
+}
+
+// traceIDOf reads the trace id of the event's trace context.
+func traceIDOf(ev *ingestv1.Event) []byte {
+	id, err := hex.DecodeString(ev.GetContexts().GetTrace().GetTraceId())
+	if err != nil || len(id) != 16 || bytes.Equal(id, make([]byte, 16)) {
+		return nil
+	}
+	return id
 }
 
 func isUnhandled(ev *ingestv1.Event) bool {

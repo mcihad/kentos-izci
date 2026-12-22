@@ -2,7 +2,7 @@
 
 İzci, Sentry SDK'larının kullandığı protokolü anlar. Sentry SDK'sı kullanan bir uygulamayı İzci'ye bağlamak için **yalnız DSN'i değiştirmek** yeter; kod değişmez. Sentry olayları İzci olay modeline çevrilir ve gRPC ile gelen olaylarla aynı yoldan geçer: aynı gruplama, uyarılar, müşteri analizi ve yapay zekâ.
 
-Hatalar dışında SDK'ların hata izleme için gönderdikleri de saklanır: **ekler** (ekran görüntüsü, günlük dosyası), **kullanıcı geri bildirimi**, **oturumlar** (sürüm sağlığı) ve zamanlanmış görevlerin **check-in**'leri ([cron izleme](cron.md)).
+Hatalar dışında SDK'ların gönderdikleri de saklanır: **ekler** (ekran görüntüsü, günlük dosyası), **kullanıcı geri bildirimi**, **oturumlar** (sürüm sağlığı), zamanlanmış görevlerin **check-in**'leri ([cron izleme](cron.md)), **performans izleri** ve **loglar** ([izleme](izleme.md)).
 
 ## Denenmiş SDK'lar
 
@@ -10,13 +10,13 @@ Uyumluluk, gerçek SDK'ların gönderdiği zarflarla denenir. Bu zarflar depoda 
 
 | SDK | Sürüm | Denenenler |
 |---|---|---|
-| Sentry .NET (konsol, ASP.NET Core) | 6.11.1, 7.0.1 | istisna zinciri, `AggregateException`, `ILogger` hataları, istek bilgisi, ek, geri bildirim, oturum, yakalanmamış çökme, cron kontrolü |
+| Sentry .NET (konsol, ASP.NET Core) | 6.11.1, 7.0.1 | istisna zinciri, `AggregateException`, `ILogger` hataları, istek bilgisi, ek, geri bildirim, oturum, yakalanmamış çökme, cron kontrolü, işlem ve span'ler, loglar |
 | `@sentry/browser` | 11.0.0 | yakalanan ve yakalanmamış hata, reddedilen promise, geri bildirim, oturum |
 | `@sentry/node` | 11.0.0 | hata, ek, geri bildirim, oturum, span |
 | `sentry-python` | 2.70.0 | hata (kod bağlamı ve yerel değişkenlerle), ek, işlem |
-| `sentry` (Dart, Flutter'ın temeli) | 9.30.1 | hata, ek, geri bildirim |
+| `sentry` (Dart, Flutter'ın temeli) | 9.30.1 | hata, ek, geri bildirim, işlem ve span'ler, log |
 | `sentry` (Rust) | 0.49.3 | hata, mesaj, panic |
-| `sentry-go` | 0.49.0 | hata, mesaj, panic |
+| `sentry-go` | 0.50.1 | hata, mesaj, panic, işlem ve span'ler, log |
 
 PHP, Ruby, Java/Android ve Apple SDK'ları gerçek SDK ile denenmedi. `sentry-php`'nin kendine özgü biçimleri (dizi olarak gelen başlıklar, boş nesne yerine `[]`, mesajlarda olay düzeyindeki `stacktrace`) elle hazırlanmış örneklerle sınanır.
 
@@ -42,7 +42,8 @@ builder.WebHost.UseSentry(o =>
     o.Environment = "production";
     o.Release = "kalem@1.4.2";
     o.SendDefaultPii = true;   // kullanıcı IP'si ve istek başlıkları
-    o.TracesSampleRate = 0;    // İzci performans verisi saklamaz
+    o.TracesSampleRate = 1.0;  // istek akışı ve Performans sayfası
+    o.EnableLogs = true;       // ILogger satırları isteğin yanında
 });
 
 // İstek boyunca müşteri ve tenant:
@@ -74,7 +75,7 @@ Sentry.setTag("customer", musteri.kod);
 
 ```js
 const Sentry = require("@sentry/node");
-Sentry.init({ dsn: process.env.IZCI_DSN, environment: "production", release: "rapor@2.1.0", tracesSampleRate: 0 });
+Sentry.init({ dsn: process.env.IZCI_DSN, environment: "production", release: "rapor@2.1.0", tracesSampleRate: 1.0 });
 Sentry.setTag("customer", "tokat-belediyesi");
 ```
 
@@ -82,7 +83,7 @@ Sentry.setTag("customer", "tokat-belediyesi");
 
 ```python
 import sentry_sdk
-sentry_sdk.init(dsn=os.environ["IZCI_DSN"], environment="production", release="tahsilat@3.0.1", traces_sample_rate=0)
+sentry_sdk.init(dsn=os.environ["IZCI_DSN"], environment="production", release="tahsilat@3.0.1", traces_sample_rate=1.0)
 sentry_sdk.set_tag("customer", "sivas-belediyesi")
 ```
 
@@ -134,9 +135,11 @@ let _guard = sentry::init(("https://izk_…@izci.example.com/7", options));
 | İstemci raporu (`client_report`) | SDK'nın göndermeden attığı verinin sayısı, [metrik](operasyon.md#metrikler) olarak. |
 | Kaynak eşlemesi ve sembol bilgisi (`debug_meta`): debug kimlikli betikler, Flutter uygulama görüntüsü | Yığın izleri yüklenen kaynak eşlemeleri ve sembol dosyalarıyla özgün koda çevrilir; bkz. [Kaynak eşlemeleri ve semboller](kaynak-eslemeleri.md). |
 | Cron kontrolü (`check_in`): `CaptureCheckIn`, `withMonitor`, `@monitor` | **Zamanlanmış görevler**: çalışmalar, kaçırılan ve zaman aşımına uğrayan çalışmalar; sorun olunca hata kaydı ve uyarı. Bkz. [Zamanlanmış görev izleme](cron.md). |
-| Performans işlemleri ve span'ler, profiller, oturum kayıtları (replay), loglar | Kabul edilir, saklanmaz. Bunlar Sentry'nin hata izleme dışındaki ürünleridir. |
+| Performans işlemleri ve span'ler (`transaction`, `span`) | Hatanın sayfasında **İstek akışı**, toplu hâlde **Performans** sayfası. Bkz. [İzleme](izleme.md). |
+| Loglar (`log`, `otel_log`) | İsteğin akışında, adımların altında. Varsayılan olarak uyarı ve üstü saklanır. |
+| Profiller, oturum kayıtları (replay), metrikler | Kabul edilir, saklanmaz. |
 
-Saklanmayan öğeler için SDK hata almaz. Ağ trafiğini azaltmak için örneklemeyi kapatın (`TracesSampleRate = 0`, `replaysSessionSampleRate: 0` gibi).
+Saklanmayan öğeler için SDK hata almaz. Ağ trafiğini azaltmak için bunları SDK'da kapatın (`profilesSampleRate: 0`, `replaysSessionSampleRate: 0` gibi).
 
 ### Ekler
 
@@ -189,7 +192,7 @@ Sentry'nin kendi sunucusu gibi İzci de olayı tek bir hatalı alan yüzünden r
 - **Alanlar:** Sayı ya da doğru/yanlış değeri metin beklenen yerde metne çevrilir (`release: 12`, `fingerprint: ["sipariş", 5]`). Uymayan değer atılır, olayın kalanı saklanır. Listelerde yalnız bozuk öğe atlanır.
 - **Zarf öğeleri:** Okunamayan bir öğe (ör. bozuk bir oturum) atlanır, diğerleri işlenir ve `izci_sentry_items_invalid_total` [metriği](operasyon.md#metrikler) artar. SDK yalnız olayın kendisi ya da zarftaki hiçbir öğe okunamadığında `400` alır.
 - **NUL karakterleri** (`\u0000`, ör. PHP'nin anonim sınıf adlarında) metinlerden çıkarılır; PostgreSQL bunları saklayamaz.
-- **Performans işlemleri** eski SDK'lardaki gibi `/store/` adresine gelirse kabul edilir, saklanmaz.
+- **Performans işlemleri** eski SDK'lardaki gibi `/store/` adresine gelirse zarfla gelenler gibi işlenir.
 
 ## Uç noktalar
 
@@ -198,6 +201,7 @@ Sentry'nin kendi sunucusu gibi İzci de olayı tek bir hatalı alan yüzünden r
 | `POST /api/{proje}/envelope/` | Güncel SDK'ların kullandığı zarf (envelope) biçimi. |
 | `POST /api/{proje}/store/` | Eski SDK'ların tek olay biçimi. |
 | `POST /api/{proje}/cron/{izleyici}/{anahtar}/` | SDK'sı olmayan işler için check-in (GET de kabul edilir); bkz. [HTTP ile](cron.md#http-ile). |
+| `POST /api/{proje}/integration/otlp/v1/traces`, `…/logs` | SDK'nın OpenTelemetry kipi; bkz. [İzleme](izleme.md#opentelemetry-ile). |
 | `/api/0/…` | `sentry-cli` ve derleme eklentilerinin yükleme uçları; bkz. [Kaynak eşlemeleri](kaynak-eslemeleri.md#uç-noktalar). |
 
 Anahtar şu sırayla aranır: `X-Sentry-Auth` başlığındaki `sentry_key`, `Authorization`, `?sentry_key=` sorgu parametresi, zarf başlığındaki `dsn`. Gövde `gzip`, `deflate`, `br` ya da `zstd` ile sıkıştırılabilir; sıkıştırılmış gövde 20 MiB, açılmış hâli 40 MiB ile sınırlıdır. Bir zarf en çok 100 olay taşır.
@@ -210,11 +214,13 @@ Anahtar şu sırayla aranır: `X-Sentry-Auth` başlığındaki `sentry_key`, `Au
 
 Sınır aşılırsa İzci `429` ile birlikte Sentry SDK'larının anladığı başlıkları döner: `Retry-After` ve `X-Sentry-Rate-Limits`. Başlık hata ve ek kategorilerini kapsar; SDK'lar bu süre boyunca gönderimi kendiliğinden erteler ve o sırada oluşan olayları atar.
 
+Performans izlerinin ve logların [sınırları ayrıdır](izleme.md#sınırlar). Onlar aşılınca başlık yalnız `transaction`, `span` ya da `log_item` kategorilerini kapsar; hatalar gelmeye devam eder.
+
 Organizasyonun aylık kotası dolduğunda bekleme süresi en çok bir saattir. Yönetici kotayı yükseltirse uygulamalar en geç bir saat içinde yeniden göndermeye başlar; yeniden başlatmak gerekmez. Kayıplar [bildirilir](bildirimler.md#kota-ve-kayıp-uyarıları).
 
 ## Sınırlamalar
 
 - **Sembol çözme kısmen var:** JavaScript kaynak eşlemeleri ile Flutter ve Dart sembol dosyaları işlenir ([Kaynak eşlemeleri ve semboller](kaynak-eslemeleri.md)). .NET PDB yüklemeleri (`SentryUploadSymbols`), Android ProGuard/R8 eşlemeleri ve diğer yerel sembol dosyaları işlenmez; PDB'leri uygulamayla dağıtmayan .NET uygulamalarında satır numarası olmaz.
-- **Ek uç noktalar yok:** CSP raporları (`/api/{proje}/security/`), minidump (`/api/{proje}/minidump/`), Unreal ve OTLP uç noktaları sunulmaz.
+- **Ek uç noktalar yok:** CSP raporları (`/api/{proje}/security/`), minidump (`/api/{proje}/minidump/`) ve Unreal uç noktaları sunulmaz.
 - **Eski rapor penceresi yok:** JavaScript SDK'sının `showReportDialog()` penceresi Sentry'nin sunduğu bir sayfayı yükler; İzci'de çalışmaz. Yerine geri bildirim düğmesini (`feedbackIntegration`) ya da `captureFeedback` çağrısını kullanın.
 - **Sentry'nin web API'si kısmen var:** Yalnız `sentry-cli`, derleme eklentileri ve `sentry_dart_plugin`'in kaynak eşlemesi, sembol, sürüm ve dağıtım yüklemek için kullandığı uçlar sunulur ([Uç noktalar](kaynak-eslemeleri.md#uç-noktalar)). Hataları ya da olayları okuyan Sentry API'leri yoktur; bunun için İzci'nin kendi API'si ve [MCP sunucusu](mcp.md) vardır.

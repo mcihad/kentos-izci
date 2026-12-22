@@ -168,6 +168,13 @@ message OrganizationLimits {
 
   // AI runs per calendar month.
   uint32 monthly_ai_runs = 5;
+
+  // Trace steps (spans) stored per calendar month. They never count toward
+  // monthly_events.
+  uint64 monthly_spans = 6;
+
+  // Log lines stored per calendar month.
+  uint64 monthly_logs = 7;
 }
 
 // Member is a user's membership in the organization.
@@ -201,6 +208,18 @@ message DailyUsage {
 
   // Events dropped by project filters.
   uint64 filtered = 4;
+
+  // Trace steps (spans) stored.
+  uint64 spans = 5;
+
+  // Trace steps dropped by rate limits or quota.
+  uint64 spans_dropped = 6;
+
+  // Log lines stored.
+  uint64 logs = 7;
+
+  // Log lines dropped by rate limits or quota.
+  uint64 logs_dropped = 8;
 }
 
 // RejectionReason is why izci did not store an event it received.
@@ -410,6 +429,19 @@ message GetUsageResponse {
   // Events of this month dropped by rate limits or quota, by project and
   // reason, largest loss first.
   repeated ProjectRejections rejections = 8;
+
+  // Trace steps (spans) stored this month. Traces and logs have limits of
+  // their own and never use up those of events.
+  uint64 spans = 9;
+
+  // Trace steps dropped by rate limits or quota this month.
+  uint64 spans_dropped = 10;
+
+  // Log lines stored this month.
+  uint64 logs = 11;
+
+  // Log lines dropped by rate limits or quota this month.
+  uint64 logs_dropped = 12;
 }
 
 // ListAuditLogRequest pages through the audit log.

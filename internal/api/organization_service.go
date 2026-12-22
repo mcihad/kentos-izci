@@ -418,7 +418,7 @@ func (s *OrganizationServer) GetUsage(ctx context.Context, req *connect.Request[
 	err = s.inOrg(ctx, func(tx pgx.Tx, t *auth.Tenant) error {
 		out.Limits = t.Org.Limits
 		rows, err := tx.Query(ctx, `
-			SELECT day, accepted, rate_limited, filtered, ai_runs FROM usage_daily
+			SELECT day, accepted, rate_limited, filtered, ai_runs, spans, spans_dropped, logs, logs_dropped FROM usage_daily
 			WHERE org_id = $1 AND day >= $2 AND day < $3 ORDER BY day`, t.OrgID(), start, start.AddDate(0, 1, 0))
 		if err != nil {
 			return err
@@ -428,7 +428,7 @@ func (s *OrganizationServer) GetUsage(ctx context.Context, req *connect.Request[
 			var day time.Time
 			var d apiv1.DailyUsage
 			var ai int32
-			if err := rows.Scan(&day, &d.Accepted, &d.RateLimited, &d.Filtered, &ai); err != nil {
+			if err := rows.Scan(&day, &d.Accepted, &d.RateLimited, &d.Filtered, &ai, &d.Spans, &d.SpansDropped, &d.Logs, &d.LogsDropped); err != nil {
 				return err
 			}
 			d.Date = day.Format("2006-01-02")
@@ -437,6 +437,10 @@ func (s *OrganizationServer) GetUsage(ctx context.Context, req *connect.Request[
 			out.EventsRateLimited += d.RateLimited
 			out.EventsFiltered += d.Filtered
 			out.AiRuns += uint32(ai)
+			out.Spans += d.Spans
+			out.SpansDropped += d.SpansDropped
+			out.Logs += d.Logs
+			out.LogsDropped += d.LogsDropped
 		}
 		if err := rows.Err(); err != nil {
 			return err

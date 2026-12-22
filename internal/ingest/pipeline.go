@@ -208,7 +208,7 @@ func (pl *Pipeline) runShard(idx int, ch chan *job) {
 func (pl *Pipeline) flush(shard int, jobs []*job) {
 	start := time.Now()
 	b, err := pl.writeWithRetry(jobs)
-	if err != nil && len(jobs) > 1 && !isTransient(err) {
+	if err != nil && len(jobs) > 1 && !IsTransient(err) {
 		pl.log.Warn("ingest batch failed, retrying events individually", slog.Int("shard", shard), slog.Int("events", len(jobs)), slog.Any("err", err))
 		for _, j := range jobs {
 			pl.flush(shard, []*job{j})
@@ -259,15 +259,15 @@ func (pl *Pipeline) writeWithRetry(jobs []*job) (*Batch, error) {
 			return b, nil
 		}
 		lastErr = err
-		if !isTransient(err) {
+		if !IsTransient(err) {
 			return nil, err
 		}
 	}
 	return nil, lastErr
 }
 
-// isTransient reports whether retrying the same batch may succeed.
-func isTransient(err error) bool {
+// IsTransient reports whether retrying the same batch may succeed.
+func IsTransient(err error) bool {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
 		switch pgErr.Code {

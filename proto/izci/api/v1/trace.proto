@@ -1,0 +1,499 @@
+syntax = "proto3";
+
+package izci.api.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "izci/api/v1/common.proto";
+import "izci/ingest/v1/event.proto";
+
+// TraceService reads what requests did: their steps (spans), their log
+// lines, and how long the endpoints of the applications take. The data comes
+// from Sentry SDKs and from OpenTelemetry.
+service TraceService {
+  // GetTrace returns the steps, log lines and errors of one trace, across
+  // all projects of the organization. A trace izci has nothing of is an
+  // empty response, not an error: old traces are removed, and SDKs send only
+  // a share of them. Requires ROLE_VIEWER.
+  rpc GetTrace(GetTraceRequest) returns (GetTraceResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // ListEndpoints returns the endpoints that answered requests in a period,
+  // with how many, how fast and how many failed. Requires ROLE_VIEWER.
+  rpc ListEndpoints(ListEndpointsRequest) returns (ListEndpointsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // GetEndpoint returns the numbers of one endpoint over time and per
+  // customer. Requires ROLE_VIEWER.
+  rpc GetEndpoint(GetEndpointRequest) returns (GetEndpointResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // ListEndpointRequests returns single requests of an endpoint. They are
+  // kept for a shorter time than the numbers (TRACE_REQUEST_DAYS). Requires
+  // ROLE_VIEWER.
+  rpc ListEndpointRequests(ListEndpointRequestsRequest) returns (ListEndpointRequestsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// SpanKind is the role of a step, as in OpenTelemetry.
+enum SpanKind {
+  // Not known.
+  SPAN_KIND_UNSPECIFIED = 0;
+  // Work inside the service.
+  SPAN_KIND_INTERNAL = 1;
+  // A request the service answered.
+  SPAN_KIND_SERVER = 2;
+  // A call to another system, such as a database.
+  SPAN_KIND_CLIENT = 3;
+  // A message put into a queue.
+  SPAN_KIND_PRODUCER = 4;
+  // A message taken from a queue.
+  SPAN_KIND_CONSUMER = 5;
+}
+
+// SpanStatus is the outcome of a step.
+enum SpanStatus {
+  // Not reported; usually everything went well.
+  SPAN_STATUS_UNSPECIFIED = 0;
+  // Reported as successful.
+  SPAN_STATUS_OK = 1;
+  // Reported as failed.
+  SPAN_STATUS_ERROR = 2;
+}
+
+// Span is one timed step of a trace.
+message Span {
+  // Span id, 16 hexadecimal characters.
+  string id = 1;
+
+  // Id of the step this one is part of; empty for the first one. The parent
+  // may be missing from the trace.
+  string parent_id = 2;
+
+  // Short description, e.g. "GET /api/orders/{id}" or a query without its
+  // values.
+  string name = 3;
+
+  // Kind of work, e.g. "http.server", "db.query" or "http.client".
+  string op = 4;
+
+  // Role of the step.
+  SpanKind kind = 5;
+
+  // Outcome of the step.
+  SpanStatus status = 6;
+
+  // What the application said about the outcome.
+  string status_message = 7;
+
+  // When the step began.
+  google.protobuf.Timestamp started_at = 8;
+
+  // How long it took.
+  google.protobuf.Duration duration = 9;
+
+  // Whether a service entered the trace with this step: the request it
+  // answered, the job it ran or the page it loaded.
+  bool entry = 10;
+
+  // Whether the entry ended with a fault of the service (HTTP 5xx or an
+  // error status that is not a refusal).
+  bool failed = 11;
+
+  // Index into GetTraceResponse.sources of the program that recorded it.
+  uint32 source = 12;
+
+  // Further details, e.g. {"http.response.status_code": "500"}. Lists are
+  // JSON text.
+  map<string, string> attributes = 13;
+
+  // What happened during the step.
+  repeated SpanEvent events = 14;
+
+  // Steps of other traces this one refers to.
+  repeated SpanLink links = 15;
+}
+
+// SpanEvent is something that happened during a step.
+message SpanEvent {
+  // Name, e.g. "exception".
+  string name = 1;
+
+  // When it happened.
+  google.protobuf.Timestamp time = 2;
+
+  // Details.
+  map<string, string> attributes = 3;
+}
+
+// SpanLink points to a step of another trace.
+message SpanLink {
+  // Trace id, 32 hexadecimal characters.
+  string trace_id = 1;
+
+  // Span id, 16 hexadecimal characters.
+  string span_id = 2;
+}
+
+// TraceSource is a program that recorded steps.
+message TraceSource {
+  // Project the steps were sent to.
+  ProjectRef project = 1;
+
+  // Name the program calls itself, e.g. "kentos"; empty from Sentry SDKs.
+  string service = 2;
+
+  // Environment, e.g. "production".
+  string environment = 3;
+
+  // Release, e.g. "1.4.2".
+  string release = 4;
+
+  // Host the program ran on.
+  string server_name = 5;
+
+  // Library that recorded the steps, e.g. "sentry.dotnet/6.4.0".
+  string sdk = 6;
+
+  // Customer the request was for, when reported.
+  CustomerRef customer = 7;
+
+  // Tenant key within the customer, when reported.
+  string tenant = 8;
+
+  // Further details, e.g. {"runtime.name": ".NET"}.
+  map<string, string> attributes = 9;
+}
+
+// LogRecord is a log line of an application.
+message LogRecord {
+  // Log line id (UUID).
+  string id = 1;
+
+  // When it was written according to the application.
+  google.protobuf.Timestamp time = 2;
+
+  // Severity.
+  izci.ingest.v1.Level level = 3;
+
+  // Text of the line.
+  string body = 4;
+
+  // Name of the logger, e.g. "Kalem.Orders".
+  string logger = 5;
+
+  // Step during which it was written; empty when not known.
+  string span_id = 6;
+
+  // Project it was sent to.
+  ProjectRef project = 7;
+
+  // Further details, e.g. the values of the message template.
+  map<string, string> attributes = 8;
+}
+
+// TraceError is an error event of a trace.
+message TraceError {
+  // Server-side event id; use it for GetEvent.
+  string event_id = 1;
+
+  // Issue the event belongs to.
+  IssueRef issue = 2;
+
+  // Step during which it happened; empty when not known.
+  string span_id = 3;
+
+  // When it happened.
+  google.protobuf.Timestamp occurred_at = 4;
+
+  // Severity.
+  izci.ingest.v1.Level level = 5;
+
+  // One-line description.
+  string title = 6;
+
+  // Project of the event.
+  ProjectRef project = 7;
+}
+
+// GetTraceRequest identifies a trace.
+message GetTraceRequest {
+  // Trace id, 32 hexadecimal characters; dashes are ignored.
+  string trace_id = 1 [(buf.validate.field).string = {
+    min_len: 32
+    max_len: 36
+  }];
+}
+
+// GetTraceResponse is everything izci has of a trace.
+message GetTraceResponse {
+  // Steps, ordered by their start.
+  repeated Span spans = 1;
+
+  // Programs that recorded the steps.
+  repeated TraceSource sources = 2;
+
+  // Log lines, oldest first.
+  repeated LogRecord logs = 3;
+
+  // Error events, oldest first.
+  repeated TraceError errors = 4;
+
+  // Whether steps or log lines were left out because there are too many
+  // (more than 2000 steps or 500 lines).
+  bool truncated = 5;
+}
+
+// EndpointStats sums the requests of a period.
+message EndpointStats {
+  // Requests answered.
+  uint64 count = 1;
+
+  // Requests that failed.
+  uint64 failed = 2;
+
+  // Average duration.
+  google.protobuf.Duration average = 3;
+
+  // Half of the requests were faster. Percentiles are estimates from a
+  // histogram, at most 20 percent off.
+  google.protobuf.Duration p50 = 4;
+
+  // 95 of 100 requests were faster.
+  google.protobuf.Duration p95 = 5;
+
+  // Longest duration.
+  google.protobuf.Duration max = 6;
+
+  // Sum of all durations.
+  google.protobuf.Duration total = 7;
+}
+
+// TraceEndpoint is a name requests are counted under.
+message TraceEndpoint {
+  // Endpoint id (UUID).
+  string id = 1;
+
+  // Project of the endpoint.
+  ProjectRef project = 2;
+
+  // Kind of work, e.g. "http.server", "queue.process" or "pageload".
+  string op = 3;
+
+  // Name, e.g. "GET /api/orders/{id}". Empty for the entry that takes all
+  // names beyond the 2000 a project may have.
+  string name = 4;
+
+  // Numbers of the requested period.
+  EndpointStats stats = 5;
+}
+
+// EndpointSort orders endpoints.
+enum EndpointSort {
+  // Same as ENDPOINT_SORT_TOTAL_TIME.
+  ENDPOINT_SORT_UNSPECIFIED = 0;
+  // Those that kept the application busy longest first.
+  ENDPOINT_SORT_TOTAL_TIME = 1;
+  // Most requests first.
+  ENDPOINT_SORT_COUNT = 2;
+  // Slowest first, by the 95th percentile.
+  ENDPOINT_SORT_P95 = 3;
+  // Highest share of failed requests first.
+  ENDPOINT_SORT_FAILURE_RATE = 4;
+  // By name.
+  ENDPOINT_SORT_NAME = 5;
+}
+
+// ListEndpointsRequest filters endpoints.
+message ListEndpointsRequest {
+  // Period of the numbers. Defaults to 24 hours;
+  // STATS_PERIOD_LAST_HOUR is not supported.
+  StatsPeriod period = 1;
+
+  // Project slug; empty for all projects.
+  string project = 2 [(buf.validate.field).string.max_len = 64];
+
+  // Environment; empty for all.
+  string environment = 3 [(buf.validate.field).string.max_len = 64];
+
+  // Customer key; empty for all.
+  string customer = 4 [(buf.validate.field).string.max_len = 64];
+
+  // Text the name must contain, ignoring case.
+  string query = 5 [(buf.validate.field).string.max_len = 200];
+
+  // Order of the result.
+  EndpointSort sort = 6 [(buf.validate.field).enum.defined_only = true];
+
+  // Maximum endpoints to return (default 50, max 100).
+  uint32 page_size = 7 [(buf.validate.field).uint32.lte = 100];
+
+  // Token from a previous response.
+  string page_token = 8;
+}
+
+// ListEndpointsResponse is a page of endpoints.
+message ListEndpointsResponse {
+  // Endpoints in the requested order.
+  repeated TraceEndpoint endpoints = 1;
+
+  // Token for the next page; empty on the last page.
+  string next_page_token = 2;
+
+  // Number of matching endpoints.
+  uint32 total_count = 3;
+
+  // Numbers of all matching endpoints together.
+  EndpointStats summary = 4;
+
+  // Environments with requests in the period, to choose from.
+  repeated string environments = 5;
+
+  // Customers with requests in the period, to choose from; at most 500.
+  repeated CustomerRef customers = 6;
+}
+
+// GetEndpointRequest identifies an endpoint and the numbers to return.
+message GetEndpointRequest {
+  // Endpoint id (UUID).
+  string id = 1 [(buf.validate.field).string.uuid = true];
+
+  // Period of the numbers. Defaults to 24 hours;
+  // STATS_PERIOD_LAST_HOUR is not supported.
+  StatsPeriod period = 2;
+
+  // Environment; empty for all.
+  string environment = 3 [(buf.validate.field).string.max_len = 64];
+
+  // Customer key; empty for all.
+  string customer = 4 [(buf.validate.field).string.max_len = 64];
+}
+
+// EndpointBucket is a part of the period.
+message EndpointBucket {
+  // Start of the bucket.
+  google.protobuf.Timestamp start = 1;
+
+  // Numbers of the bucket.
+  EndpointStats stats = 2;
+}
+
+// EndpointCustomer is the share of a customer in an endpoint.
+message EndpointCustomer {
+  // The customer.
+  CustomerRef customer = 1;
+
+  // Numbers of its requests.
+  EndpointStats stats = 2;
+}
+
+// GetEndpointResponse returns the numbers of an endpoint.
+message GetEndpointResponse {
+  // The endpoint with its numbers in the period.
+  TraceEndpoint endpoint = 1;
+
+  // The period in equal parts, oldest first, empty ones included.
+  repeated EndpointBucket buckets = 2;
+
+  // Width of a bucket.
+  google.protobuf.Duration interval = 3;
+
+  // The 20 customers with the most requests; customers of requests that
+  // named none are left out.
+  repeated EndpointCustomer customers = 4;
+
+  // From which duration on the project calls a request slow.
+  google.protobuf.Duration slow_threshold = 5;
+
+  // Environments with requests in the period, to choose from.
+  repeated string environments = 6;
+}
+
+// RequestSelection says which requests of an endpoint to return.
+enum RequestSelection {
+  // Same as REQUEST_SELECTION_NEWEST.
+  REQUEST_SELECTION_UNSPECIFIED = 0;
+  // All, newest first.
+  REQUEST_SELECTION_NEWEST = 1;
+  // The slowest first; only one page.
+  REQUEST_SELECTION_SLOWEST = 2;
+  // Failed ones, newest first.
+  REQUEST_SELECTION_FAILED = 3;
+}
+
+// ListEndpointRequestsRequest selects requests of an endpoint.
+message ListEndpointRequestsRequest {
+  // Endpoint id (UUID).
+  string id = 1 [(buf.validate.field).string.uuid = true];
+
+  // Which requests, and their order.
+  RequestSelection selection = 2 [(buf.validate.field).enum.defined_only = true];
+
+  // Period. Defaults to 24 hours.
+  StatsPeriod period = 3;
+
+  // Environment; empty for all.
+  string environment = 4 [(buf.validate.field).string.max_len = 64];
+
+  // Customer key; empty for all.
+  string customer = 5 [(buf.validate.field).string.max_len = 64];
+
+  // Maximum requests to return (default 50, max 100).
+  uint32 page_size = 6 [(buf.validate.field).uint32.lte = 100];
+
+  // Token from a previous response.
+  string page_token = 7;
+}
+
+// EndpointRequest is one request.
+message EndpointRequest {
+  // Request id (UUID).
+  string id = 1;
+
+  // Its trace; use it for GetTrace.
+  string trace_id = 2;
+
+  // Its entry step in the trace.
+  string span_id = 3;
+
+  // When it began.
+  google.protobuf.Timestamp started_at = 4;
+
+  // How long it took.
+  google.protobuf.Duration duration = 5;
+
+  // Whether it failed.
+  bool failed = 6;
+
+  // HTTP status code; 0 when there is none.
+  uint32 http_status = 7;
+
+  // Environment.
+  string environment = 8;
+
+  // Release.
+  string release = 9;
+
+  // Customer, when reported.
+  CustomerRef customer = 10;
+
+  // Host that answered.
+  string server_name = 11;
+
+  // Whether its steps are still stored.
+  bool has_trace = 12;
+}
+
+// ListEndpointRequestsResponse is a page of requests.
+message ListEndpointRequestsResponse {
+  // Requests in the requested order.
+  repeated EndpointRequest requests = 1;
+
+  // Token for the next page; empty on the last page.
+  string next_page_token = 2;
+}

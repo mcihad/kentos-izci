@@ -629,7 +629,9 @@ type ProjectSettings struct {
 	// Inbound filters that drop unwanted events before they are stored.
 	Filters *InboundFilters `protobuf:"bytes,6,opt,name=filters,proto3" json:"filters,omitempty"`
 	// Fingerprint and stack trace rules that change how new events group.
-	Grouping      *GroupingSettings `protobuf:"bytes,7,opt,name=grouping,proto3" json:"grouping,omitempty"`
+	Grouping *GroupingSettings `protobuf:"bytes,7,opt,name=grouping,proto3" json:"grouping,omitempty"`
+	// Traces and log lines (docs/izleme.md).
+	Traces        *TraceSettings `protobuf:"bytes,8,opt,name=traces,proto3" json:"traces,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -713,6 +715,122 @@ func (x *ProjectSettings) GetGrouping() *GroupingSettings {
 	return nil
 }
 
+func (x *ProjectSettings) GetTraces() *TraceSettings {
+	if x != nil {
+		return x.Traces
+	}
+	return nil
+}
+
+// TraceSettings say which traces and log lines of a project are kept. They
+// never affect errors.
+type TraceSettings struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Traces and log lines are answered like stored ones and dropped.
+	Disabled bool `protobuf:"varint,1,opt,name=disabled,proto3" json:"disabled,omitempty"`
+	// Requests that take at least this many milliseconds count as slow; their
+	// traces are kept longer. 0 means 1000.
+	SlowThresholdMs uint32 `protobuf:"varint,2,opt,name=slow_threshold_ms,json=slowThresholdMs,proto3" json:"slow_threshold_ms,omitempty"`
+	// Lowest level of the log lines that are stored; unspecified means
+	// LEVEL_WARNING. Lines below warning stay as briefly as ordinary traces,
+	// unless their trace is kept.
+	MinLogLevel v1.Level `protobuf:"varint,3,opt,name=min_log_level,json=minLogLevel,proto3,enum=izci.ingest.v1.Level" json:"min_log_level,omitempty"`
+	// Log lines are dropped whatever their level.
+	DiscardLogs bool `protobuf:"varint,4,opt,name=discard_logs,json=discardLogs,proto3" json:"discard_logs,omitempty"`
+	// Steps (spans) accepted per minute; 0 means the instance default
+	// (TRACE_SPANS_PER_MINUTE).
+	SpansPerMinute uint32 `protobuf:"varint,5,opt,name=spans_per_minute,json=spansPerMinute,proto3" json:"spans_per_minute,omitempty"`
+	// Log lines accepted per minute; 0 means the instance default
+	// (TRACE_LOGS_PER_MINUTE).
+	LogsPerMinute uint32 `protobuf:"varint,6,opt,name=logs_per_minute,json=logsPerMinute,proto3" json:"logs_per_minute,omitempty"`
+	// Exceptions recorded with OpenTelemetry (sent to /v1/traces and
+	// /v1/logs) do not become events. Set it when the application also
+	// reports its errors with a Sentry or izci SDK. Requests to the Sentry
+	// endpoints never create events from exceptions.
+	IgnoreOtlpExceptions bool `protobuf:"varint,7,opt,name=ignore_otlp_exceptions,json=ignoreOtlpExceptions,proto3" json:"ignore_otlp_exceptions,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *TraceSettings) Reset() {
+	*x = TraceSettings{}
+	mi := &file_izci_api_v1_project_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TraceSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TraceSettings) ProtoMessage() {}
+
+func (x *TraceSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_izci_api_v1_project_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TraceSettings.ProtoReflect.Descriptor instead.
+func (*TraceSettings) Descriptor() ([]byte, []int) {
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *TraceSettings) GetDisabled() bool {
+	if x != nil {
+		return x.Disabled
+	}
+	return false
+}
+
+func (x *TraceSettings) GetSlowThresholdMs() uint32 {
+	if x != nil {
+		return x.SlowThresholdMs
+	}
+	return 0
+}
+
+func (x *TraceSettings) GetMinLogLevel() v1.Level {
+	if x != nil {
+		return x.MinLogLevel
+	}
+	return v1.Level(0)
+}
+
+func (x *TraceSettings) GetDiscardLogs() bool {
+	if x != nil {
+		return x.DiscardLogs
+	}
+	return false
+}
+
+func (x *TraceSettings) GetSpansPerMinute() uint32 {
+	if x != nil {
+		return x.SpansPerMinute
+	}
+	return 0
+}
+
+func (x *TraceSettings) GetLogsPerMinute() uint32 {
+	if x != nil {
+		return x.LogsPerMinute
+	}
+	return 0
+}
+
+func (x *TraceSettings) GetIgnoreOtlpExceptions() bool {
+	if x != nil {
+		return x.IgnoreOtlpExceptions
+	}
+	return false
+}
+
 // GroupingSettings are a project's grouping rules (docs/gruplama.md). They
 // apply to new events; existing issues keep their fingerprints.
 type GroupingSettings struct {
@@ -730,7 +848,7 @@ type GroupingSettings struct {
 
 func (x *GroupingSettings) Reset() {
 	*x = GroupingSettings{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[3]
+	mi := &file_izci_api_v1_project_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +860,7 @@ func (x *GroupingSettings) String() string {
 func (*GroupingSettings) ProtoMessage() {}
 
 func (x *GroupingSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[3]
+	mi := &file_izci_api_v1_project_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +873,7 @@ func (x *GroupingSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupingSettings.ProtoReflect.Descriptor instead.
 func (*GroupingSettings) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{3}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GroupingSettings) GetFingerprintRules() string {
@@ -791,7 +909,7 @@ type GroupingRuleProblem struct {
 
 func (x *GroupingRuleProblem) Reset() {
 	*x = GroupingRuleProblem{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[4]
+	mi := &file_izci_api_v1_project_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -803,7 +921,7 @@ func (x *GroupingRuleProblem) String() string {
 func (*GroupingRuleProblem) ProtoMessage() {}
 
 func (x *GroupingRuleProblem) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[4]
+	mi := &file_izci_api_v1_project_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -816,7 +934,7 @@ func (x *GroupingRuleProblem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GroupingRuleProblem.ProtoReflect.Descriptor instead.
 func (*GroupingRuleProblem) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{4}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GroupingRuleProblem) GetField() string {
@@ -889,7 +1007,7 @@ type InboundFilters struct {
 
 func (x *InboundFilters) Reset() {
 	*x = InboundFilters{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[5]
+	mi := &file_izci_api_v1_project_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -901,7 +1019,7 @@ func (x *InboundFilters) String() string {
 func (*InboundFilters) ProtoMessage() {}
 
 func (x *InboundFilters) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[5]
+	mi := &file_izci_api_v1_project_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -914,7 +1032,7 @@ func (x *InboundFilters) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InboundFilters.ProtoReflect.Descriptor instead.
 func (*InboundFilters) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{5}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *InboundFilters) GetBrowserExtensions() bool {
@@ -994,7 +1112,7 @@ type PrivacySettings struct {
 
 func (x *PrivacySettings) Reset() {
 	*x = PrivacySettings{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[6]
+	mi := &file_izci_api_v1_project_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1006,7 +1124,7 @@ func (x *PrivacySettings) String() string {
 func (*PrivacySettings) ProtoMessage() {}
 
 func (x *PrivacySettings) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[6]
+	mi := &file_izci_api_v1_project_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1019,7 +1137,7 @@ func (x *PrivacySettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrivacySettings.ProtoReflect.Descriptor instead.
 func (*PrivacySettings) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{6}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *PrivacySettings) GetIpStorage() IpStorage {
@@ -1086,7 +1204,7 @@ type InAppRules struct {
 
 func (x *InAppRules) Reset() {
 	*x = InAppRules{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[7]
+	mi := &file_izci_api_v1_project_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1098,7 +1216,7 @@ func (x *InAppRules) String() string {
 func (*InAppRules) ProtoMessage() {}
 
 func (x *InAppRules) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[7]
+	mi := &file_izci_api_v1_project_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1111,7 +1229,7 @@ func (x *InAppRules) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InAppRules.ProtoReflect.Descriptor instead.
 func (*InAppRules) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{7}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *InAppRules) GetInclude() []string {
@@ -1154,7 +1272,7 @@ type AiSettings struct {
 
 func (x *AiSettings) Reset() {
 	*x = AiSettings{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[8]
+	mi := &file_izci_api_v1_project_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1166,7 +1284,7 @@ func (x *AiSettings) String() string {
 func (*AiSettings) ProtoMessage() {}
 
 func (x *AiSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[8]
+	mi := &file_izci_api_v1_project_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1179,7 +1297,7 @@ func (x *AiSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AiSettings.ProtoReflect.Descriptor instead.
 func (*AiSettings) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{8}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AiSettings) GetAutoAnalyze() AutoAnalyze {
@@ -1258,7 +1376,7 @@ type ProjectRepository struct {
 
 func (x *ProjectRepository) Reset() {
 	*x = ProjectRepository{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[9]
+	mi := &file_izci_api_v1_project_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1270,7 +1388,7 @@ func (x *ProjectRepository) String() string {
 func (*ProjectRepository) ProtoMessage() {}
 
 func (x *ProjectRepository) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[9]
+	mi := &file_izci_api_v1_project_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1283,7 +1401,7 @@ func (x *ProjectRepository) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectRepository.ProtoReflect.Descriptor instead.
 func (*ProjectRepository) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{9}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ProjectRepository) GetIntegrationId() string {
@@ -1358,7 +1476,7 @@ type PathMapping struct {
 
 func (x *PathMapping) Reset() {
 	*x = PathMapping{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[10]
+	mi := &file_izci_api_v1_project_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1370,7 +1488,7 @@ func (x *PathMapping) String() string {
 func (*PathMapping) ProtoMessage() {}
 
 func (x *PathMapping) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[10]
+	mi := &file_izci_api_v1_project_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1383,7 +1501,7 @@ func (x *PathMapping) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PathMapping.ProtoReflect.Descriptor instead.
 func (*PathMapping) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{10}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PathMapping) GetFromPrefix() string {
@@ -1436,7 +1554,7 @@ type ApiKey struct {
 
 func (x *ApiKey) Reset() {
 	*x = ApiKey{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[11]
+	mi := &file_izci_api_v1_project_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1448,7 +1566,7 @@ func (x *ApiKey) String() string {
 func (*ApiKey) ProtoMessage() {}
 
 func (x *ApiKey) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[11]
+	mi := &file_izci_api_v1_project_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1461,7 +1579,7 @@ func (x *ApiKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApiKey.ProtoReflect.Descriptor instead.
 func (*ApiKey) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{11}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ApiKey) GetId() string {
@@ -1556,7 +1674,7 @@ type Environment struct {
 
 func (x *Environment) Reset() {
 	*x = Environment{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[12]
+	mi := &file_izci_api_v1_project_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1568,7 +1686,7 @@ func (x *Environment) String() string {
 func (*Environment) ProtoMessage() {}
 
 func (x *Environment) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[12]
+	mi := &file_izci_api_v1_project_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1581,7 +1699,7 @@ func (x *Environment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Environment.ProtoReflect.Descriptor instead.
 func (*Environment) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{12}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Environment) GetName() string {
@@ -1637,7 +1755,7 @@ type Release struct {
 
 func (x *Release) Reset() {
 	*x = Release{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[13]
+	mi := &file_izci_api_v1_project_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1649,7 +1767,7 @@ func (x *Release) String() string {
 func (*Release) ProtoMessage() {}
 
 func (x *Release) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[13]
+	mi := &file_izci_api_v1_project_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1662,7 +1780,7 @@ func (x *Release) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Release.ProtoReflect.Descriptor instead.
 func (*Release) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{13}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Release) GetId() string {
@@ -1772,7 +1890,7 @@ type ReleaseHealth struct {
 
 func (x *ReleaseHealth) Reset() {
 	*x = ReleaseHealth{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[14]
+	mi := &file_izci_api_v1_project_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1784,7 +1902,7 @@ func (x *ReleaseHealth) String() string {
 func (*ReleaseHealth) ProtoMessage() {}
 
 func (x *ReleaseHealth) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[14]
+	mi := &file_izci_api_v1_project_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1797,7 +1915,7 @@ func (x *ReleaseHealth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseHealth.ProtoReflect.Descriptor instead.
 func (*ReleaseHealth) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{14}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ReleaseHealth) GetSessions() uint64 {
@@ -1871,7 +1989,7 @@ type Deploy struct {
 
 func (x *Deploy) Reset() {
 	*x = Deploy{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[15]
+	mi := &file_izci_api_v1_project_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1883,7 +2001,7 @@ func (x *Deploy) String() string {
 func (*Deploy) ProtoMessage() {}
 
 func (x *Deploy) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[15]
+	mi := &file_izci_api_v1_project_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1896,7 +2014,7 @@ func (x *Deploy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Deploy.ProtoReflect.Descriptor instead.
 func (*Deploy) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{15}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Deploy) GetEnvironment() string {
@@ -1929,7 +2047,7 @@ type ListProjectsRequest struct {
 
 func (x *ListProjectsRequest) Reset() {
 	*x = ListProjectsRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[16]
+	mi := &file_izci_api_v1_project_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1941,7 +2059,7 @@ func (x *ListProjectsRequest) String() string {
 func (*ListProjectsRequest) ProtoMessage() {}
 
 func (x *ListProjectsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[16]
+	mi := &file_izci_api_v1_project_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1954,7 +2072,7 @@ func (x *ListProjectsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProjectsRequest.ProtoReflect.Descriptor instead.
 func (*ListProjectsRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{16}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{17}
 }
 
 // ListProjectsResponse lists projects.
@@ -1968,7 +2086,7 @@ type ListProjectsResponse struct {
 
 func (x *ListProjectsResponse) Reset() {
 	*x = ListProjectsResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[17]
+	mi := &file_izci_api_v1_project_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1980,7 +2098,7 @@ func (x *ListProjectsResponse) String() string {
 func (*ListProjectsResponse) ProtoMessage() {}
 
 func (x *ListProjectsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[17]
+	mi := &file_izci_api_v1_project_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1993,7 +2111,7 @@ func (x *ListProjectsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProjectsResponse.ProtoReflect.Descriptor instead.
 func (*ListProjectsResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{17}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListProjectsResponse) GetProjects() []*Project {
@@ -2014,7 +2132,7 @@ type GetProjectRequest struct {
 
 func (x *GetProjectRequest) Reset() {
 	*x = GetProjectRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[18]
+	mi := &file_izci_api_v1_project_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2026,7 +2144,7 @@ func (x *GetProjectRequest) String() string {
 func (*GetProjectRequest) ProtoMessage() {}
 
 func (x *GetProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[18]
+	mi := &file_izci_api_v1_project_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2039,7 +2157,7 @@ func (x *GetProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{18}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetProjectRequest) GetSlug() string {
@@ -2060,7 +2178,7 @@ type GetProjectResponse struct {
 
 func (x *GetProjectResponse) Reset() {
 	*x = GetProjectResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[19]
+	mi := &file_izci_api_v1_project_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2072,7 +2190,7 @@ func (x *GetProjectResponse) String() string {
 func (*GetProjectResponse) ProtoMessage() {}
 
 func (x *GetProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[19]
+	mi := &file_izci_api_v1_project_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2085,7 +2203,7 @@ func (x *GetProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectResponse.ProtoReflect.Descriptor instead.
 func (*GetProjectResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{19}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetProjectResponse) GetProject() *Project {
@@ -2111,7 +2229,7 @@ type CreateProjectRequest struct {
 
 func (x *CreateProjectRequest) Reset() {
 	*x = CreateProjectRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[20]
+	mi := &file_izci_api_v1_project_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2123,7 +2241,7 @@ func (x *CreateProjectRequest) String() string {
 func (*CreateProjectRequest) ProtoMessage() {}
 
 func (x *CreateProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[20]
+	mi := &file_izci_api_v1_project_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2136,7 +2254,7 @@ func (x *CreateProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProjectRequest.ProtoReflect.Descriptor instead.
 func (*CreateProjectRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{20}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CreateProjectRequest) GetName() string {
@@ -2175,7 +2293,7 @@ type CreateProjectResponse struct {
 
 func (x *CreateProjectResponse) Reset() {
 	*x = CreateProjectResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[21]
+	mi := &file_izci_api_v1_project_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2187,7 +2305,7 @@ func (x *CreateProjectResponse) String() string {
 func (*CreateProjectResponse) ProtoMessage() {}
 
 func (x *CreateProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[21]
+	mi := &file_izci_api_v1_project_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2200,7 +2318,7 @@ func (x *CreateProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProjectResponse.ProtoReflect.Descriptor instead.
 func (*CreateProjectResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{21}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CreateProjectResponse) GetProject() *Project {
@@ -2241,7 +2359,7 @@ type UpdateProjectRequest struct {
 
 func (x *UpdateProjectRequest) Reset() {
 	*x = UpdateProjectRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[22]
+	mi := &file_izci_api_v1_project_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2253,7 +2371,7 @@ func (x *UpdateProjectRequest) String() string {
 func (*UpdateProjectRequest) ProtoMessage() {}
 
 func (x *UpdateProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[22]
+	mi := &file_izci_api_v1_project_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2266,7 +2384,7 @@ func (x *UpdateProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProjectRequest.ProtoReflect.Descriptor instead.
 func (*UpdateProjectRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{22}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *UpdateProjectRequest) GetSlug() string {
@@ -2308,7 +2426,7 @@ type UpdateProjectResponse struct {
 
 func (x *UpdateProjectResponse) Reset() {
 	*x = UpdateProjectResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[23]
+	mi := &file_izci_api_v1_project_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2320,7 +2438,7 @@ func (x *UpdateProjectResponse) String() string {
 func (*UpdateProjectResponse) ProtoMessage() {}
 
 func (x *UpdateProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[23]
+	mi := &file_izci_api_v1_project_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2333,7 +2451,7 @@ func (x *UpdateProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateProjectResponse.ProtoReflect.Descriptor instead.
 func (*UpdateProjectResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{23}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *UpdateProjectResponse) GetProject() *Project {
@@ -2356,7 +2474,7 @@ type DeleteProjectRequest struct {
 
 func (x *DeleteProjectRequest) Reset() {
 	*x = DeleteProjectRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[24]
+	mi := &file_izci_api_v1_project_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2368,7 +2486,7 @@ func (x *DeleteProjectRequest) String() string {
 func (*DeleteProjectRequest) ProtoMessage() {}
 
 func (x *DeleteProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[24]
+	mi := &file_izci_api_v1_project_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2381,7 +2499,7 @@ func (x *DeleteProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProjectRequest.ProtoReflect.Descriptor instead.
 func (*DeleteProjectRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{24}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DeleteProjectRequest) GetSlug() string {
@@ -2407,7 +2525,7 @@ type DeleteProjectResponse struct {
 
 func (x *DeleteProjectResponse) Reset() {
 	*x = DeleteProjectResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[25]
+	mi := &file_izci_api_v1_project_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2419,7 +2537,7 @@ func (x *DeleteProjectResponse) String() string {
 func (*DeleteProjectResponse) ProtoMessage() {}
 
 func (x *DeleteProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[25]
+	mi := &file_izci_api_v1_project_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2432,7 +2550,7 @@ func (x *DeleteProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteProjectResponse.ProtoReflect.Descriptor instead.
 func (*DeleteProjectResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{25}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{26}
 }
 
 // ListApiKeysRequest identifies the project.
@@ -2448,7 +2566,7 @@ type ListApiKeysRequest struct {
 
 func (x *ListApiKeysRequest) Reset() {
 	*x = ListApiKeysRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[26]
+	mi := &file_izci_api_v1_project_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2460,7 +2578,7 @@ func (x *ListApiKeysRequest) String() string {
 func (*ListApiKeysRequest) ProtoMessage() {}
 
 func (x *ListApiKeysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[26]
+	mi := &file_izci_api_v1_project_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2473,7 +2591,7 @@ func (x *ListApiKeysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListApiKeysRequest.ProtoReflect.Descriptor instead.
 func (*ListApiKeysRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{26}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListApiKeysRequest) GetProject() string {
@@ -2501,7 +2619,7 @@ type ListApiKeysResponse struct {
 
 func (x *ListApiKeysResponse) Reset() {
 	*x = ListApiKeysResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[27]
+	mi := &file_izci_api_v1_project_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2513,7 +2631,7 @@ func (x *ListApiKeysResponse) String() string {
 func (*ListApiKeysResponse) ProtoMessage() {}
 
 func (x *ListApiKeysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[27]
+	mi := &file_izci_api_v1_project_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2526,7 +2644,7 @@ func (x *ListApiKeysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListApiKeysResponse.ProtoReflect.Descriptor instead.
 func (*ListApiKeysResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{27}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListApiKeysResponse) GetKeys() []*ApiKey {
@@ -2555,7 +2673,7 @@ type CreateApiKeyRequest struct {
 
 func (x *CreateApiKeyRequest) Reset() {
 	*x = CreateApiKeyRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[28]
+	mi := &file_izci_api_v1_project_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2567,7 +2685,7 @@ func (x *CreateApiKeyRequest) String() string {
 func (*CreateApiKeyRequest) ProtoMessage() {}
 
 func (x *CreateApiKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[28]
+	mi := &file_izci_api_v1_project_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2580,7 +2698,7 @@ func (x *CreateApiKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateApiKeyRequest.ProtoReflect.Descriptor instead.
 func (*CreateApiKeyRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{28}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CreateApiKeyRequest) GetProject() string {
@@ -2633,7 +2751,7 @@ type CreateApiKeyResponse struct {
 
 func (x *CreateApiKeyResponse) Reset() {
 	*x = CreateApiKeyResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[29]
+	mi := &file_izci_api_v1_project_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2645,7 +2763,7 @@ func (x *CreateApiKeyResponse) String() string {
 func (*CreateApiKeyResponse) ProtoMessage() {}
 
 func (x *CreateApiKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[29]
+	mi := &file_izci_api_v1_project_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2658,7 +2776,7 @@ func (x *CreateApiKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateApiKeyResponse.ProtoReflect.Descriptor instead.
 func (*CreateApiKeyResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{29}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CreateApiKeyResponse) GetKey() *ApiKey {
@@ -2703,7 +2821,7 @@ type UpdateApiKeyRequest struct {
 
 func (x *UpdateApiKeyRequest) Reset() {
 	*x = UpdateApiKeyRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[30]
+	mi := &file_izci_api_v1_project_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2715,7 +2833,7 @@ func (x *UpdateApiKeyRequest) String() string {
 func (*UpdateApiKeyRequest) ProtoMessage() {}
 
 func (x *UpdateApiKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[30]
+	mi := &file_izci_api_v1_project_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2728,7 +2846,7 @@ func (x *UpdateApiKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateApiKeyRequest.ProtoReflect.Descriptor instead.
 func (*UpdateApiKeyRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{30}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *UpdateApiKeyRequest) GetProject() string {
@@ -2784,7 +2902,7 @@ type UpdateApiKeyResponse struct {
 
 func (x *UpdateApiKeyResponse) Reset() {
 	*x = UpdateApiKeyResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[31]
+	mi := &file_izci_api_v1_project_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2796,7 +2914,7 @@ func (x *UpdateApiKeyResponse) String() string {
 func (*UpdateApiKeyResponse) ProtoMessage() {}
 
 func (x *UpdateApiKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[31]
+	mi := &file_izci_api_v1_project_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2809,7 +2927,7 @@ func (x *UpdateApiKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateApiKeyResponse.ProtoReflect.Descriptor instead.
 func (*UpdateApiKeyResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{31}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *UpdateApiKeyResponse) GetKey() *ApiKey {
@@ -2832,7 +2950,7 @@ type RevokeApiKeyRequest struct {
 
 func (x *RevokeApiKeyRequest) Reset() {
 	*x = RevokeApiKeyRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[32]
+	mi := &file_izci_api_v1_project_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2844,7 +2962,7 @@ func (x *RevokeApiKeyRequest) String() string {
 func (*RevokeApiKeyRequest) ProtoMessage() {}
 
 func (x *RevokeApiKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[32]
+	mi := &file_izci_api_v1_project_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2857,7 +2975,7 @@ func (x *RevokeApiKeyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeApiKeyRequest.ProtoReflect.Descriptor instead.
 func (*RevokeApiKeyRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{32}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RevokeApiKeyRequest) GetProject() string {
@@ -2883,7 +3001,7 @@ type RevokeApiKeyResponse struct {
 
 func (x *RevokeApiKeyResponse) Reset() {
 	*x = RevokeApiKeyResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[33]
+	mi := &file_izci_api_v1_project_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2895,7 +3013,7 @@ func (x *RevokeApiKeyResponse) String() string {
 func (*RevokeApiKeyResponse) ProtoMessage() {}
 
 func (x *RevokeApiKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[33]
+	mi := &file_izci_api_v1_project_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2908,7 +3026,7 @@ func (x *RevokeApiKeyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeApiKeyResponse.ProtoReflect.Descriptor instead.
 func (*RevokeApiKeyResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{33}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{34}
 }
 
 // GetIngestEndpointsRequest identifies the project.
@@ -2922,7 +3040,7 @@ type GetIngestEndpointsRequest struct {
 
 func (x *GetIngestEndpointsRequest) Reset() {
 	*x = GetIngestEndpointsRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[34]
+	mi := &file_izci_api_v1_project_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2934,7 +3052,7 @@ func (x *GetIngestEndpointsRequest) String() string {
 func (*GetIngestEndpointsRequest) ProtoMessage() {}
 
 func (x *GetIngestEndpointsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[34]
+	mi := &file_izci_api_v1_project_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2947,7 +3065,7 @@ func (x *GetIngestEndpointsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIngestEndpointsRequest.ProtoReflect.Descriptor instead.
 func (*GetIngestEndpointsRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{34}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetIngestEndpointsRequest) GetProject() string {
@@ -2978,7 +3096,7 @@ type GetIngestEndpointsResponse struct {
 
 func (x *GetIngestEndpointsResponse) Reset() {
 	*x = GetIngestEndpointsResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[35]
+	mi := &file_izci_api_v1_project_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2990,7 +3108,7 @@ func (x *GetIngestEndpointsResponse) String() string {
 func (*GetIngestEndpointsResponse) ProtoMessage() {}
 
 func (x *GetIngestEndpointsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[35]
+	mi := &file_izci_api_v1_project_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3003,7 +3121,7 @@ func (x *GetIngestEndpointsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIngestEndpointsResponse.ProtoReflect.Descriptor instead.
 func (*GetIngestEndpointsResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{35}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetIngestEndpointsResponse) GetBaseUrl() string {
@@ -3052,7 +3170,7 @@ type SendTestEventRequest struct {
 
 func (x *SendTestEventRequest) Reset() {
 	*x = SendTestEventRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[36]
+	mi := &file_izci_api_v1_project_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3064,7 +3182,7 @@ func (x *SendTestEventRequest) String() string {
 func (*SendTestEventRequest) ProtoMessage() {}
 
 func (x *SendTestEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[36]
+	mi := &file_izci_api_v1_project_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3077,7 +3195,7 @@ func (x *SendTestEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendTestEventRequest.ProtoReflect.Descriptor instead.
 func (*SendTestEventRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{36}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SendTestEventRequest) GetProject() string {
@@ -3102,7 +3220,7 @@ type SendTestEventResponse struct {
 
 func (x *SendTestEventResponse) Reset() {
 	*x = SendTestEventResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[37]
+	mi := &file_izci_api_v1_project_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3114,7 +3232,7 @@ func (x *SendTestEventResponse) String() string {
 func (*SendTestEventResponse) ProtoMessage() {}
 
 func (x *SendTestEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[37]
+	mi := &file_izci_api_v1_project_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3127,7 +3245,7 @@ func (x *SendTestEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendTestEventResponse.ProtoReflect.Descriptor instead.
 func (*SendTestEventResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{37}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SendTestEventResponse) GetEventId() string {
@@ -3162,7 +3280,7 @@ type ListEnvironmentsRequest struct {
 
 func (x *ListEnvironmentsRequest) Reset() {
 	*x = ListEnvironmentsRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[38]
+	mi := &file_izci_api_v1_project_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3174,7 +3292,7 @@ func (x *ListEnvironmentsRequest) String() string {
 func (*ListEnvironmentsRequest) ProtoMessage() {}
 
 func (x *ListEnvironmentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[38]
+	mi := &file_izci_api_v1_project_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3187,7 +3305,7 @@ func (x *ListEnvironmentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnvironmentsRequest.ProtoReflect.Descriptor instead.
 func (*ListEnvironmentsRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{38}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ListEnvironmentsRequest) GetProject() string {
@@ -3208,7 +3326,7 @@ type ListEnvironmentsResponse struct {
 
 func (x *ListEnvironmentsResponse) Reset() {
 	*x = ListEnvironmentsResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[39]
+	mi := &file_izci_api_v1_project_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3220,7 +3338,7 @@ func (x *ListEnvironmentsResponse) String() string {
 func (*ListEnvironmentsResponse) ProtoMessage() {}
 
 func (x *ListEnvironmentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[39]
+	mi := &file_izci_api_v1_project_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3233,7 +3351,7 @@ func (x *ListEnvironmentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEnvironmentsResponse.ProtoReflect.Descriptor instead.
 func (*ListEnvironmentsResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{39}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ListEnvironmentsResponse) GetEnvironments() []*Environment {
@@ -3260,7 +3378,7 @@ type ListReleasesRequest struct {
 
 func (x *ListReleasesRequest) Reset() {
 	*x = ListReleasesRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[40]
+	mi := &file_izci_api_v1_project_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3272,7 +3390,7 @@ func (x *ListReleasesRequest) String() string {
 func (*ListReleasesRequest) ProtoMessage() {}
 
 func (x *ListReleasesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[40]
+	mi := &file_izci_api_v1_project_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3285,7 +3403,7 @@ func (x *ListReleasesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReleasesRequest.ProtoReflect.Descriptor instead.
 func (*ListReleasesRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{40}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListReleasesRequest) GetProject() string {
@@ -3329,7 +3447,7 @@ type ListReleasesResponse struct {
 
 func (x *ListReleasesResponse) Reset() {
 	*x = ListReleasesResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[41]
+	mi := &file_izci_api_v1_project_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3341,7 +3459,7 @@ func (x *ListReleasesResponse) String() string {
 func (*ListReleasesResponse) ProtoMessage() {}
 
 func (x *ListReleasesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[41]
+	mi := &file_izci_api_v1_project_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3354,7 +3472,7 @@ func (x *ListReleasesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReleasesResponse.ProtoReflect.Descriptor instead.
 func (*ListReleasesResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{41}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ListReleasesResponse) GetReleases() []*Release {
@@ -3391,7 +3509,7 @@ type LinkRepositoryRequest struct {
 
 func (x *LinkRepositoryRequest) Reset() {
 	*x = LinkRepositoryRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[42]
+	mi := &file_izci_api_v1_project_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3403,7 +3521,7 @@ func (x *LinkRepositoryRequest) String() string {
 func (*LinkRepositoryRequest) ProtoMessage() {}
 
 func (x *LinkRepositoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[42]
+	mi := &file_izci_api_v1_project_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3416,7 +3534,7 @@ func (x *LinkRepositoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkRepositoryRequest.ProtoReflect.Descriptor instead.
 func (*LinkRepositoryRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{42}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *LinkRepositoryRequest) GetProject() string {
@@ -3465,7 +3583,7 @@ type LinkRepositoryResponse struct {
 
 func (x *LinkRepositoryResponse) Reset() {
 	*x = LinkRepositoryResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[43]
+	mi := &file_izci_api_v1_project_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3477,7 +3595,7 @@ func (x *LinkRepositoryResponse) String() string {
 func (*LinkRepositoryResponse) ProtoMessage() {}
 
 func (x *LinkRepositoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[43]
+	mi := &file_izci_api_v1_project_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3490,7 +3608,7 @@ func (x *LinkRepositoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkRepositoryResponse.ProtoReflect.Descriptor instead.
 func (*LinkRepositoryResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{43}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *LinkRepositoryResponse) GetRepository() *ProjectRepository {
@@ -3511,7 +3629,7 @@ type UnlinkRepositoryRequest struct {
 
 func (x *UnlinkRepositoryRequest) Reset() {
 	*x = UnlinkRepositoryRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[44]
+	mi := &file_izci_api_v1_project_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3523,7 +3641,7 @@ func (x *UnlinkRepositoryRequest) String() string {
 func (*UnlinkRepositoryRequest) ProtoMessage() {}
 
 func (x *UnlinkRepositoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[44]
+	mi := &file_izci_api_v1_project_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3536,7 +3654,7 @@ func (x *UnlinkRepositoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkRepositoryRequest.ProtoReflect.Descriptor instead.
 func (*UnlinkRepositoryRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{44}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *UnlinkRepositoryRequest) GetProject() string {
@@ -3555,7 +3673,7 @@ type UnlinkRepositoryResponse struct {
 
 func (x *UnlinkRepositoryResponse) Reset() {
 	*x = UnlinkRepositoryResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[45]
+	mi := &file_izci_api_v1_project_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3567,7 +3685,7 @@ func (x *UnlinkRepositoryResponse) String() string {
 func (*UnlinkRepositoryResponse) ProtoMessage() {}
 
 func (x *UnlinkRepositoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[45]
+	mi := &file_izci_api_v1_project_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3580,7 +3698,7 @@ func (x *UnlinkRepositoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkRepositoryResponse.ProtoReflect.Descriptor instead.
 func (*UnlinkRepositoryResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{45}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{46}
 }
 
 // GetFilterStatsRequest names a project.
@@ -3594,7 +3712,7 @@ type GetFilterStatsRequest struct {
 
 func (x *GetFilterStatsRequest) Reset() {
 	*x = GetFilterStatsRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[46]
+	mi := &file_izci_api_v1_project_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3606,7 +3724,7 @@ func (x *GetFilterStatsRequest) String() string {
 func (*GetFilterStatsRequest) ProtoMessage() {}
 
 func (x *GetFilterStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[46]
+	mi := &file_izci_api_v1_project_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3619,7 +3737,7 @@ func (x *GetFilterStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFilterStatsRequest.ProtoReflect.Descriptor instead.
 func (*GetFilterStatsRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{46}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetFilterStatsRequest) GetProject() string {
@@ -3645,7 +3763,7 @@ type GetFilterStatsResponse struct {
 
 func (x *GetFilterStatsResponse) Reset() {
 	*x = GetFilterStatsResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[47]
+	mi := &file_izci_api_v1_project_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3657,7 +3775,7 @@ func (x *GetFilterStatsResponse) String() string {
 func (*GetFilterStatsResponse) ProtoMessage() {}
 
 func (x *GetFilterStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[47]
+	mi := &file_izci_api_v1_project_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3670,7 +3788,7 @@ func (x *GetFilterStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFilterStatsResponse.ProtoReflect.Descriptor instead.
 func (*GetFilterStatsResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{47}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GetFilterStatsResponse) GetReasons() []*FilterStat {
@@ -3707,7 +3825,7 @@ type FilterStat struct {
 
 func (x *FilterStat) Reset() {
 	*x = FilterStat{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[48]
+	mi := &file_izci_api_v1_project_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3719,7 +3837,7 @@ func (x *FilterStat) String() string {
 func (*FilterStat) ProtoMessage() {}
 
 func (x *FilterStat) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[48]
+	mi := &file_izci_api_v1_project_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3732,7 +3850,7 @@ func (x *FilterStat) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilterStat.ProtoReflect.Descriptor instead.
 func (*FilterStat) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{48}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *FilterStat) GetReason() FilterReason {
@@ -3762,7 +3880,7 @@ type FilterDay struct {
 
 func (x *FilterDay) Reset() {
 	*x = FilterDay{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[49]
+	mi := &file_izci_api_v1_project_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3774,7 +3892,7 @@ func (x *FilterDay) String() string {
 func (*FilterDay) ProtoMessage() {}
 
 func (x *FilterDay) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[49]
+	mi := &file_izci_api_v1_project_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3787,7 +3905,7 @@ func (x *FilterDay) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilterDay.ProtoReflect.Descriptor instead.
 func (*FilterDay) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{49}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *FilterDay) GetDay() string {
@@ -3820,7 +3938,7 @@ type TestGroupingRulesRequest struct {
 
 func (x *TestGroupingRulesRequest) Reset() {
 	*x = TestGroupingRulesRequest{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[50]
+	mi := &file_izci_api_v1_project_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3832,7 +3950,7 @@ func (x *TestGroupingRulesRequest) String() string {
 func (*TestGroupingRulesRequest) ProtoMessage() {}
 
 func (x *TestGroupingRulesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[50]
+	mi := &file_izci_api_v1_project_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3845,7 +3963,7 @@ func (x *TestGroupingRulesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestGroupingRulesRequest.ProtoReflect.Descriptor instead.
 func (*TestGroupingRulesRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{50}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *TestGroupingRulesRequest) GetProject() string {
@@ -3887,7 +4005,7 @@ type TestGroupingRulesResponse struct {
 
 func (x *TestGroupingRulesResponse) Reset() {
 	*x = TestGroupingRulesResponse{}
-	mi := &file_izci_api_v1_project_proto_msgTypes[51]
+	mi := &file_izci_api_v1_project_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3899,7 +4017,7 @@ func (x *TestGroupingRulesResponse) String() string {
 func (*TestGroupingRulesResponse) ProtoMessage() {}
 
 func (x *TestGroupingRulesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_project_proto_msgTypes[51]
+	mi := &file_izci_api_v1_project_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3912,7 +4030,7 @@ func (x *TestGroupingRulesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestGroupingRulesResponse.ProtoReflect.Descriptor instead.
 func (*TestGroupingRulesResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{51}
+	return file_izci_api_v1_project_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *TestGroupingRulesResponse) GetProblems() []*GroupingRuleProblem {
@@ -3967,7 +4085,7 @@ const file_izci_api_v1_project_proto_rawDesc = "" +
 	"events_24h\x18\x02 \x01(\x04R\tevents24h\x122\n" +
 	"\n" +
 	"series_24h\x18\x03 \x01(\v2\x13.izci.api.v1.SeriesR\tseries24h\x12>\n" +
-	"\rlast_event_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vlastEventAt\"\x84\x03\n" +
+	"\rlast_event_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vlastEventAt\"\xb8\x03\n" +
 	"\x0fProjectSettings\x126\n" +
 	"\aprivacy\x18\x01 \x01(\v2\x1c.izci.api.v1.PrivacySettingsR\aprivacy\x12.\n" +
 	"\x06in_app\x18\x02 \x01(\v2\x17.izci.api.v1.InAppRulesR\x05inApp\x121\n" +
@@ -3975,7 +4093,18 @@ const file_izci_api_v1_project_proto_rawDesc = "" +
 	"\x14ignored_environments\x18\x04 \x03(\tB\b\xbaH\x05\x92\x01\x02\x10\x14R\x13ignoredEnvironments\x12'\n" +
 	"\x02ai\x18\x05 \x01(\v2\x17.izci.api.v1.AiSettingsR\x02ai\x125\n" +
 	"\afilters\x18\x06 \x01(\v2\x1b.izci.api.v1.InboundFiltersR\afilters\x129\n" +
-	"\bgrouping\x18\a \x01(\v2\x1d.izci.api.v1.GroupingSettingsR\bgrouping\"\x80\x01\n" +
+	"\bgrouping\x18\a \x01(\v2\x1d.izci.api.v1.GroupingSettingsR\bgrouping\x122\n" +
+	"\x06traces\x18\b \x01(\v2\x1a.izci.api.v1.TraceSettingsR\x06traces\"\xea\x02\n" +
+	"\rTraceSettings\x12\x1a\n" +
+	"\bdisabled\x18\x01 \x01(\bR\bdisabled\x125\n" +
+	"\x11slow_threshold_ms\x18\x02 \x01(\rB\t\xbaH\x06*\x04\x18\xc0\xcf$R\x0fslowThresholdMs\x12C\n" +
+	"\rmin_log_level\x18\x03 \x01(\x0e2\x15.izci.ingest.v1.LevelB\b\xbaH\x05\x82\x01\x02\x10\x01R\vminLogLevel\x12!\n" +
+	"\fdiscard_logs\x18\x04 \x01(\bR\vdiscardLogs\x124\n" +
+	"\x10spans_per_minute\x18\x05 \x01(\rB\n" +
+	"\xbaH\a*\x05\x18\x80\xad\xe2\x04R\x0espansPerMinute\x122\n" +
+	"\x0flogs_per_minute\x18\x06 \x01(\rB\n" +
+	"\xbaH\a*\x05\x18\x80\xad\xe2\x04R\rlogsPerMinute\x124\n" +
+	"\x16ignore_otlp_exceptions\x18\a \x01(\bR\x14ignoreOtlpExceptions\"\x80\x01\n" +
 	"\x10GroupingSettings\x126\n" +
 	"\x11fingerprint_rules\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\x10fingerprintRules\x124\n" +
 	"\x10stacktrace_rules\x18\x02 \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04R\x0fstacktraceRules\"\xa9\x01\n" +
@@ -4286,7 +4415,7 @@ func file_izci_api_v1_project_proto_rawDescGZIP() []byte {
 }
 
 var file_izci_api_v1_project_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_izci_api_v1_project_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
+var file_izci_api_v1_project_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
 var file_izci_api_v1_project_proto_goTypes = []any{
 	(GroupingRuleProblemKind)(0),       // 0: izci.api.v1.GroupingRuleProblemKind
 	(FilterReason)(0),                  // 1: izci.api.v1.FilterReason
@@ -4297,153 +4426,156 @@ var file_izci_api_v1_project_proto_goTypes = []any{
 	(*Project)(nil),                    // 6: izci.api.v1.Project
 	(*ProjectStats)(nil),               // 7: izci.api.v1.ProjectStats
 	(*ProjectSettings)(nil),            // 8: izci.api.v1.ProjectSettings
-	(*GroupingSettings)(nil),           // 9: izci.api.v1.GroupingSettings
-	(*GroupingRuleProblem)(nil),        // 10: izci.api.v1.GroupingRuleProblem
-	(*InboundFilters)(nil),             // 11: izci.api.v1.InboundFilters
-	(*PrivacySettings)(nil),            // 12: izci.api.v1.PrivacySettings
-	(*InAppRules)(nil),                 // 13: izci.api.v1.InAppRules
-	(*AiSettings)(nil),                 // 14: izci.api.v1.AiSettings
-	(*ProjectRepository)(nil),          // 15: izci.api.v1.ProjectRepository
-	(*PathMapping)(nil),                // 16: izci.api.v1.PathMapping
-	(*ApiKey)(nil),                     // 17: izci.api.v1.ApiKey
-	(*Environment)(nil),                // 18: izci.api.v1.Environment
-	(*Release)(nil),                    // 19: izci.api.v1.Release
-	(*ReleaseHealth)(nil),              // 20: izci.api.v1.ReleaseHealth
-	(*Deploy)(nil),                     // 21: izci.api.v1.Deploy
-	(*ListProjectsRequest)(nil),        // 22: izci.api.v1.ListProjectsRequest
-	(*ListProjectsResponse)(nil),       // 23: izci.api.v1.ListProjectsResponse
-	(*GetProjectRequest)(nil),          // 24: izci.api.v1.GetProjectRequest
-	(*GetProjectResponse)(nil),         // 25: izci.api.v1.GetProjectResponse
-	(*CreateProjectRequest)(nil),       // 26: izci.api.v1.CreateProjectRequest
-	(*CreateProjectResponse)(nil),      // 27: izci.api.v1.CreateProjectResponse
-	(*UpdateProjectRequest)(nil),       // 28: izci.api.v1.UpdateProjectRequest
-	(*UpdateProjectResponse)(nil),      // 29: izci.api.v1.UpdateProjectResponse
-	(*DeleteProjectRequest)(nil),       // 30: izci.api.v1.DeleteProjectRequest
-	(*DeleteProjectResponse)(nil),      // 31: izci.api.v1.DeleteProjectResponse
-	(*ListApiKeysRequest)(nil),         // 32: izci.api.v1.ListApiKeysRequest
-	(*ListApiKeysResponse)(nil),        // 33: izci.api.v1.ListApiKeysResponse
-	(*CreateApiKeyRequest)(nil),        // 34: izci.api.v1.CreateApiKeyRequest
-	(*CreateApiKeyResponse)(nil),       // 35: izci.api.v1.CreateApiKeyResponse
-	(*UpdateApiKeyRequest)(nil),        // 36: izci.api.v1.UpdateApiKeyRequest
-	(*UpdateApiKeyResponse)(nil),       // 37: izci.api.v1.UpdateApiKeyResponse
-	(*RevokeApiKeyRequest)(nil),        // 38: izci.api.v1.RevokeApiKeyRequest
-	(*RevokeApiKeyResponse)(nil),       // 39: izci.api.v1.RevokeApiKeyResponse
-	(*GetIngestEndpointsRequest)(nil),  // 40: izci.api.v1.GetIngestEndpointsRequest
-	(*GetIngestEndpointsResponse)(nil), // 41: izci.api.v1.GetIngestEndpointsResponse
-	(*SendTestEventRequest)(nil),       // 42: izci.api.v1.SendTestEventRequest
-	(*SendTestEventResponse)(nil),      // 43: izci.api.v1.SendTestEventResponse
-	(*ListEnvironmentsRequest)(nil),    // 44: izci.api.v1.ListEnvironmentsRequest
-	(*ListEnvironmentsResponse)(nil),   // 45: izci.api.v1.ListEnvironmentsResponse
-	(*ListReleasesRequest)(nil),        // 46: izci.api.v1.ListReleasesRequest
-	(*ListReleasesResponse)(nil),       // 47: izci.api.v1.ListReleasesResponse
-	(*LinkRepositoryRequest)(nil),      // 48: izci.api.v1.LinkRepositoryRequest
-	(*LinkRepositoryResponse)(nil),     // 49: izci.api.v1.LinkRepositoryResponse
-	(*UnlinkRepositoryRequest)(nil),    // 50: izci.api.v1.UnlinkRepositoryRequest
-	(*UnlinkRepositoryResponse)(nil),   // 51: izci.api.v1.UnlinkRepositoryResponse
-	(*GetFilterStatsRequest)(nil),      // 52: izci.api.v1.GetFilterStatsRequest
-	(*GetFilterStatsResponse)(nil),     // 53: izci.api.v1.GetFilterStatsResponse
-	(*FilterStat)(nil),                 // 54: izci.api.v1.FilterStat
-	(*FilterDay)(nil),                  // 55: izci.api.v1.FilterDay
-	(*TestGroupingRulesRequest)(nil),   // 56: izci.api.v1.TestGroupingRulesRequest
-	(*TestGroupingRulesResponse)(nil),  // 57: izci.api.v1.TestGroupingRulesResponse
-	(*timestamppb.Timestamp)(nil),      // 58: google.protobuf.Timestamp
-	(*Series)(nil),                     // 59: izci.api.v1.Series
-	(v1.Level)(0),                      // 60: izci.ingest.v1.Level
-	(*UserRef)(nil),                    // 61: izci.api.v1.UserRef
-	(StatsPeriod)(0),                   // 62: izci.api.v1.StatsPeriod
-	(*Grouping)(nil),                   // 63: izci.api.v1.Grouping
+	(*TraceSettings)(nil),              // 9: izci.api.v1.TraceSettings
+	(*GroupingSettings)(nil),           // 10: izci.api.v1.GroupingSettings
+	(*GroupingRuleProblem)(nil),        // 11: izci.api.v1.GroupingRuleProblem
+	(*InboundFilters)(nil),             // 12: izci.api.v1.InboundFilters
+	(*PrivacySettings)(nil),            // 13: izci.api.v1.PrivacySettings
+	(*InAppRules)(nil),                 // 14: izci.api.v1.InAppRules
+	(*AiSettings)(nil),                 // 15: izci.api.v1.AiSettings
+	(*ProjectRepository)(nil),          // 16: izci.api.v1.ProjectRepository
+	(*PathMapping)(nil),                // 17: izci.api.v1.PathMapping
+	(*ApiKey)(nil),                     // 18: izci.api.v1.ApiKey
+	(*Environment)(nil),                // 19: izci.api.v1.Environment
+	(*Release)(nil),                    // 20: izci.api.v1.Release
+	(*ReleaseHealth)(nil),              // 21: izci.api.v1.ReleaseHealth
+	(*Deploy)(nil),                     // 22: izci.api.v1.Deploy
+	(*ListProjectsRequest)(nil),        // 23: izci.api.v1.ListProjectsRequest
+	(*ListProjectsResponse)(nil),       // 24: izci.api.v1.ListProjectsResponse
+	(*GetProjectRequest)(nil),          // 25: izci.api.v1.GetProjectRequest
+	(*GetProjectResponse)(nil),         // 26: izci.api.v1.GetProjectResponse
+	(*CreateProjectRequest)(nil),       // 27: izci.api.v1.CreateProjectRequest
+	(*CreateProjectResponse)(nil),      // 28: izci.api.v1.CreateProjectResponse
+	(*UpdateProjectRequest)(nil),       // 29: izci.api.v1.UpdateProjectRequest
+	(*UpdateProjectResponse)(nil),      // 30: izci.api.v1.UpdateProjectResponse
+	(*DeleteProjectRequest)(nil),       // 31: izci.api.v1.DeleteProjectRequest
+	(*DeleteProjectResponse)(nil),      // 32: izci.api.v1.DeleteProjectResponse
+	(*ListApiKeysRequest)(nil),         // 33: izci.api.v1.ListApiKeysRequest
+	(*ListApiKeysResponse)(nil),        // 34: izci.api.v1.ListApiKeysResponse
+	(*CreateApiKeyRequest)(nil),        // 35: izci.api.v1.CreateApiKeyRequest
+	(*CreateApiKeyResponse)(nil),       // 36: izci.api.v1.CreateApiKeyResponse
+	(*UpdateApiKeyRequest)(nil),        // 37: izci.api.v1.UpdateApiKeyRequest
+	(*UpdateApiKeyResponse)(nil),       // 38: izci.api.v1.UpdateApiKeyResponse
+	(*RevokeApiKeyRequest)(nil),        // 39: izci.api.v1.RevokeApiKeyRequest
+	(*RevokeApiKeyResponse)(nil),       // 40: izci.api.v1.RevokeApiKeyResponse
+	(*GetIngestEndpointsRequest)(nil),  // 41: izci.api.v1.GetIngestEndpointsRequest
+	(*GetIngestEndpointsResponse)(nil), // 42: izci.api.v1.GetIngestEndpointsResponse
+	(*SendTestEventRequest)(nil),       // 43: izci.api.v1.SendTestEventRequest
+	(*SendTestEventResponse)(nil),      // 44: izci.api.v1.SendTestEventResponse
+	(*ListEnvironmentsRequest)(nil),    // 45: izci.api.v1.ListEnvironmentsRequest
+	(*ListEnvironmentsResponse)(nil),   // 46: izci.api.v1.ListEnvironmentsResponse
+	(*ListReleasesRequest)(nil),        // 47: izci.api.v1.ListReleasesRequest
+	(*ListReleasesResponse)(nil),       // 48: izci.api.v1.ListReleasesResponse
+	(*LinkRepositoryRequest)(nil),      // 49: izci.api.v1.LinkRepositoryRequest
+	(*LinkRepositoryResponse)(nil),     // 50: izci.api.v1.LinkRepositoryResponse
+	(*UnlinkRepositoryRequest)(nil),    // 51: izci.api.v1.UnlinkRepositoryRequest
+	(*UnlinkRepositoryResponse)(nil),   // 52: izci.api.v1.UnlinkRepositoryResponse
+	(*GetFilterStatsRequest)(nil),      // 53: izci.api.v1.GetFilterStatsRequest
+	(*GetFilterStatsResponse)(nil),     // 54: izci.api.v1.GetFilterStatsResponse
+	(*FilterStat)(nil),                 // 55: izci.api.v1.FilterStat
+	(*FilterDay)(nil),                  // 56: izci.api.v1.FilterDay
+	(*TestGroupingRulesRequest)(nil),   // 57: izci.api.v1.TestGroupingRulesRequest
+	(*TestGroupingRulesResponse)(nil),  // 58: izci.api.v1.TestGroupingRulesResponse
+	(*timestamppb.Timestamp)(nil),      // 59: google.protobuf.Timestamp
+	(*Series)(nil),                     // 60: izci.api.v1.Series
+	(v1.Level)(0),                      // 61: izci.ingest.v1.Level
+	(*UserRef)(nil),                    // 62: izci.api.v1.UserRef
+	(StatsPeriod)(0),                   // 63: izci.api.v1.StatsPeriod
+	(*Grouping)(nil),                   // 64: izci.api.v1.Grouping
 }
 var file_izci_api_v1_project_proto_depIdxs = []int32{
 	8,  // 0: izci.api.v1.Project.settings:type_name -> izci.api.v1.ProjectSettings
-	15, // 1: izci.api.v1.Project.repository:type_name -> izci.api.v1.ProjectRepository
+	16, // 1: izci.api.v1.Project.repository:type_name -> izci.api.v1.ProjectRepository
 	7,  // 2: izci.api.v1.Project.stats:type_name -> izci.api.v1.ProjectStats
-	58, // 3: izci.api.v1.Project.created_at:type_name -> google.protobuf.Timestamp
-	59, // 4: izci.api.v1.ProjectStats.series_24h:type_name -> izci.api.v1.Series
-	58, // 5: izci.api.v1.ProjectStats.last_event_at:type_name -> google.protobuf.Timestamp
-	12, // 6: izci.api.v1.ProjectSettings.privacy:type_name -> izci.api.v1.PrivacySettings
-	13, // 7: izci.api.v1.ProjectSettings.in_app:type_name -> izci.api.v1.InAppRules
-	14, // 8: izci.api.v1.ProjectSettings.ai:type_name -> izci.api.v1.AiSettings
-	11, // 9: izci.api.v1.ProjectSettings.filters:type_name -> izci.api.v1.InboundFilters
-	9,  // 10: izci.api.v1.ProjectSettings.grouping:type_name -> izci.api.v1.GroupingSettings
-	0,  // 11: izci.api.v1.GroupingRuleProblem.kind:type_name -> izci.api.v1.GroupingRuleProblemKind
-	2,  // 12: izci.api.v1.PrivacySettings.ip_storage:type_name -> izci.api.v1.IpStorage
-	3,  // 13: izci.api.v1.AiSettings.auto_analyze:type_name -> izci.api.v1.AutoAnalyze
-	60, // 14: izci.api.v1.AiSettings.min_level:type_name -> izci.ingest.v1.Level
-	4,  // 15: izci.api.v1.AiSettings.auto_action:type_name -> izci.api.v1.AutoAction
-	16, // 16: izci.api.v1.ProjectRepository.path_mappings:type_name -> izci.api.v1.PathMapping
-	58, // 17: izci.api.v1.ProjectRepository.linked_at:type_name -> google.protobuf.Timestamp
-	5,  // 18: izci.api.v1.ApiKey.scopes:type_name -> izci.api.v1.ApiKeyScope
-	61, // 19: izci.api.v1.ApiKey.created_by:type_name -> izci.api.v1.UserRef
-	58, // 20: izci.api.v1.ApiKey.created_at:type_name -> google.protobuf.Timestamp
-	58, // 21: izci.api.v1.ApiKey.last_used_at:type_name -> google.protobuf.Timestamp
-	58, // 22: izci.api.v1.ApiKey.browser_seen_at:type_name -> google.protobuf.Timestamp
-	58, // 23: izci.api.v1.Environment.first_seen:type_name -> google.protobuf.Timestamp
-	58, // 24: izci.api.v1.Environment.last_seen:type_name -> google.protobuf.Timestamp
-	58, // 25: izci.api.v1.Release.first_seen:type_name -> google.protobuf.Timestamp
-	58, // 26: izci.api.v1.Release.last_seen:type_name -> google.protobuf.Timestamp
-	21, // 27: izci.api.v1.Release.deploys:type_name -> izci.api.v1.Deploy
-	20, // 28: izci.api.v1.Release.health:type_name -> izci.api.v1.ReleaseHealth
-	58, // 29: izci.api.v1.Deploy.deployed_at:type_name -> google.protobuf.Timestamp
-	6,  // 30: izci.api.v1.ListProjectsResponse.projects:type_name -> izci.api.v1.Project
-	6,  // 31: izci.api.v1.GetProjectResponse.project:type_name -> izci.api.v1.Project
-	6,  // 32: izci.api.v1.CreateProjectResponse.project:type_name -> izci.api.v1.Project
-	17, // 33: izci.api.v1.CreateProjectResponse.api_key:type_name -> izci.api.v1.ApiKey
-	8,  // 34: izci.api.v1.UpdateProjectRequest.settings:type_name -> izci.api.v1.ProjectSettings
-	6,  // 35: izci.api.v1.UpdateProjectResponse.project:type_name -> izci.api.v1.Project
-	17, // 36: izci.api.v1.ListApiKeysResponse.keys:type_name -> izci.api.v1.ApiKey
-	5,  // 37: izci.api.v1.CreateApiKeyRequest.scopes:type_name -> izci.api.v1.ApiKeyScope
-	17, // 38: izci.api.v1.CreateApiKeyResponse.key:type_name -> izci.api.v1.ApiKey
-	17, // 39: izci.api.v1.UpdateApiKeyResponse.key:type_name -> izci.api.v1.ApiKey
-	18, // 40: izci.api.v1.ListEnvironmentsResponse.environments:type_name -> izci.api.v1.Environment
-	62, // 41: izci.api.v1.ListReleasesRequest.health_period:type_name -> izci.api.v1.StatsPeriod
-	19, // 42: izci.api.v1.ListReleasesResponse.releases:type_name -> izci.api.v1.Release
-	16, // 43: izci.api.v1.LinkRepositoryRequest.path_mappings:type_name -> izci.api.v1.PathMapping
-	15, // 44: izci.api.v1.LinkRepositoryResponse.repository:type_name -> izci.api.v1.ProjectRepository
-	54, // 45: izci.api.v1.GetFilterStatsResponse.reasons:type_name -> izci.api.v1.FilterStat
-	55, // 46: izci.api.v1.GetFilterStatsResponse.days:type_name -> izci.api.v1.FilterDay
-	1,  // 47: izci.api.v1.FilterStat.reason:type_name -> izci.api.v1.FilterReason
-	9,  // 48: izci.api.v1.TestGroupingRulesRequest.grouping:type_name -> izci.api.v1.GroupingSettings
-	10, // 49: izci.api.v1.TestGroupingRulesResponse.problems:type_name -> izci.api.v1.GroupingRuleProblem
-	63, // 50: izci.api.v1.TestGroupingRulesResponse.grouping:type_name -> izci.api.v1.Grouping
-	22, // 51: izci.api.v1.ProjectService.ListProjects:input_type -> izci.api.v1.ListProjectsRequest
-	24, // 52: izci.api.v1.ProjectService.GetProject:input_type -> izci.api.v1.GetProjectRequest
-	26, // 53: izci.api.v1.ProjectService.CreateProject:input_type -> izci.api.v1.CreateProjectRequest
-	28, // 54: izci.api.v1.ProjectService.UpdateProject:input_type -> izci.api.v1.UpdateProjectRequest
-	30, // 55: izci.api.v1.ProjectService.DeleteProject:input_type -> izci.api.v1.DeleteProjectRequest
-	32, // 56: izci.api.v1.ProjectService.ListApiKeys:input_type -> izci.api.v1.ListApiKeysRequest
-	34, // 57: izci.api.v1.ProjectService.CreateApiKey:input_type -> izci.api.v1.CreateApiKeyRequest
-	36, // 58: izci.api.v1.ProjectService.UpdateApiKey:input_type -> izci.api.v1.UpdateApiKeyRequest
-	38, // 59: izci.api.v1.ProjectService.RevokeApiKey:input_type -> izci.api.v1.RevokeApiKeyRequest
-	40, // 60: izci.api.v1.ProjectService.GetIngestEndpoints:input_type -> izci.api.v1.GetIngestEndpointsRequest
-	52, // 61: izci.api.v1.ProjectService.GetFilterStats:input_type -> izci.api.v1.GetFilterStatsRequest
-	42, // 62: izci.api.v1.ProjectService.SendTestEvent:input_type -> izci.api.v1.SendTestEventRequest
-	56, // 63: izci.api.v1.ProjectService.TestGroupingRules:input_type -> izci.api.v1.TestGroupingRulesRequest
-	44, // 64: izci.api.v1.ProjectService.ListEnvironments:input_type -> izci.api.v1.ListEnvironmentsRequest
-	46, // 65: izci.api.v1.ProjectService.ListReleases:input_type -> izci.api.v1.ListReleasesRequest
-	48, // 66: izci.api.v1.ProjectService.LinkRepository:input_type -> izci.api.v1.LinkRepositoryRequest
-	50, // 67: izci.api.v1.ProjectService.UnlinkRepository:input_type -> izci.api.v1.UnlinkRepositoryRequest
-	23, // 68: izci.api.v1.ProjectService.ListProjects:output_type -> izci.api.v1.ListProjectsResponse
-	25, // 69: izci.api.v1.ProjectService.GetProject:output_type -> izci.api.v1.GetProjectResponse
-	27, // 70: izci.api.v1.ProjectService.CreateProject:output_type -> izci.api.v1.CreateProjectResponse
-	29, // 71: izci.api.v1.ProjectService.UpdateProject:output_type -> izci.api.v1.UpdateProjectResponse
-	31, // 72: izci.api.v1.ProjectService.DeleteProject:output_type -> izci.api.v1.DeleteProjectResponse
-	33, // 73: izci.api.v1.ProjectService.ListApiKeys:output_type -> izci.api.v1.ListApiKeysResponse
-	35, // 74: izci.api.v1.ProjectService.CreateApiKey:output_type -> izci.api.v1.CreateApiKeyResponse
-	37, // 75: izci.api.v1.ProjectService.UpdateApiKey:output_type -> izci.api.v1.UpdateApiKeyResponse
-	39, // 76: izci.api.v1.ProjectService.RevokeApiKey:output_type -> izci.api.v1.RevokeApiKeyResponse
-	41, // 77: izci.api.v1.ProjectService.GetIngestEndpoints:output_type -> izci.api.v1.GetIngestEndpointsResponse
-	53, // 78: izci.api.v1.ProjectService.GetFilterStats:output_type -> izci.api.v1.GetFilterStatsResponse
-	43, // 79: izci.api.v1.ProjectService.SendTestEvent:output_type -> izci.api.v1.SendTestEventResponse
-	57, // 80: izci.api.v1.ProjectService.TestGroupingRules:output_type -> izci.api.v1.TestGroupingRulesResponse
-	45, // 81: izci.api.v1.ProjectService.ListEnvironments:output_type -> izci.api.v1.ListEnvironmentsResponse
-	47, // 82: izci.api.v1.ProjectService.ListReleases:output_type -> izci.api.v1.ListReleasesResponse
-	49, // 83: izci.api.v1.ProjectService.LinkRepository:output_type -> izci.api.v1.LinkRepositoryResponse
-	51, // 84: izci.api.v1.ProjectService.UnlinkRepository:output_type -> izci.api.v1.UnlinkRepositoryResponse
-	68, // [68:85] is the sub-list for method output_type
-	51, // [51:68] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	59, // 3: izci.api.v1.Project.created_at:type_name -> google.protobuf.Timestamp
+	60, // 4: izci.api.v1.ProjectStats.series_24h:type_name -> izci.api.v1.Series
+	59, // 5: izci.api.v1.ProjectStats.last_event_at:type_name -> google.protobuf.Timestamp
+	13, // 6: izci.api.v1.ProjectSettings.privacy:type_name -> izci.api.v1.PrivacySettings
+	14, // 7: izci.api.v1.ProjectSettings.in_app:type_name -> izci.api.v1.InAppRules
+	15, // 8: izci.api.v1.ProjectSettings.ai:type_name -> izci.api.v1.AiSettings
+	12, // 9: izci.api.v1.ProjectSettings.filters:type_name -> izci.api.v1.InboundFilters
+	10, // 10: izci.api.v1.ProjectSettings.grouping:type_name -> izci.api.v1.GroupingSettings
+	9,  // 11: izci.api.v1.ProjectSettings.traces:type_name -> izci.api.v1.TraceSettings
+	61, // 12: izci.api.v1.TraceSettings.min_log_level:type_name -> izci.ingest.v1.Level
+	0,  // 13: izci.api.v1.GroupingRuleProblem.kind:type_name -> izci.api.v1.GroupingRuleProblemKind
+	2,  // 14: izci.api.v1.PrivacySettings.ip_storage:type_name -> izci.api.v1.IpStorage
+	3,  // 15: izci.api.v1.AiSettings.auto_analyze:type_name -> izci.api.v1.AutoAnalyze
+	61, // 16: izci.api.v1.AiSettings.min_level:type_name -> izci.ingest.v1.Level
+	4,  // 17: izci.api.v1.AiSettings.auto_action:type_name -> izci.api.v1.AutoAction
+	17, // 18: izci.api.v1.ProjectRepository.path_mappings:type_name -> izci.api.v1.PathMapping
+	59, // 19: izci.api.v1.ProjectRepository.linked_at:type_name -> google.protobuf.Timestamp
+	5,  // 20: izci.api.v1.ApiKey.scopes:type_name -> izci.api.v1.ApiKeyScope
+	62, // 21: izci.api.v1.ApiKey.created_by:type_name -> izci.api.v1.UserRef
+	59, // 22: izci.api.v1.ApiKey.created_at:type_name -> google.protobuf.Timestamp
+	59, // 23: izci.api.v1.ApiKey.last_used_at:type_name -> google.protobuf.Timestamp
+	59, // 24: izci.api.v1.ApiKey.browser_seen_at:type_name -> google.protobuf.Timestamp
+	59, // 25: izci.api.v1.Environment.first_seen:type_name -> google.protobuf.Timestamp
+	59, // 26: izci.api.v1.Environment.last_seen:type_name -> google.protobuf.Timestamp
+	59, // 27: izci.api.v1.Release.first_seen:type_name -> google.protobuf.Timestamp
+	59, // 28: izci.api.v1.Release.last_seen:type_name -> google.protobuf.Timestamp
+	22, // 29: izci.api.v1.Release.deploys:type_name -> izci.api.v1.Deploy
+	21, // 30: izci.api.v1.Release.health:type_name -> izci.api.v1.ReleaseHealth
+	59, // 31: izci.api.v1.Deploy.deployed_at:type_name -> google.protobuf.Timestamp
+	6,  // 32: izci.api.v1.ListProjectsResponse.projects:type_name -> izci.api.v1.Project
+	6,  // 33: izci.api.v1.GetProjectResponse.project:type_name -> izci.api.v1.Project
+	6,  // 34: izci.api.v1.CreateProjectResponse.project:type_name -> izci.api.v1.Project
+	18, // 35: izci.api.v1.CreateProjectResponse.api_key:type_name -> izci.api.v1.ApiKey
+	8,  // 36: izci.api.v1.UpdateProjectRequest.settings:type_name -> izci.api.v1.ProjectSettings
+	6,  // 37: izci.api.v1.UpdateProjectResponse.project:type_name -> izci.api.v1.Project
+	18, // 38: izci.api.v1.ListApiKeysResponse.keys:type_name -> izci.api.v1.ApiKey
+	5,  // 39: izci.api.v1.CreateApiKeyRequest.scopes:type_name -> izci.api.v1.ApiKeyScope
+	18, // 40: izci.api.v1.CreateApiKeyResponse.key:type_name -> izci.api.v1.ApiKey
+	18, // 41: izci.api.v1.UpdateApiKeyResponse.key:type_name -> izci.api.v1.ApiKey
+	19, // 42: izci.api.v1.ListEnvironmentsResponse.environments:type_name -> izci.api.v1.Environment
+	63, // 43: izci.api.v1.ListReleasesRequest.health_period:type_name -> izci.api.v1.StatsPeriod
+	20, // 44: izci.api.v1.ListReleasesResponse.releases:type_name -> izci.api.v1.Release
+	17, // 45: izci.api.v1.LinkRepositoryRequest.path_mappings:type_name -> izci.api.v1.PathMapping
+	16, // 46: izci.api.v1.LinkRepositoryResponse.repository:type_name -> izci.api.v1.ProjectRepository
+	55, // 47: izci.api.v1.GetFilterStatsResponse.reasons:type_name -> izci.api.v1.FilterStat
+	56, // 48: izci.api.v1.GetFilterStatsResponse.days:type_name -> izci.api.v1.FilterDay
+	1,  // 49: izci.api.v1.FilterStat.reason:type_name -> izci.api.v1.FilterReason
+	10, // 50: izci.api.v1.TestGroupingRulesRequest.grouping:type_name -> izci.api.v1.GroupingSettings
+	11, // 51: izci.api.v1.TestGroupingRulesResponse.problems:type_name -> izci.api.v1.GroupingRuleProblem
+	64, // 52: izci.api.v1.TestGroupingRulesResponse.grouping:type_name -> izci.api.v1.Grouping
+	23, // 53: izci.api.v1.ProjectService.ListProjects:input_type -> izci.api.v1.ListProjectsRequest
+	25, // 54: izci.api.v1.ProjectService.GetProject:input_type -> izci.api.v1.GetProjectRequest
+	27, // 55: izci.api.v1.ProjectService.CreateProject:input_type -> izci.api.v1.CreateProjectRequest
+	29, // 56: izci.api.v1.ProjectService.UpdateProject:input_type -> izci.api.v1.UpdateProjectRequest
+	31, // 57: izci.api.v1.ProjectService.DeleteProject:input_type -> izci.api.v1.DeleteProjectRequest
+	33, // 58: izci.api.v1.ProjectService.ListApiKeys:input_type -> izci.api.v1.ListApiKeysRequest
+	35, // 59: izci.api.v1.ProjectService.CreateApiKey:input_type -> izci.api.v1.CreateApiKeyRequest
+	37, // 60: izci.api.v1.ProjectService.UpdateApiKey:input_type -> izci.api.v1.UpdateApiKeyRequest
+	39, // 61: izci.api.v1.ProjectService.RevokeApiKey:input_type -> izci.api.v1.RevokeApiKeyRequest
+	41, // 62: izci.api.v1.ProjectService.GetIngestEndpoints:input_type -> izci.api.v1.GetIngestEndpointsRequest
+	53, // 63: izci.api.v1.ProjectService.GetFilterStats:input_type -> izci.api.v1.GetFilterStatsRequest
+	43, // 64: izci.api.v1.ProjectService.SendTestEvent:input_type -> izci.api.v1.SendTestEventRequest
+	57, // 65: izci.api.v1.ProjectService.TestGroupingRules:input_type -> izci.api.v1.TestGroupingRulesRequest
+	45, // 66: izci.api.v1.ProjectService.ListEnvironments:input_type -> izci.api.v1.ListEnvironmentsRequest
+	47, // 67: izci.api.v1.ProjectService.ListReleases:input_type -> izci.api.v1.ListReleasesRequest
+	49, // 68: izci.api.v1.ProjectService.LinkRepository:input_type -> izci.api.v1.LinkRepositoryRequest
+	51, // 69: izci.api.v1.ProjectService.UnlinkRepository:input_type -> izci.api.v1.UnlinkRepositoryRequest
+	24, // 70: izci.api.v1.ProjectService.ListProjects:output_type -> izci.api.v1.ListProjectsResponse
+	26, // 71: izci.api.v1.ProjectService.GetProject:output_type -> izci.api.v1.GetProjectResponse
+	28, // 72: izci.api.v1.ProjectService.CreateProject:output_type -> izci.api.v1.CreateProjectResponse
+	30, // 73: izci.api.v1.ProjectService.UpdateProject:output_type -> izci.api.v1.UpdateProjectResponse
+	32, // 74: izci.api.v1.ProjectService.DeleteProject:output_type -> izci.api.v1.DeleteProjectResponse
+	34, // 75: izci.api.v1.ProjectService.ListApiKeys:output_type -> izci.api.v1.ListApiKeysResponse
+	36, // 76: izci.api.v1.ProjectService.CreateApiKey:output_type -> izci.api.v1.CreateApiKeyResponse
+	38, // 77: izci.api.v1.ProjectService.UpdateApiKey:output_type -> izci.api.v1.UpdateApiKeyResponse
+	40, // 78: izci.api.v1.ProjectService.RevokeApiKey:output_type -> izci.api.v1.RevokeApiKeyResponse
+	42, // 79: izci.api.v1.ProjectService.GetIngestEndpoints:output_type -> izci.api.v1.GetIngestEndpointsResponse
+	54, // 80: izci.api.v1.ProjectService.GetFilterStats:output_type -> izci.api.v1.GetFilterStatsResponse
+	44, // 81: izci.api.v1.ProjectService.SendTestEvent:output_type -> izci.api.v1.SendTestEventResponse
+	58, // 82: izci.api.v1.ProjectService.TestGroupingRules:output_type -> izci.api.v1.TestGroupingRulesResponse
+	46, // 83: izci.api.v1.ProjectService.ListEnvironments:output_type -> izci.api.v1.ListEnvironmentsResponse
+	48, // 84: izci.api.v1.ProjectService.ListReleases:output_type -> izci.api.v1.ListReleasesResponse
+	50, // 85: izci.api.v1.ProjectService.LinkRepository:output_type -> izci.api.v1.LinkRepositoryResponse
+	52, // 86: izci.api.v1.ProjectService.UnlinkRepository:output_type -> izci.api.v1.UnlinkRepositoryResponse
+	70, // [70:87] is the sub-list for method output_type
+	53, // [53:70] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_izci_api_v1_project_proto_init() }
@@ -4459,7 +4591,7 @@ func file_izci_api_v1_project_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_izci_api_v1_project_proto_rawDesc), len(file_izci_api_v1_project_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   52,
+			NumMessages:   53,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

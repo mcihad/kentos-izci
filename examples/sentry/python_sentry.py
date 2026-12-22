@@ -13,7 +13,7 @@ sentry_sdk.init(
     dsn=os.environ["IZCI_DSN"],
     environment="production",
     release="tahsilat@3.0.1",
-    traces_sample_rate=0,  # izci stores errors; transactions are dropped
+    traces_sample_rate=1.0,  # izci decides which requests it keeps longer
 )
 sentry_sdk.set_user({"id": "3310"})
 sentry_sdk.set_tag("customer", "sivas-belediyesi")

@@ -60,6 +60,21 @@ Hatalı bir değer sunucunun açılmasını engeller; hata mesajı hangi değiş
 | `INGEST_RATE_LIMIT_PER_MINUTE` | `6000` | Proje başına dakikada olay. Proje ayarları ve anahtarlar kendi sınırını koyabilir. |
 | `INGEST_DEDUPE_SIZE` | `200000` | Yeniden denemelerde tekrar kaydı önlemek için hatırlanan olay kimliği sayısı. |
 
+## Performans izleri ve loglar
+
+[İsteklerin adımları ve loglar](izleme.md). Hiçbiri hataları etkilemez. Süreler `RETENTION_DAYS` değerini aşamaz.
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `TRACE_DAYS` | `2` | Bütün isteklerin adımlarının ve uyarıdan düşük logların saklandığı gün (1–90). Disk kullanımını en çok bu belirler. |
+| `TRACE_KEPT_DAYS` | `30` | Hata içeren, hatalı ve yavaş isteklerin ve örneklemin adımlarının saklandığı gün. |
+| `TRACE_REQUEST_DAYS` | `14` | Tek tek isteklerin (süre, sonuç, müşteri) listelendiği gün. |
+| `LOG_DAYS` | `30` | Uyarı ve üstü logların saklandığı gün. |
+| `TRACE_SAMPLE_PERCENT` | `5` | Sıradan isteklerin uzun saklanan yüzdesi (0–100). |
+| `TRACE_SPANS_PER_MINUTE` | `120000` | Proje başına dakikada adım. Proje ayarları kendi sınırını koyabilir. |
+| `TRACE_LOGS_PER_MINUTE` | `30000` | Proje başına dakikada log satırı. Proje ayarları kendi sınırını koyabilir. |
+| `TRACE_QUEUE_MB` | `64` | Yazılmayı bekleyen adım ve logların bellekteki en çok boyutu, MiB (1–4096). Dolunca yenileri kabul edilmez. |
+
 ## Oturum açma
 
 | Değişken | Varsayılan | Açıklama |

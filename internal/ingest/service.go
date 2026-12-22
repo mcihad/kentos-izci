@@ -100,6 +100,9 @@ type Caller struct {
 	NoIPInference bool
 }
 
+// TransportAddr is the address of the host that sent the request.
+func (c *Caller) TransportAddr() netip.Addr { return parseAddrLoose(c.TransportIP) }
+
 // userTransportIP is the sender's address as a candidate for the address of
 // the event's user.
 func (c *Caller) userTransportIP() netip.Addr {
@@ -190,10 +193,10 @@ func (s *Service) SendEvent(ctx context.Context, req *connect.Request[ingestv1.S
 	r := results[0]
 	switch r.GetOutcome() {
 	case ingestv1.EventOutcome_EVENT_OUTCOME_RATE_LIMITED:
-		return nil, retryError(connect.CodeResourceExhausted, r.GetError(), retry)
+		return nil, RetryError(connect.CodeResourceExhausted, r.GetError(), retry)
 	case ingestv1.EventOutcome_EVENT_OUTCOME_INVALID:
 		if strings.HasPrefix(r.GetError(), unavailablePrefix) {
-			return nil, retryError(connect.CodeUnavailable, r.GetError(), time.Second)
+			return nil, RetryError(connect.CodeUnavailable, r.GetError(), time.Second)
 		}
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New(r.GetError()))
 	}
@@ -384,6 +387,9 @@ func publicError(err error) string {
 	return "storage error"
 }
 
+// QuotaRetry is how long a client waits when a monthly quota is used up.
+func QuotaRetry() time.Duration { return quotaRetry(time.Now()) }
+
 // maxQuotaRetry bounds how long clients are told to wait when the monthly
 // quota is used up. SDKs send nothing until then, not even after an
 // administrator raised the quota, so the wait must stay short.
@@ -397,8 +403,8 @@ func quotaRetry(now time.Time) time.Duration {
 	return min(next.Sub(now), maxQuotaRetry)
 }
 
-// retryError builds an error with a google.rpc.RetryInfo detail.
-func retryError(code connect.Code, msg string, retry time.Duration) error {
+// RetryError builds an error with a google.rpc.RetryInfo detail.
+func RetryError(code connect.Code, msg string, retry time.Duration) error {
 	err := connect.NewError(code, errors.New(msg))
 	if retry > 0 {
 		if d, derr := connect.NewErrorDetail(&errdetails.RetryInfo{RetryDelay: durationpb.New(retry)}); derr == nil {

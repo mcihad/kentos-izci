@@ -10,8 +10,8 @@ import "google/protobuf/timestamp.proto";
 // person or a customer. Every procedure requires ROLE_ADMIN; exports and
 // deletions are recorded in the audit log.
 service PrivacyService {
-  // FindSubjectData counts the events, issues, attachments and user
-  // feedback about a subject and lists the latest events.
+  // FindSubjectData counts the events, issues, attachments, user feedback
+  // and requests about a subject and lists the latest events.
   rpc FindSubjectData(FindSubjectDataRequest) returns (FindSubjectDataResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -24,8 +24,9 @@ service PrivacyService {
 
   // DeleteSubjectData deletes the events about a subject with their
   // attachments and user feedback, the subject's other user feedback, and
-  // the affected-user and tag records that name them. Issues and their
-  // counters stay. A large deletion stops after about 20 seconds with
+  // the affected-user and tag records that name them; for a customer also
+  // its requests, their steps and its log lines. Issues and the counters of
+  // issues and requests stay. A large deletion stops after about 20 seconds with
   // done = false; call again to continue.
   rpc DeleteSubjectData(DeleteSubjectDataRequest) returns (DeleteSubjectDataResponse);
 }
@@ -79,6 +80,11 @@ message FindSubjectDataResponse {
 
   // The latest events, at most 20.
   repeated SubjectEvent latest = 5;
+
+  // For a customer: requests in the performance traces. 0 for a person:
+  // user attributes are removed before traces and log lines are stored, so
+  // they cannot be searched by one.
+  uint64 requests = 6;
 }
 
 // SubjectEvent is an event in FindSubjectDataResponse.
@@ -147,4 +153,7 @@ message DeleteSubjectDataResponse {
 
   // False when time ran out before everything was deleted; call again.
   bool done = 4;
+
+  // Requests of a customer deleted, each with its steps and log lines.
+  uint64 requests = 5;
 }

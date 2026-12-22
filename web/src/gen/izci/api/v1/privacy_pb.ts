@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file izci/api/v1/privacy.proto.
  */
 export const file_izci_api_v1_privacy: GenFile = /*@__PURE__*/
-  fileDesc("ChlpemNpL2FwaS92MS9wcml2YWN5LnByb3RvEgtpemNpLmFwaS52MSKwAQoLRGF0YVN1YmplY3QSFwoFZW1haWwYASABKAlCCLpIBXIDGIACEhkKB3VzZXJfaWQYAiABKAlCCLpIBXIDGIABEhoKCHVzZXJuYW1lGAMgASgJQgi6SAVyAxiAARIbCgppcF9hZGRyZXNzGAQgASgJQge6SARyAhhAEhoKCGN1c3RvbWVyGAUgASgJQgi6SAVyAxjIARIYCgdwcm9qZWN0GAYgASgJQge6SARyAhgyIksKFkZpbmRTdWJqZWN0RGF0YVJlcXVlc3QSMQoHc3ViamVjdBgBIAEoCzIYLml6Y2kuYXBpLnYxLkRhdGFTdWJqZWN0Qga6SAPIAQEiiwEKF0ZpbmRTdWJqZWN0RGF0YVJlc3BvbnNlEg4KBmV2ZW50cxgBIAEoBBIOCgZpc3N1ZXMYAiABKAQSEwoLYXR0YWNobWVudHMYAyABKAQSEAoIZmVlZGJhY2sYBCABKAQSKQoGbGF0ZXN0GAUgAygLMhkuaXpjaS5hcGkudjEuU3ViamVjdEV2ZW50IpcBCgxTdWJqZWN0RXZlbnQSCgoCaWQYASABKAkSDwoHcHJvamVjdBgCIAEoCRIWCg5pc3N1ZV9zaG9ydF9pZBgDIAEoCRINCgV0aXRsZRgEIAEoCRISCgp1c2VyX2xhYmVsGAUgASgJEi8KC3JlY2VpdmVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKIAQoYRXhwb3J0U3ViamVjdERhdGFSZXF1ZXN0EjEKB3N1YmplY3QYASABKAsyGC5pemNpLmFwaS52MS5EYXRhU3ViamVjdEIGukgDyAEBEhsKCXBhZ2Vfc2l6ZRgCIAEoDUIIukgFKgMY9AMSHAoKcGFnZV90b2tlbhgDIAEoCUIIukgFcgMYyAEiYAoZRXhwb3J0U3ViamVjdERhdGFSZXNwb25zZRITCgtldmVudHNfanNvbhgBIAMoCRIVCg1mZWVkYmFja19qc29uGAIgAygJEhcKD25leHRfcGFnZV90b2tlbhgDIAEoCSJNChhEZWxldGVTdWJqZWN0RGF0YVJlcXVlc3QSMQoHc3ViamVjdBgBIAEoCzIYLml6Y2kuYXBpLnYxLkRhdGFTdWJqZWN0Qga6SAPIAQEiYAoZRGVsZXRlU3ViamVjdERhdGFSZXNwb25zZRIOCgZldmVudHMYASABKAQSEwoLYXR0YWNobWVudHMYAiABKAQSEAoIZmVlZGJhY2sYAyABKAQSDAoEZG9uZRgEIAEoCDLAAgoOUHJpdmFjeVNlcnZpY2USYQoPRmluZFN1YmplY3REYXRhEiMuaXpjaS5hcGkudjEuRmluZFN1YmplY3REYXRhUmVxdWVzdBokLml6Y2kuYXBpLnYxLkZpbmRTdWJqZWN0RGF0YVJlc3BvbnNlIgOQAgESZwoRRXhwb3J0U3ViamVjdERhdGESJS5pemNpLmFwaS52MS5FeHBvcnRTdWJqZWN0RGF0YVJlcXVlc3QaJi5pemNpLmFwaS52MS5FeHBvcnRTdWJqZWN0RGF0YVJlc3BvbnNlIgOQAgESYgoRRGVsZXRlU3ViamVjdERhdGESJS5pemNpLmFwaS52MS5EZWxldGVTdWJqZWN0RGF0YVJlcXVlc3QaJi5pemNpLmFwaS52MS5EZWxldGVTdWJqZWN0RGF0YVJlc3BvbnNlQqIBCg9jb20uaXpjaS5hcGkudjFCDFByaXZhY3lQcm90b1ABWjNnaXRodWIuY29tL21jaWhhZC9rZW50b3MtaXpjaS9nZW4vaXpjaS9hcGkvdjE7YXBpdjGiAgNJQViqAgtJemNpLkFwaS5WMcoCC0l6Y2lcQXBpXFYx4gIXSXpjaVxBcGlcVjFcR1BCTWV0YWRhdGHqAg1JemNpOjpBcGk6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("ChlpemNpL2FwaS92MS9wcml2YWN5LnByb3RvEgtpemNpLmFwaS52MSKwAQoLRGF0YVN1YmplY3QSFwoFZW1haWwYASABKAlCCLpIBXIDGIACEhkKB3VzZXJfaWQYAiABKAlCCLpIBXIDGIABEhoKCHVzZXJuYW1lGAMgASgJQgi6SAVyAxiAARIbCgppcF9hZGRyZXNzGAQgASgJQge6SARyAhhAEhoKCGN1c3RvbWVyGAUgASgJQgi6SAVyAxjIARIYCgdwcm9qZWN0GAYgASgJQge6SARyAhgyIksKFkZpbmRTdWJqZWN0RGF0YVJlcXVlc3QSMQoHc3ViamVjdBgBIAEoCzIYLml6Y2kuYXBpLnYxLkRhdGFTdWJqZWN0Qga6SAPIAQEinQEKF0ZpbmRTdWJqZWN0RGF0YVJlc3BvbnNlEg4KBmV2ZW50cxgBIAEoBBIOCgZpc3N1ZXMYAiABKAQSEwoLYXR0YWNobWVudHMYAyABKAQSEAoIZmVlZGJhY2sYBCABKAQSKQoGbGF0ZXN0GAUgAygLMhkuaXpjaS5hcGkudjEuU3ViamVjdEV2ZW50EhAKCHJlcXVlc3RzGAYgASgEIpcBCgxTdWJqZWN0RXZlbnQSCgoCaWQYASABKAkSDwoHcHJvamVjdBgCIAEoCRIWCg5pc3N1ZV9zaG9ydF9pZBgDIAEoCRINCgV0aXRsZRgEIAEoCRISCgp1c2VyX2xhYmVsGAUgASgJEi8KC3JlY2VpdmVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKIAQoYRXhwb3J0U3ViamVjdERhdGFSZXF1ZXN0EjEKB3N1YmplY3QYASABKAsyGC5pemNpLmFwaS52MS5EYXRhU3ViamVjdEIGukgDyAEBEhsKCXBhZ2Vfc2l6ZRgCIAEoDUIIukgFKgMY9AMSHAoKcGFnZV90b2tlbhgDIAEoCUIIukgFcgMYyAEiYAoZRXhwb3J0U3ViamVjdERhdGFSZXNwb25zZRITCgtldmVudHNfanNvbhgBIAMoCRIVCg1mZWVkYmFja19qc29uGAIgAygJEhcKD25leHRfcGFnZV90b2tlbhgDIAEoCSJNChhEZWxldGVTdWJqZWN0RGF0YVJlcXVlc3QSMQoHc3ViamVjdBgBIAEoCzIYLml6Y2kuYXBpLnYxLkRhdGFTdWJqZWN0Qga6SAPIAQEicgoZRGVsZXRlU3ViamVjdERhdGFSZXNwb25zZRIOCgZldmVudHMYASABKAQSEwoLYXR0YWNobWVudHMYAiABKAQSEAoIZmVlZGJhY2sYAyABKAQSDAoEZG9uZRgEIAEoCBIQCghyZXF1ZXN0cxgFIAEoBDLAAgoOUHJpdmFjeVNlcnZpY2USYQoPRmluZFN1YmplY3REYXRhEiMuaXpjaS5hcGkudjEuRmluZFN1YmplY3REYXRhUmVxdWVzdBokLml6Y2kuYXBpLnYxLkZpbmRTdWJqZWN0RGF0YVJlc3BvbnNlIgOQAgESZwoRRXhwb3J0U3ViamVjdERhdGESJS5pemNpLmFwaS52MS5FeHBvcnRTdWJqZWN0RGF0YVJlcXVlc3QaJi5pemNpLmFwaS52MS5FeHBvcnRTdWJqZWN0RGF0YVJlc3BvbnNlIgOQAgESYgoRRGVsZXRlU3ViamVjdERhdGESJS5pemNpLmFwaS52MS5EZWxldGVTdWJqZWN0RGF0YVJlcXVlc3QaJi5pemNpLmFwaS52MS5EZWxldGVTdWJqZWN0RGF0YVJlc3BvbnNlQqIBCg9jb20uaXpjaS5hcGkudjFCDFByaXZhY3lQcm90b1ABWjNnaXRodWIuY29tL21jaWhhZC9rZW50b3MtaXpjaS9nZW4vaXpjaS9hcGkvdjE7YXBpdjGiAgNJQViqAgtJemNpLkFwaS5WMcoCC0l6Y2lcQXBpXFYx4gIXSXpjaVxBcGlcVjFcR1BCTWV0YWRhdGHqAg1JemNpOjpBcGk6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * DataSubject is whom a request is about: a person, identified by any of
@@ -138,6 +138,15 @@ export type FindSubjectDataResponse = Message<"izci.api.v1.FindSubjectDataRespon
    * @generated from field: repeated izci.api.v1.SubjectEvent latest = 5;
    */
   latest: SubjectEvent[];
+
+  /**
+   * For a customer: requests in the performance traces. 0 for a person:
+   * user attributes are removed before traces and log lines are stored, so
+   * they cannot be searched by one.
+   *
+   * @generated from field: uint64 requests = 6;
+   */
+  requests: bigint;
 };
 
 /**
@@ -329,6 +338,13 @@ export type DeleteSubjectDataResponse = Message<"izci.api.v1.DeleteSubjectDataRe
    * @generated from field: bool done = 4;
    */
   done: boolean;
+
+  /**
+   * Requests of a customer deleted, each with its steps and log lines.
+   *
+   * @generated from field: uint64 requests = 5;
+   */
+  requests: bigint;
 };
 
 /**
@@ -348,8 +364,8 @@ export const DeleteSubjectDataResponseSchema: GenMessage<DeleteSubjectDataRespon
  */
 export const PrivacyService: GenService<{
   /**
-   * FindSubjectData counts the events, issues, attachments and user
-   * feedback about a subject and lists the latest events.
+   * FindSubjectData counts the events, issues, attachments, user feedback
+   * and requests about a subject and lists the latest events.
    *
    * @generated from rpc izci.api.v1.PrivacyService.FindSubjectData
    */
@@ -372,8 +388,9 @@ export const PrivacyService: GenService<{
   /**
    * DeleteSubjectData deletes the events about a subject with their
    * attachments and user feedback, the subject's other user feedback, and
-   * the affected-user and tag records that name them. Issues and their
-   * counters stay. A large deletion stops after about 20 seconds with
+   * the affected-user and tag records that name them; for a customer also
+   * its requests, their steps and its log lines. Issues and the counters of
+   * issues and requests stay. A large deletion stops after about 20 seconds with
    * done = false; call again to continue.
    *
    * @generated from rpc izci.api.v1.PrivacyService.DeleteSubjectData

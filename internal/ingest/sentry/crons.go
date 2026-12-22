@@ -142,7 +142,7 @@ func (h *Handler) cron(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	projectID, ok := parseProject(r.PathValue("project"))
+	projectID, ok := ParseProject(r.PathValue("project"))
 	if !ok {
 		writeError(w, http.StatusBadRequest, "project id in the URL must be numeric")
 		return
@@ -171,7 +171,7 @@ func (h *Handler) cron(w http.ResponseWriter, r *http.Request) {
 		in.Duration = seconds(v)
 	}
 	if r.Method == http.MethodPost && r.ContentLength != 0 {
-		body, status, err := readBody(w, r)
+		body, status, err := ReadBody(w, r)
 		if err != nil {
 			writeError(w, status, err.Error())
 			return
@@ -196,7 +196,7 @@ func (h *Handler) cron(w http.ResponseWriter, r *http.Request) {
 	}
 	token := r.PathValue("key")
 	if token == "" {
-		token = authToken(r)
+		token = AuthToken(r)
 	}
 	caller, err := h.svc.AuthenticateForProject(r.Context(), token, projectID, r.Header, r.RemoteAddr)
 	if err != nil {

@@ -46,6 +46,11 @@
 | `uptime_checks` | [Denetlenen adresler](sistem-durumu.md): ayarlar ve son durum (açık mı, ne zamandan beri, sıradaki denetim, sertifikanın bitişi). |
 | `uptime_results`, `uptime_hourly` | Tek tek denetimler (30 gün) ve saatlik özetler (en az 400 gün): ölçülen süre, kesinti süresi, yanıt süreleri. |
 | `uptime_outages` | Kesintiler: başlangıç, bitiş, neden, açılan hata kaydı. |
+| `trace_endpoints`, `trace_hourly` | [Performans](izleme.md): işlem adları ve saatlik istek sayısı, hata ve süre histogramı (ortam ve müşteri başına). |
+| `trace_requests` | İstek başına bir satır: süre, sonuç, müşteri. **Günlük bölümlere** ayrılır. |
+| `trace_spans`, `trace_spans_kept` | İsteklerin adımları (`jsonb`, lz4): hepsi kısa süre, işaretlenenler uzun süre. **Günlük bölümlere** ayrılır. |
+| `trace_marks` | Uzun saklanacak izler ve nedeni: hata, hatalı istek, yavaş istek, örnek. |
+| `logs`, `logs_recent` | Loglar: uyarı ve üstü, daha düşükler. **Günlük bölümlere** ayrılır. |
 | `release_sessions`, `release_session_users` | Sürüm sağlığı: saatlik oturum sayaçları ve günlük tekil kullanıcılar (kimliğin anahtarlı özeti). |
 | `issue_hourly`, `project_hourly`, `customer_hourly` | Grafikler, eğilimler ve sıklık kuralları için saatlik sayaçlar. |
 | `issue_tags` | Etiket dağılımları (müşteri, sürüm, tarayıcı…); aramanın ve **Etki** sekmesinin kaynağı. |
@@ -70,6 +75,8 @@
 
 `events` tablosu alındığı güne göre (`received_at`) **günlük RANGE bölümlerine** ayrılır:
 
+- İz ve log tabloları da aynı biçimde bölünür; her birinin [süresi](izleme.md#ne-kadar-saklanır) ayrıdır.
+- `trace_id` sütunu olayı aynı isteğin adımlarına bağlar.
 - Bölümler `PARTITION_PREMAKE_DAYS` gün önceden oluşturulur; bakım işi saatte bir kontrol eder.
 - Saklama süresi dolan bölümler `DROP` ile bütünüyle silinir. Satır satır silme ve tablo şişmesi olmaz.
 - Birleştirilmiş bir hatadaki olaylar kendi parmak izini `grouping_hash` sütununda taşır (diğerlerinde boştur, hatanın parmak izi geçerlidir).

@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { InfoIcon, WandSparklesIcon } from "lucide-react";
 import { useState } from "react";
 import { FeedbackItem } from "@/components/feedback/feedback-list";
+import { EventTrace } from "@/components/trace/event-trace";
 import type { EventDetail } from "@/gen/izci/api/v1/event_pb";
 import type { Exception, Frame, Stacktrace, Thread } from "@/gen/izci/ingest/v1/event_pb";
 import { toDate } from "@/lib/format";
@@ -162,6 +163,10 @@ export function EventView({ detail }: { detail: EventDetail }) {
             levelInk={levels[ev.level].ink}
           />
         </EventSection>
+      ) : null}
+
+      {ev.contexts?.trace?.traceId ? (
+        <EventTrace traceId={ev.contexts.trace.traceId} eventId={detail.id} receivedAt={detail.receivedAt} />
       ) : null}
 
       {ev.request && (ev.request.url || ev.request.method) ? (

@@ -63,6 +63,7 @@ Sunucu yöneticisi her organizasyona bir plan ve sınırlar atayabilir (**Sunucu
 | Sınır | Etkisi |
 |---|---|
 | Aylık olay | Aşıldığında yeni olaylar `RESOURCE_EXHAUSTED` (Sentry SDK'larında `429`) ile reddedilir. |
+| Aylık adım ve aylık log | Aşıldığında [performans izleri ya da loglar](izleme.md#sınırlar) ay sonuna kadar atılır; hatalar etkilenmez. |
 | Proje ve üye sayısı | Yeni proje ya da davet oluşturulamaz. |
 | Aylık yapay zekâ analizi | Yeni analiz başlatılamaz. |
 | Saklama süresi | Olaylar en çok bu kadar gün saklanır (sunucunun `RETENTION_DAYS` değerini aşamaz); organizasyon ve projeler daha kısasını seçebilir. |

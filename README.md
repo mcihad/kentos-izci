@@ -4,6 +4,7 @@
 
 - **Hata toplama:** Uygulamalar hataları gRPC, gRPC-Web ya da Connect (JSON dahil) ile gönderir. Mevcut **Sentry SDK'ları** yalnız DSN değiştirilerek çalışır. Go için SDK hazırdır; C#, TypeScript, Dart ve Python için bağımlılıksız örnekler vardır.
 - **Gruplama ve analiz:** Olaylar yığın izine göre hatalara toplanır. Müşteri (belediye), tenant, proje, sürüm, tarayıcı ve kullanıcı kırılımları, müşteri sağlığı ve canlı akış sunulur.
+- **Performans, istek akışı ve loglar:** Hatanın yanında o isteğin sorguları, dış çağrıları, süreleri ve logları görünür; yavaş ve sık hata veren işlemler ayrı sayfadadır. Veri Sentry SDK'larından ya da **OpenTelemetry** (OTLP) ile gelir. Bkz. [İzleme](docs/izleme.md).
 - **Bildirim:** Yeni, geri dönen ya da hızla tekrarlayan hatalar Telegram'a gider. Hatalar Telegram'dan çözülebilir.
 - **Yapay zekâ:** opencode, hatanın oluştuğu sürümün kodunu inceler, kök nedeni açıklar ve düzeltme önerir. Öneri incelendikten sonra GitHub'da dal ya da taslak çekme isteği olarak açılır.
 - **MCP:** Claude Code, opencode ve Cursor hataları arayabilir, triage edebilir ve analiz başlatabilir.

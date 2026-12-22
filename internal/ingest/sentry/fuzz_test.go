@@ -21,6 +21,8 @@ func FuzzEnvelope(f *testing.F) {
 	}
 	f.Add([]byte("{}\n{\"type\":\"event\",\"length\":2}\n{}\n"))
 	f.Add([]byte("{\"event_id\":\"9ec79c33ec9942ab8353589fcb2e04dc\"}\n{\"type\":\"attachment\",\"length\":3}\nabc"))
+	f.Add([]byte("{}\n{\"type\":\"log\"}\n{\"items\":[{\"timestamp\":1,\"body\":\"x\",\"attributes\":{\"a\":{\"value\":[1,{}]}}}]}\n"))
+	f.Add([]byte("{}\n{\"type\":\"otel_log\"}\n{\"body\":{\"string_value\":\"x\"},\"attributes\":[{\"key\":\"a\",\"value\":{\"int_value\":\"1\"}}]}\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		_, items, err := parseEnvelope(data)
 		if err != nil {
@@ -68,7 +70,7 @@ func FuzzDecodeEvent(f *testing.F) {
 func decodeItem(it item) {
 	const drift = time.Hour
 	switch it.typ {
-	case "event", "transaction":
+	case "event":
 		_, _ = Decode(it.payload)
 	case "feedback":
 		_, _ = DecodeFeedback(it.payload, drift)
@@ -80,5 +82,7 @@ func decodeItem(it item) {
 		_, _ = DecodeSessionAggregates(it.payload, drift)
 	case "check_in":
 		_, _ = DecodeCheckIn(it.payload, drift)
+	default:
+		_, _ = new(traceItems).add(it, drift)
 	}
 }

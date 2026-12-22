@@ -5,6 +5,7 @@
 ```
  Uygulamalar ── gRPC / Connect (izk_…) ──┐
  Sentry SDK'ları ── /api/{proje}/envelope ─┤
+ OpenTelemetry ──── /v1/traces, /v1/logs ──┤
                                            ▼
 ┌──────────────────── izci (tek binary, tek port) ────────────────────┐
 │ ingest: kimlik · hız/kota · normalize · maskele · grupla            │
@@ -44,6 +45,12 @@ Her mesaj, alan, enum değeri ve RPC belgelenmek zorundadır; `buf lint` bunu de
 
 Kuyruk dolarsa istemci hemen `UNAVAILABLE` alır; SDK'lar bu geri baskıyla yavaşlar.
 
+### Performans izleri ve loglar
+
+[İsteklerin adımları ve loglar](izleme.md) bu hattan geçmez. Kendi hız sınırları, kotaları, bellekle sınırlı kuyruğu ve iki yazıcısı vardır; istemci yazılmasını beklemez. Kuyruk dolduğunda atılan bu verilerdir, hatalar değil.
+
+Bir isteğin hatalı olduğu ancak bitince anlaşıldığı için bütün adımlar kısa süreli tabloya yazılır. Hata içeren, hatalı, yavaş ve örneklenen izler işaretlenir; arka plan işi bunları beş dakika sonra ve geç gelen adımlar için bir saat kadar sonra bir kez daha uzun süreli tabloya kopyalar. Performans sayfası adımları okumaz: süreler yazılırken saatlik histogramlara sayılır.
+
 ## Web arayüzü
 
 React, TypeScript, Vite, Tailwind, shadcn/ui ve TanStack Router ile yazılmıştır. Arayüz derlenip binary'ye gömülür, önceden `br` ve `gzip` ile sıkıştırılmış olarak sunulur. Arayüz API ile Connect protokolüyle konuşur. İlk yükleme 200 KB (gzip) bütçesiyle sınırlıdır; kod renklendirme, grafikler ve Markdown gerektiğinde yüklenir. Sıkı bir CSP uygulanır: satır içi betik ve WebAssembly yoktur.
@@ -60,6 +67,7 @@ Görünüm KentOS tasarım sistemine dayanır: lacivert marka rengi, koyu lacive
 | Proje temizliği | 5 dakikada bir | Silinen projelerin verisini temizler. |
 | Zamanlanmış görev kontrolü | 30 saniyede bir | Kaçırılan ve zaman aşımına uğrayan [çalışmaları](cron.md) işaretler; satır kilidiyle, birden çok örnekte güvenle. |
 | Kota ve kayıp uyarıları | Dakikada bir | Dolmakta olan kotaları ve olay kaybeden projeleri bulur, [bildirimleri](bildirimler.md#kota-ve-kayıp-uyarıları) kuyruğa yazar. |
+| İz saklama | Dakikada bir | İşaretlenen [izleri](izleme.md) uzun süreli tabloya kopyalar; satır kilidiyle, birden çok örnekte güvenle. |
 | Adres denetimi | Sürekli | Sırası gelen [adreslere](sistem-durumu.md) istek atar, kesintileri açar ve kapatır. Her örnekte çalışır; satırlar kilitlenerek alınır. |
 | Bildirim dağıtıcı | Sürekli | Bildirim kuyruğunu [kanallara](bildirimler.md) (Telegram, e-posta, Slack, Teams, webhook, Jira) gönderir; yeniden deneme ve hız sınırlarıyla. Her örnekte çalışır; satırlar kilitlenerek alınır. |
 | Telegram polling | Sürekli | Tek örnekte, veritabanı kilidiyle. |
@@ -72,6 +80,7 @@ Görünüm KentOS tasarım sistemine dayanır: lacivert marka rengi, koyu lacive
 | `cmd/izci`, `internal/cli` | Komut satırı |
 | `internal/server`, `internal/app` | HTTP sunucusu ve uygulamanın kurulması |
 | `internal/ingest`, `internal/ingest/sentry` | Ingest boru hattı ve Sentry uyumluluğu: olaylar, ekler, kullanıcı geri bildirimi, sürüm sağlığı oturumları |
+| `internal/trace`, `internal/ingest/otlp` | Performans izleri ve loglar: temizleme, sınırlar, yazma, saklanacakların seçimi; OpenTelemetry (OTLP) uç noktaları |
 | `internal/api`, `internal/auth` | Yönetim API'si, kimlik doğrulama ve yetki |
 | `internal/db`, `internal/store` | Veritabanı, göçler, SQL |
 | `internal/alert`, `internal/notify`, `internal/telegram` | Uyarı kuralları, bildirim dağıtıcısı ve kanallar (e-posta, Slack, Teams, webhook, Jira), Telegram botu |

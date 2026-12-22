@@ -10,6 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/mcihad/kentos-izci/internal/store"
 )
 
 // Issue status and substatus values (izci.api.v1.IssueStatus/IssueSubstatus).
@@ -634,8 +636,9 @@ func insertEvents(ctx context.Context, tx pgx.Tx, b *Batch) error {
 		txn, url, browser, osName, title, warn, body = make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]string, n)
 		unhandled                                    = make([]bool, n)
 		size                                         = make([]int32, n)
-		grouping                                     = make([][]byte, n)
+		grouping, trace                              = make([][]byte, n), make([][]byte, n)
 	)
+	var marks []store.TraceMark
 	for i, p := range b.Events {
 		id[i], org[i], proj[i], eventID[i] = p.ID, p.OrgID, p.ProjectID, p.EventID
 		issue[i] = b.Issues[issueKeyOf(p)].ID
@@ -660,25 +663,30 @@ func insertEvents(ctx context.Context, tx pgx.Tx, b *Batch) error {
 		if p.Remapped {
 			grouping[i] = p.Grouping.Hash[:]
 		}
+		if p.TraceID != nil {
+			trace[i] = p.TraceID
+			marks = append(marks, store.TraceMark{OrgID: p.OrgID, TraceID: p.TraceID, Reason: store.TraceKeptError})
+		}
 	}
 	_, err := tx.Exec(ctx, `
 		INSERT INTO events (id, received_at, org_id, project_id, issue_id, event_id, occurred_at, level,
 		                    environment, release, customer_key, tenant_key, user_label, client_ip, platform,
 		                    server_name, transaction, url, browser, os, title, score, unhandled, size_bytes,
-		                    warnings, payload, grouping_hash)
+		                    warnings, payload, grouping_hash, trace_id)
 		SELECT id, ra, o, p, i, e, oa, lv, en, rl, cu, te, us, nullif(ip, '')::inet, pl, sv, tx, ur, br, os, ti,
-		       sc, un, sz, wa::jsonb, pa::jsonb, gh
+		       sc, un, sz, wa::jsonb, pa::jsonb, gh, tr
 		FROM unnest($1::uuid[], $2::timestamptz[], $3::uuid[], $4::uuid[], $5::uuid[], $6::uuid[], $7::timestamptz[],
 		            $8::smallint[], $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[],
 		            $15::text[], $16::text[], $17::text[], $18::text[], $19::text[], $20::text[], $21::text[],
-		            $22::smallint[], $23::bool[], $24::int[], $25::text[], $26::text[], $27::bytea[])
-		     AS t(id, ra, o, p, i, e, oa, lv, en, rl, cu, te, us, ip, pl, sv, tx, ur, br, os, ti, sc, un, sz, wa, pa, gh)`,
+		            $22::smallint[], $23::bool[], $24::int[], $25::text[], $26::text[], $27::bytea[], $28::bytea[])
+		     AS t(id, ra, o, p, i, e, oa, lv, en, rl, cu, te, us, ip, pl, sv, tx, ur, br, os, ti, sc, un, sz, wa, pa, gh, tr)`,
 		id, received, org, proj, issue, eventID, occurred, level, env, rel, cust, tenant, user, ip, plt,
-		srv, txn, url, browser, osName, title, score, unhandled, size, warn, body, grouping)
+		srv, txn, url, browser, osName, title, score, unhandled, size, warn, body, grouping, trace)
 	if err != nil {
 		return fmt.Errorf("insert events: %w", err)
 	}
-	return nil
+	// The trace of an error is kept longer than others.
+	return store.MarkTraces(ctx, tx, marks)
 }
 
 // writeCounters updates hourly series, facets, distinct users, usage and

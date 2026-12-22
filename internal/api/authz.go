@@ -92,6 +92,12 @@ var rules = map[string]rule{
 	c.MonitorServiceDeleteMonitorProcedure: orgRule(admin, write),
 	c.MonitorServiceListCheckInsProcedure:  orgRule(viewer, read),
 
+	// TraceService
+	c.TraceServiceGetTraceProcedure:             orgRule(viewer, read),
+	c.TraceServiceListEndpointsProcedure:        orgRule(viewer, read),
+	c.TraceServiceGetEndpointProcedure:          orgRule(viewer, read),
+	c.TraceServiceListEndpointRequestsProcedure: orgRule(viewer, read),
+
 	// UptimeService
 	c.UptimeServiceListUptimeChecksProcedure:     orgRule(viewer, read),
 	c.UptimeServiceGetUptimeCheckProcedure:       orgRule(viewer, read),

@@ -178,7 +178,11 @@ type FindSubjectDataResponse struct {
 	// e-mail address; for a customer, sent by the customer's users.
 	Feedback uint64 `protobuf:"varint,4,opt,name=feedback,proto3" json:"feedback,omitempty"`
 	// The latest events, at most 20.
-	Latest        []*SubjectEvent `protobuf:"bytes,5,rep,name=latest,proto3" json:"latest,omitempty"`
+	Latest []*SubjectEvent `protobuf:"bytes,5,rep,name=latest,proto3" json:"latest,omitempty"`
+	// For a customer: requests in the performance traces. 0 for a person:
+	// user attributes are removed before traces and log lines are stored, so
+	// they cannot be searched by one.
+	Requests      uint64 `protobuf:"varint,6,opt,name=requests,proto3" json:"requests,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -246,6 +250,13 @@ func (x *FindSubjectDataResponse) GetLatest() []*SubjectEvent {
 		return x.Latest
 	}
 	return nil
+}
+
+func (x *FindSubjectDataResponse) GetRequests() uint64 {
+	if x != nil {
+		return x.Requests
+	}
+	return 0
 }
 
 // SubjectEvent is an event in FindSubjectDataResponse.
@@ -525,7 +536,9 @@ type DeleteSubjectDataResponse struct {
 	// User feedback deleted.
 	Feedback uint64 `protobuf:"varint,3,opt,name=feedback,proto3" json:"feedback,omitempty"`
 	// False when time ran out before everything was deleted; call again.
-	Done          bool `protobuf:"varint,4,opt,name=done,proto3" json:"done,omitempty"`
+	Done bool `protobuf:"varint,4,opt,name=done,proto3" json:"done,omitempty"`
+	// Requests of a customer deleted, each with its steps and log lines.
+	Requests      uint64 `protobuf:"varint,5,opt,name=requests,proto3" json:"requests,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -588,6 +601,13 @@ func (x *DeleteSubjectDataResponse) GetDone() bool {
 	return false
 }
 
+func (x *DeleteSubjectDataResponse) GetRequests() uint64 {
+	if x != nil {
+		return x.Requests
+	}
+	return 0
+}
+
 var File_izci_api_v1_privacy_proto protoreflect.FileDescriptor
 
 const file_izci_api_v1_privacy_proto_rawDesc = "" +
@@ -602,13 +622,14 @@ const file_izci_api_v1_privacy_proto_rawDesc = "" +
 	"\bcustomer\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\xc8\x01R\bcustomer\x12!\n" +
 	"\aproject\x18\x06 \x01(\tB\a\xbaH\x04r\x02\x182R\aproject\"T\n" +
 	"\x16FindSubjectDataRequest\x12:\n" +
-	"\asubject\x18\x01 \x01(\v2\x18.izci.api.v1.DataSubjectB\x06\xbaH\x03\xc8\x01\x01R\asubject\"\xba\x01\n" +
+	"\asubject\x18\x01 \x01(\v2\x18.izci.api.v1.DataSubjectB\x06\xbaH\x03\xc8\x01\x01R\asubject\"\xd6\x01\n" +
 	"\x17FindSubjectDataResponse\x12\x16\n" +
 	"\x06events\x18\x01 \x01(\x04R\x06events\x12\x16\n" +
 	"\x06issues\x18\x02 \x01(\x04R\x06issues\x12 \n" +
 	"\vattachments\x18\x03 \x01(\x04R\vattachments\x12\x1a\n" +
 	"\bfeedback\x18\x04 \x01(\x04R\bfeedback\x121\n" +
-	"\x06latest\x18\x05 \x03(\v2\x19.izci.api.v1.SubjectEventR\x06latest\"\xd0\x01\n" +
+	"\x06latest\x18\x05 \x03(\v2\x19.izci.api.v1.SubjectEventR\x06latest\x12\x1a\n" +
+	"\brequests\x18\x06 \x01(\x04R\brequests\"\xd0\x01\n" +
 	"\fSubjectEvent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12$\n" +
@@ -629,12 +650,13 @@ const file_izci_api_v1_privacy_proto_rawDesc = "" +
 	"\rfeedback_json\x18\x02 \x03(\tR\ffeedbackJson\x12&\n" +
 	"\x0fnext_page_token\x18\x03 \x01(\tR\rnextPageToken\"V\n" +
 	"\x18DeleteSubjectDataRequest\x12:\n" +
-	"\asubject\x18\x01 \x01(\v2\x18.izci.api.v1.DataSubjectB\x06\xbaH\x03\xc8\x01\x01R\asubject\"\x85\x01\n" +
+	"\asubject\x18\x01 \x01(\v2\x18.izci.api.v1.DataSubjectB\x06\xbaH\x03\xc8\x01\x01R\asubject\"\xa1\x01\n" +
 	"\x19DeleteSubjectDataResponse\x12\x16\n" +
 	"\x06events\x18\x01 \x01(\x04R\x06events\x12 \n" +
 	"\vattachments\x18\x02 \x01(\x04R\vattachments\x12\x1a\n" +
 	"\bfeedback\x18\x03 \x01(\x04R\bfeedback\x12\x12\n" +
-	"\x04done\x18\x04 \x01(\bR\x04done2\xc0\x02\n" +
+	"\x04done\x18\x04 \x01(\bR\x04done\x12\x1a\n" +
+	"\brequests\x18\x05 \x01(\x04R\brequests2\xc0\x02\n" +
 	"\x0ePrivacyService\x12a\n" +
 	"\x0fFindSubjectData\x12#.izci.api.v1.FindSubjectDataRequest\x1a$.izci.api.v1.FindSubjectDataResponse\"\x03\x90\x02\x01\x12g\n" +
 	"\x11ExportSubjectData\x12%.izci.api.v1.ExportSubjectDataRequest\x1a&.izci.api.v1.ExportSubjectDataResponse\"\x03\x90\x02\x01\x12b\n" +

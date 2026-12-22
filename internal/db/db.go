@@ -45,6 +45,8 @@ type ServerInfo struct {
 	Superuser  bool
 	BypassRLS  bool
 	Database   string
+	// MaxLocks is max_locks_per_transaction.
+	MaxLocks int
 }
 
 // Privileged reports whether row-level security is bypassed for this role.
@@ -108,9 +110,10 @@ func (d *DB) Inspect(ctx context.Context) (ServerInfo, error) {
 	err := d.Pool.QueryRow(ctx, `
 		SELECT current_setting('server_version'),
 		       current_setting('server_version_num')::int,
-		       r.rolname, r.rolsuper, r.rolbypassrls, current_database()
+		       r.rolname, r.rolsuper, r.rolbypassrls, current_database(),
+		       current_setting('max_locks_per_transaction')::int
 		FROM pg_roles r WHERE r.rolname = current_user`).
-		Scan(&s.Version, &s.VersionNum, &s.Role, &s.Superuser, &s.BypassRLS, &s.Database)
+		Scan(&s.Version, &s.VersionNum, &s.Role, &s.Superuser, &s.BypassRLS, &s.Database, &s.MaxLocks)
 	if err != nil {
 		return s, fmt.Errorf("inspect server: %w", err)
 	}
@@ -121,8 +124,15 @@ func (d *DB) Inspect(ctx context.Context) (ServerInfo, error) {
 // production.
 var ErrPrivilegedRole = errors.New("database role bypasses row-level security")
 
+// RecommendedMaxLocks is the max_locks_per_transaction izci asks for. A
+// query that has to look at every day locks each partition with its indexes,
+// about 700 relations for 90 days of events, and the server has room for
+// max_locks_per_transaction * max_connections locks in all.
+const RecommendedMaxLocks = 256
+
 // CheckServer enforces the minimum PostgreSQL version and warns (or fails in
-// production) when the role would bypass row-level security.
+// production) when the role would bypass row-level security. It also warns
+// about a small lock table.
 func (d *DB) CheckServer(ctx context.Context, production, allowPrivileged bool) (ServerInfo, error) {
 	info, err := d.Inspect(ctx)
 	if err != nil {
@@ -137,6 +147,10 @@ func (d *DB) CheckServer(ctx context.Context, production, allowPrivileged bool) 
 			return info, fmt.Errorf("%w: %s (set DB_ALLOW_PRIVILEGED_ROLE=true to override)", ErrPrivilegedRole, info.Role)
 		}
 		d.log.Warn(msg, "role", info.Role)
+	}
+	if info.MaxLocks < RecommendedMaxLocks {
+		d.log.Warn("max_locks_per_transaction of the database server is low: queries over many daily partitions may fail with \"out of shared memory\" when several run at once",
+			"value", info.MaxLocks, "recommended", RecommendedMaxLocks)
 	}
 	return info, nil
 }

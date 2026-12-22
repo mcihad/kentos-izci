@@ -172,9 +172,9 @@ type sdkInfo struct {
 	} `json:"packages"`
 }
 
-// errTransaction is returned for performance data sent as an event, as SDKs
-// older than the envelope format do.
-var errTransaction = errors.New("transactions are not stored")
+// errTransaction is returned for a transaction sent as an event, as SDKs
+// older than the envelope format do; DecodeTransaction reads it.
+var errTransaction = errors.New("the event is a transaction")
 
 // Decode parses a Sentry event JSON document into an izci event. Values of
 // an unexpected type are dropped, as Sentry does; the rest of the event is
@@ -312,10 +312,15 @@ func address(raw json.RawMessage) string {
 	return "0x" + strconv.FormatUint(n, 16)
 }
 
-// applyIzciMapping reads customer and tenant from well-known tags
-// ("customer", "customer_name", "tenant", "tenant_name", with or without an
-// "izci." prefix) or from a context named "izci", and removes those tags.
-func applyIzciMapping(ev *ingestv1.Event, tags map[string]string, contexts map[string]json.RawMessage) {
+// izciNaming is the customer and tenant a sender names.
+type izciNaming struct{ customer, customerName, tenant, tenantName string }
+
+func (n izciNaming) ids() (customer, tenant string) { return n.customer, n.tenant }
+
+// izciMapping reads customer and tenant from well-known tags ("customer",
+// "customer_name", "tenant", "tenant_name", with or without an "izci."
+// prefix) or from a context named "izci", and removes those tags.
+func izciMapping(tags map[string]string, contexts map[string]json.RawMessage) izciNaming {
 	take := func(keys ...string) string {
 		for _, k := range keys {
 			for _, cand := range []string{k, "izci." + k} {
@@ -327,32 +332,31 @@ func applyIzciMapping(ev *ingestv1.Event, tags map[string]string, contexts map[s
 		}
 		return ""
 	}
-	cust := take("customer", "customer_id")
-	custName := take("customer_name")
-	tenant := take("tenant", "tenant_id")
-	tenantName := take("tenant_name")
-	if raw, ok := contexts["izci"]; ok {
-		var c map[string]any
-		if json.Unmarshal(raw, &c) == nil {
-			if cust == "" {
-				cust = anyString(c["customer"])
-			}
-			if custName == "" {
-				custName = anyString(c["customer_name"])
-			}
-			if tenant == "" {
-				tenant = anyString(c["tenant"])
-			}
-			if tenantName == "" {
-				tenantName = anyString(c["tenant_name"])
-			}
+	n := izciNaming{customer: take("customer", "customer_id"), customerName: take("customer_name"),
+		tenant: take("tenant", "tenant_id"), tenantName: take("tenant_name")}
+	raw, ok := contexts["izci"]
+	if !ok {
+		return n
+	}
+	var c map[string]any
+	if json.Unmarshal(raw, &c) != nil {
+		return n
+	}
+	for key, dst := range map[string]*string{"customer": &n.customer, "customer_name": &n.customerName, "tenant": &n.tenant, "tenant_name": &n.tenantName} {
+		if *dst == "" {
+			*dst = anyString(c[key])
 		}
 	}
-	if cust != "" || custName != "" {
-		ev.Customer = &ingestv1.Customer{Id: cust, Name: custName}
+	return n
+}
+
+func applyIzciMapping(ev *ingestv1.Event, tags map[string]string, contexts map[string]json.RawMessage) {
+	n := izciMapping(tags, contexts)
+	if n.customer != "" || n.customerName != "" {
+		ev.Customer = &ingestv1.Customer{Id: n.customer, Name: n.customerName}
 	}
-	if tenant != "" || tenantName != "" {
-		ev.Tenant = &ingestv1.Tenant{Id: tenant, Name: tenantName}
+	if n.tenant != "" || n.tenantName != "" {
+		ev.Tenant = &ingestv1.Tenant{Id: n.tenant, Name: n.tenantName}
 	}
 }
 
@@ -932,12 +936,13 @@ func level(s string) ingestv1.Level {
 }
 
 // sdkPlatforms maps Sentry SDK name prefixes to platforms, for SDKs that
-// report a generic platform ("other", "native").
+// report a generic platform ("other", "native") or none.
 var sdkPlatforms = []struct{ prefix, platform string }{
 	{"sentry.dart", "dart"},
 	{"sentry.rust", "rust"},
 	{"sentry.dotnet", "dotnet"},
 	{"sentry.unity", "dotnet"},
+	{"sentry.javascript", "javascript"}, // before "sentry.java", its prefix
 	{"sentry.java", "java"},
 	{"sentry.kotlin", "kotlin"},
 	{"sentry.cocoa", "cocoa"},
@@ -958,7 +963,8 @@ func platform(p string, sdk *sdkInfo) string {
 	if (p == "" || p == "other" || p == "native") && name != "" {
 		for _, sp := range sdkPlatforms {
 			if strings.HasPrefix(name, sp.prefix) {
-				return sp.platform
+				p = sp.platform
+				break
 			}
 		}
 	}

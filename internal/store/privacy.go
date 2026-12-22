@@ -3,7 +3,9 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -107,11 +109,13 @@ type SubjectEvent struct {
 // SubjectSummary counts what izci keeps about a subject.
 type SubjectSummary struct {
 	Events, Issues, Attachments, Feedback int64
-	Latest                                []SubjectEvent
+	// Requests are the requests of a customer in the trace store.
+	Requests int64
+	Latest   []SubjectEvent
 }
 
-// FindSubject counts the events, issues, attachments and user feedback
-// about a subject and returns the latest events.
+// FindSubject counts the events, issues, attachments, user feedback and, for
+// a customer, requests about a subject and returns the latest events.
 func FindSubject(ctx context.Context, q Querier, orgID uuid.UUID, s Subject) (*SubjectSummary, error) {
 	var out SubjectSummary
 	var args argList
@@ -134,6 +138,17 @@ func FindSubject(ctx context.Context, q Querier, orgID uuid.UUID, s Subject) (*S
 		     SELECT 1 FROM events e WHERE e.project_id = f.project_id AND e.event_id = f.event_id AND `+match+`))`, fargs...).
 		Scan(&out.Feedback); err != nil {
 		return nil, err
+	}
+	if s.Customer != "" {
+		args := argList{orgID, s.Customer}
+		project := ""
+		if s.ProjectID != nil {
+			project = " AND project_id = " + args.add(*s.ProjectID)
+		}
+		if err := q.QueryRow(ctx, `SELECT count(*) FROM trace_requests WHERE org_id = $1 AND customer_key = $2`+project, args...).
+			Scan(&out.Requests); err != nil {
+			return nil, err
+		}
 	}
 	rows, err := q.Query(ctx, `
 		SELECT e.id, p.slug, coalesce(i.short_seq, 0), e.title, e.user_label, e.received_at
@@ -400,6 +415,7 @@ func DeleteSubjectRecords(ctx context.Context, q Querier, orgID uuid.UUID, s Sub
 	for _, sql := range []string{
 		`DELETE FROM issue_tags WHERE org_id = $1 AND key = 'customer' AND value = $2` + project,
 		`DELETE FROM customer_hourly WHERE org_id = $1 AND customer_key = $2` + project,
+		`DELETE FROM trace_hourly WHERE org_id = $1 AND customer_key = $2` + project,
 	} {
 		if _, err := q.Exec(ctx, sql, args...); err != nil {
 			return feedback, err
@@ -409,4 +425,69 @@ func DeleteSubjectRecords(ctx context.Context, q Querier, orgID uuid.UUID, s Sub
 		_, err = q.Exec(ctx, `DELETE FROM customers WHERE org_id = $1 AND key = $2`, orgID, s.Customer)
 	}
 	return feedback, err
+}
+
+// customerTraceTables hold rows of single requests with the customer they
+// were for.
+var customerTraceTables = []string{"trace_requests", "trace_spans", "trace_spans_kept", "logs", "logs_recent"}
+
+// DeleteCustomerTraces deletes up to limit traces of a customer with their
+// requests, steps and log lines, and up to limit log lines without a trace.
+// Rows of those traces that name no customer, such as those of a service
+// behind the one that knows it, go too; rows of another customer stay. It
+// returns how many requests that named the customer it deleted, as
+// FindSubject counts them, and done once nothing is left.
+func DeleteCustomerTraces(ctx context.Context, q Querier, orgID uuid.UUID, s Subject, limit int) (requests int64, done bool, err error) {
+	args := argList{orgID, s.Customer}
+	n := args.add(limit)
+	project := ""
+	if s.ProjectID != nil {
+		project = " AND project_id = " + args.add(*s.ProjectID)
+	}
+	var parts []string
+	for _, t := range customerTraceTables {
+		parts = append(parts, `(SELECT trace_id FROM `+t+` WHERE org_id = $1 AND customer_key = $2 AND trace_id IS NOT NULL`+project+` LIMIT `+n+`)`)
+	}
+	rows, err := q.Query(ctx, `SELECT DISTINCT trace_id FROM (`+strings.Join(parts, " UNION ALL ")+`) t LIMIT `+n, args...)
+	if err != nil {
+		return 0, false, fmt.Errorf("traces of a customer: %w", err)
+	}
+	traces, err := pgx.CollectRows(rows, pgx.RowTo[[]byte])
+	if err != nil {
+		return 0, false, fmt.Errorf("traces of a customer: %w", err)
+	}
+	if len(traces) > 0 {
+		args = argList{orgID, s.Customer, traces}
+		if s.ProjectID != nil {
+			project = " AND project_id = " + args.add(*s.ProjectID)
+		}
+		for _, t := range customerTraceTables {
+			var named int64
+			err := q.QueryRow(ctx, `
+				WITH d AS (DELETE FROM `+t+` WHERE org_id = $1 AND customer_key IN ('', $2) AND trace_id = ANY($3::bytea[])`+project+`
+				           RETURNING customer_key)
+				SELECT count(*) FILTER (WHERE customer_key = $2) FROM d`, args...).Scan(&named)
+			if err != nil {
+				return requests, false, fmt.Errorf("delete %s of a customer: %w", t, err)
+			}
+			if t == "trace_requests" {
+				requests = named
+			}
+		}
+		return requests, false, nil
+	}
+	args = argList{orgID, s.Customer, limit}
+	if s.ProjectID != nil {
+		project = " AND project_id = " + args.add(*s.ProjectID)
+	}
+	done = true
+	for _, t := range []LogTable{LogsKept, LogsRecent} {
+		tag, err := q.Exec(ctx, `DELETE FROM `+string(t)+` WHERE (id, received_at) IN (
+			SELECT id, received_at FROM `+string(t)+` WHERE org_id = $1 AND customer_key = $2`+project+` LIMIT $3)`, args...)
+		if err != nil {
+			return 0, false, fmt.Errorf("delete %s of a customer: %w", t, err)
+		}
+		done = done && tag.RowsAffected() < int64(limit)
+	}
+	return 0, done, nil
 }

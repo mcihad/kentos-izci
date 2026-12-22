@@ -35,6 +35,7 @@ var Guides = []Guide{
 	{"kaynak-eslemeleri", "Kaynak eşlemeleri ve semboller", "Küçültülmüş JavaScript ve karıştırılmış Flutter yığın izlerini özgün koda çevirme; Vite, webpack, sentry-cli ve sentry_dart_plugin ile yükleme.", "Veri gönderme"},
 	{"cron", "Zamanlanmış görev izleme", "Cron işlerinin zamanında, hatasız ve süresinde çalıştığını izleme; Sentry check-in'leri, HTTP ve Go SDK.", "Kullanım"},
 	{"sistem-durumu", "Sistem durumu", "Adresleri düzenli denetleme: kesinti, düzelme ve sertifika uyarıları, bakım, erişilebilirlik ve iç ağdaki adresler.", "Kullanım"},
+	{"izleme", "Performans, istek akışı ve loglar", "Yavaş ve hatalı istekler, bir isteğin adımları ve logları; Sentry SDK'larıyla ve OpenTelemetry (OTLP) ile.", "Kullanım"},
 	{"sahiplik", "Sahiplik ve otomatik atama", "Yol, modül, adres ve etiket kuralları; CODEOWNERS, şüpheli commit ve yeni hataların otomatik atanması.", "Kullanım"},
 	{"bildirimler", "Bildirim kanalları", "E-posta, Slack, Microsoft Teams, imzalı webhook ve Jira kanalları; hatadan iş kaydı açma.", "Kullanım"},
 	{"telegram", "Telegram bildirimleri", "Botu bağlama, uyarı kuralları ve Telegram'dan triage.", "Kullanım"},

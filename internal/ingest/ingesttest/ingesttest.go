@@ -22,6 +22,7 @@ import (
 	"github.com/mcihad/kentos-izci/internal/store"
 	"github.com/mcihad/kentos-izci/internal/symbols"
 	"github.com/mcihad/kentos-izci/internal/testutil"
+	"github.com/mcihad/kentos-izci/internal/trace"
 	"github.com/mcihad/kentos-izci/sdk/go/proto/izci/ingest/v1/ingestv1connect"
 )
 
@@ -57,6 +58,9 @@ type Env struct {
 	// Symbols resolves stack traces with uploaded source maps and debug
 	// files.
 	Symbols *symbols.Service
+	// Traces stores spans and log lines; its writers run. Close it to wait
+	// until everything it took is written.
+	Traces *trace.Service
 	// Keys resolves API keys.
 	Keys *ingest.KeyResolver
 	// Mux serves Server; tests may mount more handlers on it.
@@ -71,7 +75,7 @@ func New(t testing.TB, opts Options) *Env {
 	t.Helper()
 	ctx := context.Background()
 	database := testutil.NewDB(t)
-	if _, err := database.EnsureEventPartitions(ctx, time.Now().AddDate(0, 0, -2), time.Now().AddDate(0, 0, 2)); err != nil {
+	if _, err := database.EnsureAllPartitions(ctx, time.Now().AddDate(0, 0, -2), time.Now().AddDate(0, 0, 2)); err != nil {
 		t.Fatal(err)
 	}
 	e := &Env{DB: database, Batches: make(chan *ingest.Batch, 256)}
@@ -115,6 +119,9 @@ func New(t testing.TB, opts Options) *Env {
 		ingest.NewUsageRecorder(), ingest.NewDedupe(10000, time.Hour), e.Pipeline)
 	e.Symbols = symbols.NewService(database, log, symbols.Options{CacheBytes: 64 << 20})
 	e.Service.SetSymbolicator(e.Symbols)
+	e.Traces = trace.NewService(database, log, trace.Options{SpansPerMinute: 1_000_000, LogsPerMinute: 1_000_000})
+	e.Traces.Start()
+	t.Cleanup(func() { _ = e.Traces.Close(context.Background()) })
 	e.Monitors = monitor.NewService(database, log, ingest.NewIncidentEmitter(database, e.Pipeline, 90*24*time.Hour))
 	e.Service.SetMonitors(e.Monitors)
 	path, handler := ingestv1connect.NewIngestServiceHandler(e.Service)

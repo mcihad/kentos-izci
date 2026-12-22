@@ -50,7 +50,8 @@
 - [ ] **Nesne depolama.** Ekler, kaynak eşlemeleri ve sembol dosyaları şu an PostgreSQL'de `bytea` olarak tutuluyor; bunlar S3 veya MinIO'ya taşınabilsin ve eski olay bölümleri arşivlenebilsin.
 - [ ] **Daha güçlü kimlik doğrulama ve kurumsal SSO.** İkinci adım olarak passkey ve WebAuthn; organizasyonda OIDC ile giriş zorunluluğu; otomatik katılım alan adları için alan adı doğrulaması; SCIM.
 - [x] **Denetim kaydının genişletilmesi.** Giriş ve diğer güvenlik olayları, sunucu yöneticisinin üyesi olmadığı bir organizasyona girmesi ve CLI işlemleri (`reset-2fa`, `reset-password`) de kaydedilsin. Kayıtlar SIEM'e (syslog veya webhook) aktarılabilsin.
-- [ ] **Loglar ve izleme (tracing).** Sentry SDK'larının gönderdiği `log`, `transaction` ve `span` öğeleri şu an kabul edilip atılıyor. Önce yapılandırılmış loglar, ardından uç nokta bazında süre ve hata oranı eklensin.
+- [x] **Loglar ve izleme (tracing).** Sentry SDK'larının ve OpenTelemetry'nin gönderdiği adımlar ve loglar saklanıyor; hatanın yanında istek akışı, Performans sayfasında işlem bazında süre ve hata oranı gösteriliyor ([rehber](docs/izleme.md)).
+- [ ] **Performans uyarıları.** Bir işlem yavaşladığında ya da hata oranı yükseldiğinde uyarı kurallarıyla bildirim gitsin.
 
 ## Tamamlananlar
 

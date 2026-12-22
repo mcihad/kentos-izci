@@ -62,7 +62,7 @@ commit message and the phase table in `docs/mimari.md` (once written).
 | `internal/config` | `.env` + environment → typed, validated `Config` |
 | `internal/server` | the single `http.Server` (h2c/TLS), middleware, SPA handler, health |
 | `internal/app` | wires everything (DB, ingest pipeline, services, jobs, HTTP server) |
-| `internal/db` | pgx pool, `InOrg` / `InSystem`, goose migrations, partitions, retention, bootstrap |
+| `internal/db` | pgx pool, `InOrg` / `InSystem`, goose migrations, partitions, retention, bootstrap. Reads of partitioned tables need a `received_at` range and a plan with their arguments (`planEachTime` in `internal/store/traces_read.go`), or they lock every partition |
 | `internal/store` | hand-written SQL per aggregate; takes the scoped `pgx.Tx` |
 | `internal/auth` | argon2id passwords, sessions, personal access tokens, OIDC (PKCE), two-factor authentication (TOTP, recovery codes), tenant resolution |
 | `internal/api` | izci.api.v1 Connect services (one `*_service.go` per service); `authz.go` holds the per-procedure authorization table, `issue_filter.go` turns search queries into SQL, `series.go` builds stats-period buckets |
@@ -83,6 +83,8 @@ commit message and the phase table in `docs/mimari.md` (once written).
 | `internal/ai` | AI runs: bare mirror + per-run worktree, context files and prompt, the opencode process (JSON events → run log), results and diff, publishing branches/pull requests, `Doctor` |
 | `internal/ingest` | inbound filters (`filters.go`, before limits) → normalize → scrub → in-app → grouping → group-commit writer; `IngestService`; attachments, user feedback and release-health sessions (`items.go`, `sessions.go`); cron check-ins (`checkins.go`) |
 | `internal/ingest/sentry` | Sentry envelope/store endpoints and the Sentry → izci mapping; `testdata/sdk` holds envelopes recorded from real Sentry SDKs — when changing the mapping, re-run them (`go test ./internal/ingest/sentry`) rather than hand-writing payloads |
+| `internal/trace` | traces and log lines beside the errors (`docs/izleme.md`): cleaning (SQL literals, secrets, no person attributes), own rate limits, quota and byte-bounded queue, writers, hourly duration histograms, and the `trace-keep` job that copies marked traces (error, failed, slow, sample) to the long-lived store. Must never slow down or use the quota of the error pipeline |
+| `internal/ingest/otlp` | OpenTelemetry receiver: `/v1/{traces,logs,metrics}` (protobuf and JSON), the gRPC services and Sentry's `/api/{project}/integration/otlp/v1/…`; exceptions of the standard addresses become error events, those of the Sentry addresses do not (the SDK reports them itself); metrics are accepted and dropped |
 | `internal/clientip`, `internal/secret`, `internal/slug` | client address, tokens/AES-GCM/HMAC, slugs |
 | `internal/jobs` | periodic background tasks (usage flush, usage alerts, partitions, retention, project purge, monitor sweep) |
 | `internal/sample` | realistic sample events (demo, bench, test events) |

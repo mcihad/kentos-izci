@@ -19,6 +19,7 @@ import { ProjectReleases } from "@/components/project/releases";
 import { ProjectRepository } from "@/components/project/repository";
 import { ProjectSetup } from "@/components/project/setup";
 import { ProjectSymbols } from "@/components/project/symbols";
+import { ProjectTraces } from "@/components/project/traces";
 import { ProjectService } from "@/gen/izci/api/v1/project_pb";
 import { isNotFound } from "@/lib/errors";
 import { platformLabel } from "@/lib/labels";
@@ -34,6 +35,7 @@ const tabs = [
   { id: "ownership", label: "Sahiplik" },
   { id: "filters", label: "Filtreler" },
   { id: "grouping", label: "Gruplama" },
+  { id: "traces", label: "Performans ve loglar" },
   { id: "privacy", label: "Gizlilik" },
   { id: "ai", label: "Yapay zekâ" },
 ] as const;
@@ -113,6 +115,7 @@ function ProjectPage() {
           {tab === "ownership" ? <ProjectOwnership project={project} /> : null}
           {tab === "filters" ? <ProjectFilters project={project} /> : null}
           {tab === "grouping" ? <ProjectGrouping key={project.id} project={project} /> : null}
+          {tab === "traces" ? <ProjectTraces project={project} /> : null}
           {tab === "privacy" ? <ProjectPrivacy project={project} /> : null}
           {tab === "ai" ? <ProjectAi project={project} /> : null}
         </TabbedCard>

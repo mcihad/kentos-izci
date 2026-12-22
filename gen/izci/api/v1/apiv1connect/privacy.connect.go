@@ -46,16 +46,17 @@ const (
 
 // PrivacyServiceClient is a client for the izci.api.v1.PrivacyService service.
 type PrivacyServiceClient interface {
-	// FindSubjectData counts the events, issues, attachments and user
-	// feedback about a subject and lists the latest events.
+	// FindSubjectData counts the events, issues, attachments, user feedback
+	// and requests about a subject and lists the latest events.
 	FindSubjectData(context.Context, *connect.Request[v1.FindSubjectDataRequest]) (*connect.Response[v1.FindSubjectDataResponse], error)
 	// ExportSubjectData returns the events and user feedback about a subject
 	// as JSON, a page at a time, oldest event first.
 	ExportSubjectData(context.Context, *connect.Request[v1.ExportSubjectDataRequest]) (*connect.Response[v1.ExportSubjectDataResponse], error)
 	// DeleteSubjectData deletes the events about a subject with their
 	// attachments and user feedback, the subject's other user feedback, and
-	// the affected-user and tag records that name them. Issues and their
-	// counters stay. A large deletion stops after about 20 seconds with
+	// the affected-user and tag records that name them; for a customer also
+	// its requests, their steps and its log lines. Issues and the counters of
+	// issues and requests stay. A large deletion stops after about 20 seconds with
 	// done = false; call again to continue.
 	DeleteSubjectData(context.Context, *connect.Request[v1.DeleteSubjectDataRequest]) (*connect.Response[v1.DeleteSubjectDataResponse], error)
 }
@@ -118,16 +119,17 @@ func (c *privacyServiceClient) DeleteSubjectData(ctx context.Context, req *conne
 
 // PrivacyServiceHandler is an implementation of the izci.api.v1.PrivacyService service.
 type PrivacyServiceHandler interface {
-	// FindSubjectData counts the events, issues, attachments and user
-	// feedback about a subject and lists the latest events.
+	// FindSubjectData counts the events, issues, attachments, user feedback
+	// and requests about a subject and lists the latest events.
 	FindSubjectData(context.Context, *connect.Request[v1.FindSubjectDataRequest]) (*connect.Response[v1.FindSubjectDataResponse], error)
 	// ExportSubjectData returns the events and user feedback about a subject
 	// as JSON, a page at a time, oldest event first.
 	ExportSubjectData(context.Context, *connect.Request[v1.ExportSubjectDataRequest]) (*connect.Response[v1.ExportSubjectDataResponse], error)
 	// DeleteSubjectData deletes the events about a subject with their
 	// attachments and user feedback, the subject's other user feedback, and
-	// the affected-user and tag records that name them. Issues and their
-	// counters stay. A large deletion stops after about 20 seconds with
+	// the affected-user and tag records that name them; for a customer also
+	// its requests, their steps and its log lines. Issues and the counters of
+	// issues and requests stay. A large deletion stops after about 20 seconds with
 	// done = false; call again to continue.
 	DeleteSubjectData(context.Context, *connect.Request[v1.DeleteSubjectDataRequest]) (*connect.Response[v1.DeleteSubjectDataResponse], error)
 }

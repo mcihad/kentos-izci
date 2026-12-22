@@ -19,6 +19,9 @@ func storable(s string) string {
 	return strings.ToValidUTF8(s, "\uFFFD")
 }
 
+// Storable removes what PostgreSQL refuses to store in text and JSON.
+func Storable(s string) string { return storable(s) }
+
 // makeStorable applies storable to every text of a message.
 func makeStorable(m protoreflect.Message) {
 	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {

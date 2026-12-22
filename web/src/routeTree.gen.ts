@@ -39,10 +39,13 @@ import { Route as OOrgIssuesIndexRouteImport } from "./routes/o.$org.issues.inde
 import { Route as OOrgIssuesIssueIdRouteImport } from "./routes/o.$org.issues.$issueId";
 import { Route as OOrgMonitorsIndexRouteImport } from "./routes/o.$org.monitors.index";
 import { Route as OOrgMonitorsMonitorIdRouteImport } from "./routes/o.$org.monitors.$monitorId";
+import { Route as OOrgPerformanceIndexRouteImport } from "./routes/o.$org.performance.index";
+import { Route as OOrgPerformanceEndpointIdRouteImport } from "./routes/o.$org.performance.$endpointId";
 import { Route as OOrgProjectsIndexRouteImport } from "./routes/o.$org.projects.index";
 import { Route as OOrgProjectsSlugRouteImport } from "./routes/o.$org.projects.$slug";
 import { Route as OOrgStatusIndexRouteImport } from "./routes/o.$org.status.index";
 import { Route as OOrgStatusCheckIdRouteImport } from "./routes/o.$org.status.$checkId";
+import { Route as OOrgTracesTraceIdRouteImport } from "./routes/o.$org.traces.$traceId";
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -194,6 +197,17 @@ const OOrgMonitorsMonitorIdRoute = OOrgMonitorsMonitorIdRouteImport.update({
   path: "/monitors/$monitorId",
   getParentRoute: () => OOrgRoute,
 } as any);
+const OOrgPerformanceIndexRoute = OOrgPerformanceIndexRouteImport.update({
+  id: "/performance/",
+  path: "/performance/",
+  getParentRoute: () => OOrgRoute,
+} as any);
+const OOrgPerformanceEndpointIdRoute =
+  OOrgPerformanceEndpointIdRouteImport.update({
+    id: "/performance/$endpointId",
+    path: "/performance/$endpointId",
+    getParentRoute: () => OOrgRoute,
+  } as any);
 const OOrgProjectsIndexRoute = OOrgProjectsIndexRouteImport.update({
   id: "/projects/",
   path: "/projects/",
@@ -212,6 +226,11 @@ const OOrgStatusIndexRoute = OOrgStatusIndexRouteImport.update({
 const OOrgStatusCheckIdRoute = OOrgStatusCheckIdRouteImport.update({
   id: "/status/$checkId",
   path: "/status/$checkId",
+  getParentRoute: () => OOrgRoute,
+} as any);
+const OOrgTracesTraceIdRoute = OOrgTracesTraceIdRouteImport.update({
+  id: "/traces/$traceId",
+  path: "/traces/$traceId",
   getParentRoute: () => OOrgRoute,
 } as any);
 
@@ -241,13 +260,16 @@ export interface FileRoutesByFullPath {
   "/o/$org/docs/$": typeof OOrgDocsSplatRoute;
   "/o/$org/issues/$issueId": typeof OOrgIssuesIssueIdRoute;
   "/o/$org/monitors/$monitorId": typeof OOrgMonitorsMonitorIdRoute;
+  "/o/$org/performance/$endpointId": typeof OOrgPerformanceEndpointIdRoute;
   "/o/$org/projects/$slug": typeof OOrgProjectsSlugRoute;
   "/o/$org/status/$checkId": typeof OOrgStatusCheckIdRoute;
+  "/o/$org/traces/$traceId": typeof OOrgTracesTraceIdRoute;
   "/o/$org/customers/": typeof OOrgCustomersIndexRoute;
   "/o/$org/dashboards/": typeof OOrgDashboardsIndexRoute;
   "/o/$org/docs/": typeof OOrgDocsIndexRoute;
   "/o/$org/issues/": typeof OOrgIssuesIndexRoute;
   "/o/$org/monitors/": typeof OOrgMonitorsIndexRoute;
+  "/o/$org/performance/": typeof OOrgPerformanceIndexRoute;
   "/o/$org/projects/": typeof OOrgProjectsIndexRoute;
   "/o/$org/status/": typeof OOrgStatusIndexRoute;
 }
@@ -275,13 +297,16 @@ export interface FileRoutesByTo {
   "/o/$org/docs/$": typeof OOrgDocsSplatRoute;
   "/o/$org/issues/$issueId": typeof OOrgIssuesIssueIdRoute;
   "/o/$org/monitors/$monitorId": typeof OOrgMonitorsMonitorIdRoute;
+  "/o/$org/performance/$endpointId": typeof OOrgPerformanceEndpointIdRoute;
   "/o/$org/projects/$slug": typeof OOrgProjectsSlugRoute;
   "/o/$org/status/$checkId": typeof OOrgStatusCheckIdRoute;
+  "/o/$org/traces/$traceId": typeof OOrgTracesTraceIdRoute;
   "/o/$org/customers": typeof OOrgCustomersIndexRoute;
   "/o/$org/dashboards": typeof OOrgDashboardsIndexRoute;
   "/o/$org/docs": typeof OOrgDocsIndexRoute;
   "/o/$org/issues": typeof OOrgIssuesIndexRoute;
   "/o/$org/monitors": typeof OOrgMonitorsIndexRoute;
+  "/o/$org/performance": typeof OOrgPerformanceIndexRoute;
   "/o/$org/projects": typeof OOrgProjectsIndexRoute;
   "/o/$org/status": typeof OOrgStatusIndexRoute;
 }
@@ -312,13 +337,16 @@ export interface FileRoutesById {
   "/o/$org/docs/$": typeof OOrgDocsSplatRoute;
   "/o/$org/issues/$issueId": typeof OOrgIssuesIssueIdRoute;
   "/o/$org/monitors/$monitorId": typeof OOrgMonitorsMonitorIdRoute;
+  "/o/$org/performance/$endpointId": typeof OOrgPerformanceEndpointIdRoute;
   "/o/$org/projects/$slug": typeof OOrgProjectsSlugRoute;
   "/o/$org/status/$checkId": typeof OOrgStatusCheckIdRoute;
+  "/o/$org/traces/$traceId": typeof OOrgTracesTraceIdRoute;
   "/o/$org/customers/": typeof OOrgCustomersIndexRoute;
   "/o/$org/dashboards/": typeof OOrgDashboardsIndexRoute;
   "/o/$org/docs/": typeof OOrgDocsIndexRoute;
   "/o/$org/issues/": typeof OOrgIssuesIndexRoute;
   "/o/$org/monitors/": typeof OOrgMonitorsIndexRoute;
+  "/o/$org/performance/": typeof OOrgPerformanceIndexRoute;
   "/o/$org/projects/": typeof OOrgProjectsIndexRoute;
   "/o/$org/status/": typeof OOrgStatusIndexRoute;
 }
@@ -350,13 +378,16 @@ export interface FileRouteTypes {
     | "/o/$org/docs/$"
     | "/o/$org/issues/$issueId"
     | "/o/$org/monitors/$monitorId"
+    | "/o/$org/performance/$endpointId"
     | "/o/$org/projects/$slug"
     | "/o/$org/status/$checkId"
+    | "/o/$org/traces/$traceId"
     | "/o/$org/customers/"
     | "/o/$org/dashboards/"
     | "/o/$org/docs/"
     | "/o/$org/issues/"
     | "/o/$org/monitors/"
+    | "/o/$org/performance/"
     | "/o/$org/projects/"
     | "/o/$org/status/";
   fileRoutesByTo: FileRoutesByTo;
@@ -384,13 +415,16 @@ export interface FileRouteTypes {
     | "/o/$org/docs/$"
     | "/o/$org/issues/$issueId"
     | "/o/$org/monitors/$monitorId"
+    | "/o/$org/performance/$endpointId"
     | "/o/$org/projects/$slug"
     | "/o/$org/status/$checkId"
+    | "/o/$org/traces/$traceId"
     | "/o/$org/customers"
     | "/o/$org/dashboards"
     | "/o/$org/docs"
     | "/o/$org/issues"
     | "/o/$org/monitors"
+    | "/o/$org/performance"
     | "/o/$org/projects"
     | "/o/$org/status";
   id:
@@ -420,13 +454,16 @@ export interface FileRouteTypes {
     | "/o/$org/docs/$"
     | "/o/$org/issues/$issueId"
     | "/o/$org/monitors/$monitorId"
+    | "/o/$org/performance/$endpointId"
     | "/o/$org/projects/$slug"
     | "/o/$org/status/$checkId"
+    | "/o/$org/traces/$traceId"
     | "/o/$org/customers/"
     | "/o/$org/dashboards/"
     | "/o/$org/docs/"
     | "/o/$org/issues/"
     | "/o/$org/monitors/"
+    | "/o/$org/performance/"
     | "/o/$org/projects/"
     | "/o/$org/status/";
   fileRoutesById: FileRoutesById;
@@ -656,6 +693,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof OOrgMonitorsMonitorIdRouteImport;
       parentRoute: typeof OOrgRoute;
     };
+    "/o/$org/performance/": {
+      id: "/o/$org/performance/";
+      path: "/performance";
+      fullPath: "/o/$org/performance/";
+      preLoaderRoute: typeof OOrgPerformanceIndexRouteImport;
+      parentRoute: typeof OOrgRoute;
+    };
+    "/o/$org/performance/$endpointId": {
+      id: "/o/$org/performance/$endpointId";
+      path: "/performance/$endpointId";
+      fullPath: "/o/$org/performance/$endpointId";
+      preLoaderRoute: typeof OOrgPerformanceEndpointIdRouteImport;
+      parentRoute: typeof OOrgRoute;
+    };
     "/o/$org/projects/": {
       id: "/o/$org/projects/";
       path: "/projects";
@@ -682,6 +733,13 @@ declare module "@tanstack/react-router" {
       path: "/status/$checkId";
       fullPath: "/o/$org/status/$checkId";
       preLoaderRoute: typeof OOrgStatusCheckIdRouteImport;
+      parentRoute: typeof OOrgRoute;
+    };
+    "/o/$org/traces/$traceId": {
+      id: "/o/$org/traces/$traceId";
+      path: "/traces/$traceId";
+      fullPath: "/o/$org/traces/$traceId";
+      preLoaderRoute: typeof OOrgTracesTraceIdRouteImport;
       parentRoute: typeof OOrgRoute;
     };
   }
@@ -716,12 +774,15 @@ interface OOrgRouteChildren {
   OOrgDashboardsIdRoute: typeof OOrgDashboardsIdRoute;
   OOrgIssuesIssueIdRoute: typeof OOrgIssuesIssueIdRoute;
   OOrgMonitorsMonitorIdRoute: typeof OOrgMonitorsMonitorIdRoute;
+  OOrgPerformanceEndpointIdRoute: typeof OOrgPerformanceEndpointIdRoute;
   OOrgProjectsSlugRoute: typeof OOrgProjectsSlugRoute;
   OOrgStatusCheckIdRoute: typeof OOrgStatusCheckIdRoute;
+  OOrgTracesTraceIdRoute: typeof OOrgTracesTraceIdRoute;
   OOrgCustomersIndexRoute: typeof OOrgCustomersIndexRoute;
   OOrgDashboardsIndexRoute: typeof OOrgDashboardsIndexRoute;
   OOrgIssuesIndexRoute: typeof OOrgIssuesIndexRoute;
   OOrgMonitorsIndexRoute: typeof OOrgMonitorsIndexRoute;
+  OOrgPerformanceIndexRoute: typeof OOrgPerformanceIndexRoute;
   OOrgProjectsIndexRoute: typeof OOrgProjectsIndexRoute;
   OOrgStatusIndexRoute: typeof OOrgStatusIndexRoute;
 }
@@ -741,12 +802,15 @@ const OOrgRouteChildren: OOrgRouteChildren = {
   OOrgDashboardsIdRoute: OOrgDashboardsIdRoute,
   OOrgIssuesIssueIdRoute: OOrgIssuesIssueIdRoute,
   OOrgMonitorsMonitorIdRoute: OOrgMonitorsMonitorIdRoute,
+  OOrgPerformanceEndpointIdRoute: OOrgPerformanceEndpointIdRoute,
   OOrgProjectsSlugRoute: OOrgProjectsSlugRoute,
   OOrgStatusCheckIdRoute: OOrgStatusCheckIdRoute,
+  OOrgTracesTraceIdRoute: OOrgTracesTraceIdRoute,
   OOrgCustomersIndexRoute: OOrgCustomersIndexRoute,
   OOrgDashboardsIndexRoute: OOrgDashboardsIndexRoute,
   OOrgIssuesIndexRoute: OOrgIssuesIndexRoute,
   OOrgMonitorsIndexRoute: OOrgMonitorsIndexRoute,
+  OOrgPerformanceIndexRoute: OOrgPerformanceIndexRoute,
   OOrgProjectsIndexRoute: OOrgProjectsIndexRoute,
   OOrgStatusIndexRoute: OOrgStatusIndexRoute,
 };

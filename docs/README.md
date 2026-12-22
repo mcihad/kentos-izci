@@ -18,6 +18,7 @@
 
 - [Arama dili](arama.md)
 - [Gruplama](gruplama.md)
+- [Performans, istek akışı ve loglar](izleme.md): Sentry SDK'ları ve OpenTelemetry ile
 - [Sistem durumu](sistem-durumu.md): adres denetimi, kesinti ve sertifika uyarıları
 - [Zamanlanmış görev izleme](cron.md)
 - [Bildirim kanalları](bildirimler.md)

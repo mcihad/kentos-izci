@@ -63,6 +63,8 @@ builder.WebHost.UseSentry(o =>
     o.Dsn = "${dsn}";
     o.Environment = "production";
     o.Release = "1.4.2";
+    o.TracesSampleRate = 1.0; // request timings and steps
+    o.EnableLogs = true;      // ILogger lines beside them
 });
 
 // Per request, for example in a middleware:
@@ -85,6 +87,8 @@ Sentry.init({
   dsn: "${dsn}",
   environment: "production",
   release: "1.4.2",
+  tracesSampleRate: 1.0, // request timings and steps
+  integrations: [Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] })],
 });
 
 Sentry.setTag("customer", "sivas-belediyesi");
@@ -102,6 +106,8 @@ Sentry.init({
   dsn: "${dsn}",
   environment: "production",
   release: "1.4.2",
+  integrations: [Sentry.browserTracingIntegration()],
+  tracesSampleRate: 1.0, // page loads and requests
 });
 
 Sentry.setUser({ id: user.id, email: user.email });
@@ -114,11 +120,14 @@ Sentry.setTag("customer", tenant.key);`,
       intro: "Sentry Python SDK'sı İzci ile olduğu gibi çalışır.",
       code: `# pip install sentry-sdk
 import sentry_sdk
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 sentry_sdk.init(
     dsn="${dsn}",
     environment="production",
     release="1.4.2",
+    traces_sample_rate=1.0,  # request timings and steps
+    integrations=[LoggingIntegration(capture_sentry_logs=True)],
 )
 sentry_sdk.set_tag("customer", "sivas-belediyesi")`,
     },
@@ -133,6 +142,8 @@ await SentryFlutter.init(
     options.dsn = '${dsn}';
     options.environment = 'production';
     options.release = '1.4.2';
+    options.tracesSampleRate = 1.0; // screen loads and requests
+    options.enableLogs = true;
   },
   appRunner: () => runApp(const App()),
 );

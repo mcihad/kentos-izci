@@ -276,6 +276,8 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
   const [projects, setProjects] = useState(l?.maxProjects ? String(l.maxProjects) : "");
   const [members, setMembers] = useState(l?.maxMembers ? String(l.maxMembers) : "");
   const [aiRuns, setAiRuns] = useState(l?.monthlyAiRuns ? String(l.monthlyAiRuns) : "");
+  const [spans, setSpans] = useState(l?.monthlySpans ? String(l.monthlySpans) : "");
+  const [logs, setLogs] = useState(l?.monthlyLogs ? String(l.monthlyLogs) : "");
   const update = useMutation(AdminService.method.updateOrganizationPlan, {
     transport: baseTransport,
     onSuccess: () => {
@@ -312,6 +314,8 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
                 maxProjects: num(projects),
                 maxMembers: num(members),
                 monthlyAiRuns: num(aiRuns),
+                monthlySpans: BigInt(num(spans)),
+                monthlyLogs: BigInt(num(logs)),
               }),
             });
           }}
@@ -363,6 +367,24 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
                 min={0}
                 value={aiRuns}
                 onChange={(e) => setAiRuns(e.target.value)}
+              />
+            </Field>
+            <Field label="Aylık adım" htmlFor="plan-spans" short>
+              <Input
+                id="plan-spans"
+                type="number"
+                min={0}
+                value={spans}
+                onChange={(e) => setSpans(e.target.value)}
+              />
+            </Field>
+            <Field label="Aylık log" htmlFor="plan-logs" short>
+              <Input
+                id="plan-logs"
+                type="number"
+                min={0}
+                value={logs}
+                onChange={(e) => setLogs(e.target.value)}
               />
             </Field>
           </FieldRow>

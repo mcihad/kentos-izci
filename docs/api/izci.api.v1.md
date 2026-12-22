@@ -1,6 +1,6 @@
 # izci.api.v1
 
-> Generated from `izci/api/v1/common.proto`, `izci/api/v1/auth.proto`, `izci/api/v1/organization.proto`, `izci/api/v1/admin.proto`, `izci/api/v1/feedback.proto`, `izci/api/v1/event.proto`, `izci/api/v1/issue.proto`, `izci/api/v1/ai.proto`, `izci/api/v1/alert.proto`, `izci/api/v1/customer.proto`, `izci/api/v1/dashboard.proto`, `izci/api/v1/integration.proto`, `izci/api/v1/monitor.proto`, `izci/api/v1/ownership.proto`, `izci/api/v1/privacy.proto`, `izci/api/v1/project.proto`, `izci/api/v1/symbol.proto`, `izci/api/v1/uptime.proto`, `izci/api/v1/user.proto`, `izci/api/v1/view.proto` — do not edit by hand.
+> Generated from `izci/api/v1/common.proto`, `izci/api/v1/auth.proto`, `izci/api/v1/organization.proto`, `izci/api/v1/admin.proto`, `izci/api/v1/feedback.proto`, `izci/api/v1/event.proto`, `izci/api/v1/issue.proto`, `izci/api/v1/ai.proto`, `izci/api/v1/alert.proto`, `izci/api/v1/customer.proto`, `izci/api/v1/dashboard.proto`, `izci/api/v1/integration.proto`, `izci/api/v1/monitor.proto`, `izci/api/v1/ownership.proto`, `izci/api/v1/privacy.proto`, `izci/api/v1/project.proto`, `izci/api/v1/symbol.proto`, `izci/api/v1/trace.proto`, `izci/api/v1/uptime.proto`, `izci/api/v1/user.proto`, `izci/api/v1/view.proto` — do not edit by hand.
 
 Package izci.api.v1 is the API behind the izci web UI. It is also the
 public management API for automation (CLI scripts, CI, MCP tools).
@@ -35,11 +35,11 @@ empty on the last page.
 
 ## Contents
 
-**Services:** [AuthService](#izci-api-v1-authservice) · [OrganizationService](#izci-api-v1-organizationservice) · [AdminService](#izci-api-v1-adminservice) · [FeedbackService](#izci-api-v1-feedbackservice) · [EventService](#izci-api-v1-eventservice) · [IssueService](#izci-api-v1-issueservice) · [AiService](#izci-api-v1-aiservice) · [AlertService](#izci-api-v1-alertservice) · [CustomerService](#izci-api-v1-customerservice) · [DashboardService](#izci-api-v1-dashboardservice) · [IntegrationService](#izci-api-v1-integrationservice) · [MonitorService](#izci-api-v1-monitorservice) · [OwnershipService](#izci-api-v1-ownershipservice) · [PrivacyService](#izci-api-v1-privacyservice) · [ProjectService](#izci-api-v1-projectservice) · [SymbolService](#izci-api-v1-symbolservice) · [UptimeService](#izci-api-v1-uptimeservice) · [UserService](#izci-api-v1-userservice) · [ViewService](#izci-api-v1-viewservice)
+**Services:** [AuthService](#izci-api-v1-authservice) · [OrganizationService](#izci-api-v1-organizationservice) · [AdminService](#izci-api-v1-adminservice) · [FeedbackService](#izci-api-v1-feedbackservice) · [EventService](#izci-api-v1-eventservice) · [IssueService](#izci-api-v1-issueservice) · [AiService](#izci-api-v1-aiservice) · [AlertService](#izci-api-v1-alertservice) · [CustomerService](#izci-api-v1-customerservice) · [DashboardService](#izci-api-v1-dashboardservice) · [IntegrationService](#izci-api-v1-integrationservice) · [MonitorService](#izci-api-v1-monitorservice) · [OwnershipService](#izci-api-v1-ownershipservice) · [PrivacyService](#izci-api-v1-privacyservice) · [ProjectService](#izci-api-v1-projectservice) · [SymbolService](#izci-api-v1-symbolservice) · [TraceService](#izci-api-v1-traceservice) · [UptimeService](#izci-api-v1-uptimeservice) · [UserService](#izci-api-v1-userservice) · [ViewService](#izci-api-v1-viewservice)
 
-**Messages:** [AcceptInvitationRequest](#izci-api-v1-acceptinvitationrequest) · [AcceptInvitationResponse](#izci-api-v1-acceptinvitationresponse) · [AccessToken](#izci-api-v1-accesstoken) · [AddIssueCommentRequest](#izci-api-v1-addissuecommentrequest) · [AddIssueCommentResponse](#izci-api-v1-addissuecommentresponse) · [AdminOrganization](#izci-api-v1-adminorganization) · [AdminUser](#izci-api-v1-adminuser) · [AiLogEntry](#izci-api-v1-ailogentry) · [AiResult](#izci-api-v1-airesult) · [AiRun](#izci-api-v1-airun) · [AiSettings](#izci-api-v1-aisettings) · [AiUsage](#izci-api-v1-aiusage) · [AlertFilters](#izci-api-v1-alertfilters) · [AlertRule](#izci-api-v1-alertrule) · [AlertRuleInput](#izci-api-v1-alertruleinput) · [AlertTrigger](#izci-api-v1-alerttrigger) · [ApiKey](#izci-api-v1-apikey) · [ArtifactBundle](#izci-api-v1-artifactbundle) · [ArtifactFile](#izci-api-v1-artifactfile) · [AuditLogEntry](#izci-api-v1-auditlogentry) · [AuthProvider](#izci-api-v1-authprovider) · [BeginTwoFactorSetupRequest](#izci-api-v1-begintwofactorsetuprequest) · [BeginTwoFactorSetupResponse](#izci-api-v1-begintwofactorsetupresponse) · [CancelRunRequest](#izci-api-v1-cancelrunrequest) · [CancelRunResponse](#izci-api-v1-cancelrunresponse) · [ChangePasswordRequest](#izci-api-v1-changepasswordrequest) · [ChangePasswordResponse](#izci-api-v1-changepasswordresponse) · [ChangedFile](#izci-api-v1-changedfile) · [Channel](#izci-api-v1-channel) · [ChannelSettings](#izci-api-v1-channelsettings) · [CheckIn](#izci-api-v1-checkin) · [Codeowners](#izci-api-v1-codeowners) · [CompleteSetupRequest](#izci-api-v1-completesetuprequest) · [CompleteSetupResponse](#izci-api-v1-completesetupresponse) · [ConnectGitHubTokenRequest](#izci-api-v1-connectgithubtokenrequest) · [ConnectGitHubTokenResponse](#izci-api-v1-connectgithubtokenresponse) · [CreateAccessTokenRequest](#izci-api-v1-createaccesstokenrequest) · [CreateAccessTokenResponse](#izci-api-v1-createaccesstokenresponse) · [CreateAlertRuleRequest](#izci-api-v1-createalertrulerequest) · [CreateAlertRuleResponse](#izci-api-v1-createalertruleresponse) · [CreateApiKeyRequest](#izci-api-v1-createapikeyrequest) · [CreateApiKeyResponse](#izci-api-v1-createapikeyresponse) · [CreateBranchRequest](#izci-api-v1-createbranchrequest) · [CreateBranchResponse](#izci-api-v1-createbranchresponse) · [CreateChannelRequest](#izci-api-v1-createchannelrequest) · [CreateChannelResponse](#izci-api-v1-createchannelresponse) · [CreateMonitorRequest](#izci-api-v1-createmonitorrequest) · [CreateMonitorResponse](#izci-api-v1-createmonitorresponse) · [CreateOrganizationRequest](#izci-api-v1-createorganizationrequest) · [CreateOrganizationResponse](#izci-api-v1-createorganizationresponse) · [CreateProjectRequest](#izci-api-v1-createprojectrequest) · [CreateProjectResponse](#izci-api-v1-createprojectresponse) · [CreatePullRequestRequest](#izci-api-v1-createpullrequestrequest) · [CreatePullRequestResponse](#izci-api-v1-createpullrequestresponse) · [CreateTelegramAccountLinkCodeRequest](#izci-api-v1-createtelegramaccountlinkcoderequest) · [CreateTelegramAccountLinkCodeResponse](#izci-api-v1-createtelegramaccountlinkcoderesponse) · [CreateTelegramLinkCodeRequest](#izci-api-v1-createtelegramlinkcoderequest) · [CreateTelegramLinkCodeResponse](#izci-api-v1-createtelegramlinkcoderesponse) · [CreateTicketRequest](#izci-api-v1-createticketrequest) · [CreateTicketResponse](#izci-api-v1-createticketresponse) · [CreateUptimeCheckRequest](#izci-api-v1-createuptimecheckrequest) · [CreateUptimeCheckResponse](#izci-api-v1-createuptimecheckresponse) · [Customer](#izci-api-v1-customer) · [CustomerProjectBreakdown](#izci-api-v1-customerprojectbreakdown) · [CustomerRef](#izci-api-v1-customerref) · [CustomerSummary](#izci-api-v1-customersummary) · [DailyUsage](#izci-api-v1-dailyusage) · [Dashboard](#izci-api-v1-dashboard) · [DashboardWidget](#izci-api-v1-dashboardwidget) · [DataSubject](#izci-api-v1-datasubject) · [DebugFile](#izci-api-v1-debugfile) · [DeleteAccountRequest](#izci-api-v1-deleteaccountrequest) · [DeleteAccountResponse](#izci-api-v1-deleteaccountresponse) · [DeleteAlertRuleRequest](#izci-api-v1-deletealertrulerequest) · [DeleteAlertRuleResponse](#izci-api-v1-deletealertruleresponse) · [DeleteArtifactBundleRequest](#izci-api-v1-deleteartifactbundlerequest) · [DeleteArtifactBundleResponse](#izci-api-v1-deleteartifactbundleresponse) · [DeleteChannelRequest](#izci-api-v1-deletechannelrequest) · [DeleteChannelResponse](#izci-api-v1-deletechannelresponse) · [DeleteDashboardRequest](#izci-api-v1-deletedashboardrequest) · [DeleteDashboardResponse](#izci-api-v1-deletedashboardresponse) · [DeleteDebugFileRequest](#izci-api-v1-deletedebugfilerequest) · [DeleteDebugFileResponse](#izci-api-v1-deletedebugfileresponse) · [DeleteEventRequest](#izci-api-v1-deleteeventrequest) · [DeleteEventResponse](#izci-api-v1-deleteeventresponse) · [DeleteIntegrationRequest](#izci-api-v1-deleteintegrationrequest) · [DeleteIntegrationResponse](#izci-api-v1-deleteintegrationresponse) · [DeleteIssuesRequest](#izci-api-v1-deleteissuesrequest) · [DeleteIssuesResponse](#izci-api-v1-deleteissuesresponse) · [DeleteMonitorRequest](#izci-api-v1-deletemonitorrequest) · [DeleteMonitorResponse](#izci-api-v1-deletemonitorresponse) · [DeleteOrganizationRequest](#izci-api-v1-deleteorganizationrequest) · [DeleteOrganizationResponse](#izci-api-v1-deleteorganizationresponse) · [DeleteProjectRequest](#izci-api-v1-deleteprojectrequest) · [DeleteProjectResponse](#izci-api-v1-deleteprojectresponse) · [DeleteSavedSearchRequest](#izci-api-v1-deletesavedsearchrequest) · [DeleteSavedSearchResponse](#izci-api-v1-deletesavedsearchresponse) · [DeleteSubjectDataRequest](#izci-api-v1-deletesubjectdatarequest) · [DeleteSubjectDataResponse](#izci-api-v1-deletesubjectdataresponse) · [DeleteUptimeCheckRequest](#izci-api-v1-deleteuptimecheckrequest) · [DeleteUptimeCheckResponse](#izci-api-v1-deleteuptimecheckresponse) · [DeleteUserRequest](#izci-api-v1-deleteuserrequest) · [DeleteUserResponse](#izci-api-v1-deleteuserresponse) · [Deploy](#izci-api-v1-deploy) · [DisableTwoFactorRequest](#izci-api-v1-disabletwofactorrequest) · [DisableTwoFactorResponse](#izci-api-v1-disabletwofactorresponse) · [EmailSettings](#izci-api-v1-emailsettings) · [EnableTwoFactorRequest](#izci-api-v1-enabletwofactorrequest) · [EnableTwoFactorResponse](#izci-api-v1-enabletwofactorresponse) · [Environment](#izci-api-v1-environment) · [ErrorDetail](#izci-api-v1-errordetail) · [EventAttachment](#izci-api-v1-eventattachment) · [EventDetail](#izci-api-v1-eventdetail) · [EventSummary](#izci-api-v1-eventsummary) · [ExportSubjectDataRequest](#izci-api-v1-exportsubjectdatarequest) · [ExportSubjectDataResponse](#izci-api-v1-exportsubjectdataresponse) · [FeatureFlags](#izci-api-v1-featureflags) · [FilterDay](#izci-api-v1-filterday) · [FilterStat](#izci-api-v1-filterstat) · [FindSubjectDataRequest](#izci-api-v1-findsubjectdatarequest) · [FindSubjectDataResponse](#izci-api-v1-findsubjectdataresponse) · [FindSuspectCommitRequest](#izci-api-v1-findsuspectcommitrequest) · [FindSuspectCommitResponse](#izci-api-v1-findsuspectcommitresponse) · [FollowIssueRequest](#izci-api-v1-followissuerequest) · [FollowIssueResponse](#izci-api-v1-followissueresponse) · [GetAiStatusRequest](#izci-api-v1-getaistatusrequest) · [GetAiStatusResponse](#izci-api-v1-getaistatusresponse) · [GetCustomerRequest](#izci-api-v1-getcustomerrequest) · [GetCustomerResponse](#izci-api-v1-getcustomerresponse) · [GetDashboardRequest](#izci-api-v1-getdashboardrequest) · [GetDashboardResponse](#izci-api-v1-getdashboardresponse) · [GetEventRequest](#izci-api-v1-geteventrequest) · [GetEventResponse](#izci-api-v1-geteventresponse) · [GetFilterStatsRequest](#izci-api-v1-getfilterstatsrequest) · [GetFilterStatsResponse](#izci-api-v1-getfilterstatsresponse) · [GetGitHubStatusRequest](#izci-api-v1-getgithubstatusrequest) · [GetGitHubStatusResponse](#izci-api-v1-getgithubstatusresponse) · [GetIngestEndpointsRequest](#izci-api-v1-getingestendpointsrequest) · [GetIngestEndpointsResponse](#izci-api-v1-getingestendpointsresponse) · [GetInstanceInfoRequest](#izci-api-v1-getinstanceinforequest) · [GetInstanceInfoResponse](#izci-api-v1-getinstanceinforesponse) · [GetInvitationRequest](#izci-api-v1-getinvitationrequest) · [GetInvitationResponse](#izci-api-v1-getinvitationresponse) · [GetIssueOwnersRequest](#izci-api-v1-getissueownersrequest) · [GetIssueOwnersResponse](#izci-api-v1-getissueownersresponse) · [GetIssueRequest](#izci-api-v1-getissuerequest) · [GetIssueResponse](#izci-api-v1-getissueresponse) · [GetIssueStatsRequest](#izci-api-v1-getissuestatsrequest) · [GetIssueStatsResponse](#izci-api-v1-getissuestatsresponse) · [GetIssueTagFacetsRequest](#izci-api-v1-getissuetagfacetsrequest) · [GetIssueTagFacetsResponse](#izci-api-v1-getissuetagfacetsresponse) · [GetMonitorRequest](#izci-api-v1-getmonitorrequest) · [GetMonitorResponse](#izci-api-v1-getmonitorresponse) · [GetNotificationSettingsRequest](#izci-api-v1-getnotificationsettingsrequest) · [GetNotificationSettingsResponse](#izci-api-v1-getnotificationsettingsresponse) · [GetNotificationStatusRequest](#izci-api-v1-getnotificationstatusrequest) · [GetNotificationStatusResponse](#izci-api-v1-getnotificationstatusresponse) · [GetOrganizationRequest](#izci-api-v1-getorganizationrequest) · [GetOrganizationResponse](#izci-api-v1-getorganizationresponse) · [GetOverviewRequest](#izci-api-v1-getoverviewrequest) · [GetOverviewResponse](#izci-api-v1-getoverviewresponse) · [GetOwnershipRequest](#izci-api-v1-getownershiprequest) · [GetOwnershipResponse](#izci-api-v1-getownershipresponse) · [GetProjectRequest](#izci-api-v1-getprojectrequest) · [GetProjectResponse](#izci-api-v1-getprojectresponse) · [GetQueryStatsRequest](#izci-api-v1-getquerystatsrequest) · [GetQueryStatsResponse](#izci-api-v1-getquerystatsresponse) · [GetRawEventRequest](#izci-api-v1-getraweventrequest) · [GetRawEventResponse](#izci-api-v1-getraweventresponse) · [GetRunRequest](#izci-api-v1-getrunrequest) · [GetRunResponse](#izci-api-v1-getrunresponse) · [GetSessionRequest](#izci-api-v1-getsessionrequest) · [GetSessionResponse](#izci-api-v1-getsessionresponse) · [GetSetupStateRequest](#izci-api-v1-getsetupstaterequest) · [GetSetupStateResponse](#izci-api-v1-getsetupstateresponse) · [GetUptimeCheckRequest](#izci-api-v1-getuptimecheckrequest) · [GetUptimeCheckResponse](#izci-api-v1-getuptimecheckresponse) · [GetUptimeSeriesRequest](#izci-api-v1-getuptimeseriesrequest) · [GetUptimeSeriesResponse](#izci-api-v1-getuptimeseriesresponse) · [GetUsageRequest](#izci-api-v1-getusagerequest) · [GetUsageResponse](#izci-api-v1-getusageresponse) · [Grouping](#izci-api-v1-grouping) · [GroupingRuleProblem](#izci-api-v1-groupingruleproblem) · [GroupingSettings](#izci-api-v1-groupingsettings) · [IgnoreOptions](#izci-api-v1-ignoreoptions) · [ImportCodeownersRequest](#izci-api-v1-importcodeownersrequest) · [ImportCodeownersResponse](#izci-api-v1-importcodeownersresponse) · [InAppRules](#izci-api-v1-inapprules) · [InboundFilters](#izci-api-v1-inboundfilters) · [Integration](#izci-api-v1-integration) · [Invitation](#izci-api-v1-invitation) · [InviteMemberRequest](#izci-api-v1-invitememberrequest) · [InviteMemberResponse](#izci-api-v1-invitememberresponse) · [Issue](#izci-api-v1-issue) · [IssueActivity](#izci-api-v1-issueactivity) · [IssueLocation](#izci-api-v1-issuelocation) · [IssueOwner](#izci-api-v1-issueowner) · [IssueRef](#izci-api-v1-issueref) · [IssueSummary](#izci-api-v1-issuesummary) · [JiraInput](#izci-api-v1-jirainput) · [JiraSettings](#izci-api-v1-jirasettings) · [LevelSeries](#izci-api-v1-levelseries) · [LinkRepositoryRequest](#izci-api-v1-linkrepositoryrequest) · [LinkRepositoryResponse](#izci-api-v1-linkrepositoryresponse) · [ListAccessTokensRequest](#izci-api-v1-listaccesstokensrequest) · [ListAccessTokensResponse](#izci-api-v1-listaccesstokensresponse) · [ListAlertRulesRequest](#izci-api-v1-listalertrulesrequest) · [ListAlertRulesResponse](#izci-api-v1-listalertrulesresponse) · [ListApiKeysRequest](#izci-api-v1-listapikeysrequest) · [ListApiKeysResponse](#izci-api-v1-listapikeysresponse) · [ListArtifactBundlesRequest](#izci-api-v1-listartifactbundlesrequest) · [ListArtifactBundlesResponse](#izci-api-v1-listartifactbundlesresponse) · [ListAuditLogRequest](#izci-api-v1-listauditlogrequest) · [ListAuditLogResponse](#izci-api-v1-listauditlogresponse) · [ListAuthProvidersRequest](#izci-api-v1-listauthprovidersrequest) · [ListAuthProvidersResponse](#izci-api-v1-listauthprovidersresponse) · [ListChannelsRequest](#izci-api-v1-listchannelsrequest) · [ListChannelsResponse](#izci-api-v1-listchannelsresponse) · [ListCheckInsRequest](#izci-api-v1-listcheckinsrequest) · [ListCheckInsResponse](#izci-api-v1-listcheckinsresponse) · [ListCustomersRequest](#izci-api-v1-listcustomersrequest) · [ListCustomersResponse](#izci-api-v1-listcustomersresponse) · [ListDashboardsRequest](#izci-api-v1-listdashboardsrequest) · [ListDashboardsResponse](#izci-api-v1-listdashboardsresponse) · [ListDebugFilesRequest](#izci-api-v1-listdebugfilesrequest) · [ListDebugFilesResponse](#izci-api-v1-listdebugfilesresponse) · [ListEnvironmentsRequest](#izci-api-v1-listenvironmentsrequest) · [ListEnvironmentsResponse](#izci-api-v1-listenvironmentsresponse) · [ListFeedbackRequest](#izci-api-v1-listfeedbackrequest) · [ListFeedbackResponse](#izci-api-v1-listfeedbackresponse) · [ListInstanceAuditLogRequest](#izci-api-v1-listinstanceauditlogrequest) · [ListInstanceAuditLogResponse](#izci-api-v1-listinstanceauditlogresponse) · [ListIntegrationsRequest](#izci-api-v1-listintegrationsrequest) · [ListIntegrationsResponse](#izci-api-v1-listintegrationsresponse) · [ListIssueActivityRequest](#izci-api-v1-listissueactivityrequest) · [ListIssueActivityResponse](#izci-api-v1-listissueactivityresponse) · [ListIssueEventsRequest](#izci-api-v1-listissueeventsrequest) · [ListIssueEventsResponse](#izci-api-v1-listissueeventsresponse) · [ListIssuesRequest](#izci-api-v1-listissuesrequest) · [ListIssuesResponse](#izci-api-v1-listissuesresponse) · [ListMembersRequest](#izci-api-v1-listmembersrequest) · [ListMembersResponse](#izci-api-v1-listmembersresponse) · [ListMonitorsRequest](#izci-api-v1-listmonitorsrequest) · [ListMonitorsResponse](#izci-api-v1-listmonitorsresponse) · [ListNotificationsRequest](#izci-api-v1-listnotificationsrequest) · [ListNotificationsResponse](#izci-api-v1-listnotificationsresponse) · [ListOrganizationsRequest](#izci-api-v1-listorganizationsrequest) · [ListOrganizationsResponse](#izci-api-v1-listorganizationsresponse) · [ListOwnerAliasesRequest](#izci-api-v1-listowneraliasesrequest) · [ListOwnerAliasesResponse](#izci-api-v1-listowneraliasesresponse) · [ListProjectsRequest](#izci-api-v1-listprojectsrequest) · [ListProjectsResponse](#izci-api-v1-listprojectsresponse) · [ListReleasesRequest](#izci-api-v1-listreleasesrequest) · [ListReleasesResponse](#izci-api-v1-listreleasesresponse) · [ListRepositoriesRequest](#izci-api-v1-listrepositoriesrequest) · [ListRepositoriesResponse](#izci-api-v1-listrepositoriesresponse) · [ListRunsRequest](#izci-api-v1-listrunsrequest) · [ListRunsResponse](#izci-api-v1-listrunsresponse) · [ListSavedSearchesRequest](#izci-api-v1-listsavedsearchesrequest) · [ListSavedSearchesResponse](#izci-api-v1-listsavedsearchesresponse) · [ListSessionsRequest](#izci-api-v1-listsessionsrequest) · [ListSessionsResponse](#izci-api-v1-listsessionsresponse) · [ListUptimeChecksRequest](#izci-api-v1-listuptimechecksrequest) · [ListUptimeChecksResponse](#izci-api-v1-listuptimechecksresponse) · [ListUptimeOutagesRequest](#izci-api-v1-listuptimeoutagesrequest) · [ListUptimeOutagesResponse](#izci-api-v1-listuptimeoutagesresponse) · [ListUsersRequest](#izci-api-v1-listusersrequest) · [ListUsersResponse](#izci-api-v1-listusersresponse) · [LoginRequest](#izci-api-v1-loginrequest) · [LoginResponse](#izci-api-v1-loginresponse) · [LogoutRequest](#izci-api-v1-logoutrequest) · [LogoutResponse](#izci-api-v1-logoutresponse) · [MarkNotificationsReadRequest](#izci-api-v1-marknotificationsreadrequest) · [MarkNotificationsReadResponse](#izci-api-v1-marknotificationsreadresponse) · [Member](#izci-api-v1-member) · [Membership](#izci-api-v1-membership) · [MergeIssuesRequest](#izci-api-v1-mergeissuesrequest) · [MergeIssuesResponse](#izci-api-v1-mergeissuesresponse) · [MergedIssue](#izci-api-v1-mergedissue) · [Monitor](#izci-api-v1-monitor) · [MonitorEnvironment](#izci-api-v1-monitorenvironment) · [MonitorInterval](#izci-api-v1-monitorinterval) · [MonitorSchedule](#izci-api-v1-monitorschedule) · [NotificationChannels](#izci-api-v1-notificationchannels) · [NotificationSettings](#izci-api-v1-notificationsettings) · [Organization](#izci-api-v1-organization) · [OrganizationLimits](#izci-api-v1-organizationlimits) · [OrganizationRef](#izci-api-v1-organizationref) · [OrganizationSettings](#izci-api-v1-organizationsettings) · [OverviewTotals](#izci-api-v1-overviewtotals) · [OwnerAlias](#izci-api-v1-owneralias) · [Ownership](#izci-api-v1-ownership) · [PathMapping](#izci-api-v1-pathmapping) · [PathRewrite](#izci-api-v1-pathrewrite) · [PrivacySettings](#izci-api-v1-privacysettings) · [Project](#izci-api-v1-project) · [ProjectHealth](#izci-api-v1-projecthealth) · [ProjectRef](#izci-api-v1-projectref) · [ProjectRejections](#izci-api-v1-projectrejections) · [ProjectRepository](#izci-api-v1-projectrepository) · [ProjectSettings](#izci-api-v1-projectsettings) · [ProjectStats](#izci-api-v1-projectstats) · [PullRequestRef](#izci-api-v1-pullrequestref) · [ReauthenticateRequest](#izci-api-v1-reauthenticaterequest) · [ReauthenticateResponse](#izci-api-v1-reauthenticateresponse) · [RegenerateRecoveryCodesRequest](#izci-api-v1-regeneraterecoverycodesrequest) · [RegenerateRecoveryCodesResponse](#izci-api-v1-regeneraterecoverycodesresponse) · [Release](#izci-api-v1-release) · [ReleaseHealth](#izci-api-v1-releasehealth) · [RemoveMemberRequest](#izci-api-v1-removememberrequest) · [RemoveMemberResponse](#izci-api-v1-removememberresponse) · [Repository](#izci-api-v1-repository) · [RequestPasswordResetRequest](#izci-api-v1-requestpasswordresetrequest) · [RequestPasswordResetResponse](#izci-api-v1-requestpasswordresetresponse) · [ResetPasswordRequest](#izci-api-v1-resetpasswordrequest) · [ResetPasswordResponse](#izci-api-v1-resetpasswordresponse) · [ResolveOptions](#izci-api-v1-resolveoptions) · [RevokeAccessTokenRequest](#izci-api-v1-revokeaccesstokenrequest) · [RevokeAccessTokenResponse](#izci-api-v1-revokeaccesstokenresponse) · [RevokeApiKeyRequest](#izci-api-v1-revokeapikeyrequest) · [RevokeApiKeyResponse](#izci-api-v1-revokeapikeyresponse) · [RevokeInvitationRequest](#izci-api-v1-revokeinvitationrequest) · [RevokeInvitationResponse](#izci-api-v1-revokeinvitationresponse) · [RevokeSessionRequest](#izci-api-v1-revokesessionrequest) · [RevokeSessionResponse](#izci-api-v1-revokesessionresponse) · [RuleProblem](#izci-api-v1-ruleproblem) · [RunUptimeCheckRequest](#izci-api-v1-runuptimecheckrequest) · [RunUptimeCheckResponse](#izci-api-v1-runuptimecheckresponse) · [SaveDashboardRequest](#izci-api-v1-savedashboardrequest) · [SaveDashboardResponse](#izci-api-v1-savedashboardresponse) · [SaveSearchRequest](#izci-api-v1-savesearchrequest) · [SaveSearchResponse](#izci-api-v1-savesearchresponse) · [SavedSearch](#izci-api-v1-savedsearch) · [SearchSuggestion](#izci-api-v1-searchsuggestion) · [SendTestEventRequest](#izci-api-v1-sendtesteventrequest) · [SendTestEventResponse](#izci-api-v1-sendtesteventresponse) · [SendTestNotificationRequest](#izci-api-v1-sendtestnotificationrequest) · [SendTestNotificationResponse](#izci-api-v1-sendtestnotificationresponse) · [Series](#izci-api-v1-series) · [Session](#izci-api-v1-session) · [SessionInfo](#izci-api-v1-sessioninfo) · [SetOwnerAliasRequest](#izci-api-v1-setowneraliasrequest) · [SetOwnerAliasResponse](#izci-api-v1-setowneraliasresponse) · [SetUptimeMaintenanceRequest](#izci-api-v1-setuptimemaintenancerequest) · [SetUptimeMaintenanceResponse](#izci-api-v1-setuptimemaintenanceresponse) · [SignUpRequest](#izci-api-v1-signuprequest) · [SignUpResponse](#izci-api-v1-signupresponse) · [Snooze](#izci-api-v1-snooze) · [StartGitHubAppInstallationRequest](#izci-api-v1-startgithubappinstallationrequest) · [StartGitHubAppInstallationResponse](#izci-api-v1-startgithubappinstallationresponse) · [StartRunRequest](#izci-api-v1-startrunrequest) · [StartRunResponse](#izci-api-v1-startrunresponse) · [SubjectEvent](#izci-api-v1-subjectevent) · [SuggestSearchRequest](#izci-api-v1-suggestsearchrequest) · [SuggestSearchResponse](#izci-api-v1-suggestsearchresponse) · [SuspectCommit](#izci-api-v1-suspectcommit) · [TagFacet](#izci-api-v1-tagfacet) · [TagValueCount](#izci-api-v1-tagvaluecount) · [TelegramAccount](#izci-api-v1-telegramaccount) · [TelegramChat](#izci-api-v1-telegramchat) · [TestGroupingRulesRequest](#izci-api-v1-testgroupingrulesrequest) · [TestGroupingRulesResponse](#izci-api-v1-testgroupingrulesresponse) · [TicketRef](#izci-api-v1-ticketref) · [UnlinkRepositoryRequest](#izci-api-v1-unlinkrepositoryrequest) · [UnlinkRepositoryResponse](#izci-api-v1-unlinkrepositoryresponse) · [UnlinkTelegramAccountRequest](#izci-api-v1-unlinktelegramaccountrequest) · [UnlinkTelegramAccountResponse](#izci-api-v1-unlinktelegramaccountresponse) · [UnmergeIssueRequest](#izci-api-v1-unmergeissuerequest) · [UnmergeIssueResponse](#izci-api-v1-unmergeissueresponse) · [UpdateAlertRuleRequest](#izci-api-v1-updatealertrulerequest) · [UpdateAlertRuleResponse](#izci-api-v1-updatealertruleresponse) · [UpdateApiKeyRequest](#izci-api-v1-updateapikeyrequest) · [UpdateApiKeyResponse](#izci-api-v1-updateapikeyresponse) · [UpdateChannelRequest](#izci-api-v1-updatechannelrequest) · [UpdateChannelResponse](#izci-api-v1-updatechannelresponse) · [UpdateCustomerRequest](#izci-api-v1-updatecustomerrequest) · [UpdateCustomerResponse](#izci-api-v1-updatecustomerresponse) · [UpdateIssuesRequest](#izci-api-v1-updateissuesrequest) · [UpdateIssuesResponse](#izci-api-v1-updateissuesresponse) · [UpdateMemberRequest](#izci-api-v1-updatememberrequest) · [UpdateMemberResponse](#izci-api-v1-updatememberresponse) · [UpdateMonitorRequest](#izci-api-v1-updatemonitorrequest) · [UpdateMonitorResponse](#izci-api-v1-updatemonitorresponse) · [UpdateNotificationSettingsRequest](#izci-api-v1-updatenotificationsettingsrequest) · [UpdateNotificationSettingsResponse](#izci-api-v1-updatenotificationsettingsresponse) · [UpdateOrganizationPlanRequest](#izci-api-v1-updateorganizationplanrequest) · [UpdateOrganizationPlanResponse](#izci-api-v1-updateorganizationplanresponse) · [UpdateOrganizationRequest](#izci-api-v1-updateorganizationrequest) · [UpdateOrganizationResponse](#izci-api-v1-updateorganizationresponse) · [UpdateOwnershipRequest](#izci-api-v1-updateownershiprequest) · [UpdateOwnershipResponse](#izci-api-v1-updateownershipresponse) · [UpdateProfileRequest](#izci-api-v1-updateprofilerequest) · [UpdateProfileResponse](#izci-api-v1-updateprofileresponse) · [UpdateProjectRequest](#izci-api-v1-updateprojectrequest) · [UpdateProjectResponse](#izci-api-v1-updateprojectresponse) · [UpdateUptimeCheckRequest](#izci-api-v1-updateuptimecheckrequest) · [UpdateUptimeCheckResponse](#izci-api-v1-updateuptimecheckresponse) · [UpdateUserRequest](#izci-api-v1-updateuserrequest) · [UpdateUserResponse](#izci-api-v1-updateuserresponse) · [UptimeBucket](#izci-api-v1-uptimebucket) · [UptimeCheck](#izci-api-v1-uptimecheck) · [UptimeOutage](#izci-api-v1-uptimeoutage) · [UptimeResult](#izci-api-v1-uptimeresult) · [User](#izci-api-v1-user) · [UserAgentInfo](#izci-api-v1-useragentinfo) · [UserFeedback](#izci-api-v1-userfeedback) · [UserNotification](#izci-api-v1-usernotification) · [UserRef](#izci-api-v1-userref) · [VerifySignupRequest](#izci-api-v1-verifysignuprequest) · [VerifySignupResponse](#izci-api-v1-verifysignupresponse) · [VerifyTwoFactorRequest](#izci-api-v1-verifytwofactorrequest) · [VerifyTwoFactorResponse](#izci-api-v1-verifytwofactorresponse) · [WatchLiveRequest](#izci-api-v1-watchliverequest) · [WatchLiveResponse](#izci-api-v1-watchliveresponse) · [WatchRunRequest](#izci-api-v1-watchrunrequest) · [WatchRunResponse](#izci-api-v1-watchrunresponse) · [WebhookSettings](#izci-api-v1-webhooksettings)
+**Messages:** [AcceptInvitationRequest](#izci-api-v1-acceptinvitationrequest) · [AcceptInvitationResponse](#izci-api-v1-acceptinvitationresponse) · [AccessToken](#izci-api-v1-accesstoken) · [AddIssueCommentRequest](#izci-api-v1-addissuecommentrequest) · [AddIssueCommentResponse](#izci-api-v1-addissuecommentresponse) · [AdminOrganization](#izci-api-v1-adminorganization) · [AdminUser](#izci-api-v1-adminuser) · [AiLogEntry](#izci-api-v1-ailogentry) · [AiResult](#izci-api-v1-airesult) · [AiRun](#izci-api-v1-airun) · [AiSettings](#izci-api-v1-aisettings) · [AiUsage](#izci-api-v1-aiusage) · [AlertFilters](#izci-api-v1-alertfilters) · [AlertRule](#izci-api-v1-alertrule) · [AlertRuleInput](#izci-api-v1-alertruleinput) · [AlertTrigger](#izci-api-v1-alerttrigger) · [ApiKey](#izci-api-v1-apikey) · [ArtifactBundle](#izci-api-v1-artifactbundle) · [ArtifactFile](#izci-api-v1-artifactfile) · [AuditLogEntry](#izci-api-v1-auditlogentry) · [AuthProvider](#izci-api-v1-authprovider) · [BeginTwoFactorSetupRequest](#izci-api-v1-begintwofactorsetuprequest) · [BeginTwoFactorSetupResponse](#izci-api-v1-begintwofactorsetupresponse) · [CancelRunRequest](#izci-api-v1-cancelrunrequest) · [CancelRunResponse](#izci-api-v1-cancelrunresponse) · [ChangePasswordRequest](#izci-api-v1-changepasswordrequest) · [ChangePasswordResponse](#izci-api-v1-changepasswordresponse) · [ChangedFile](#izci-api-v1-changedfile) · [Channel](#izci-api-v1-channel) · [ChannelSettings](#izci-api-v1-channelsettings) · [CheckIn](#izci-api-v1-checkin) · [Codeowners](#izci-api-v1-codeowners) · [CompleteSetupRequest](#izci-api-v1-completesetuprequest) · [CompleteSetupResponse](#izci-api-v1-completesetupresponse) · [ConnectGitHubTokenRequest](#izci-api-v1-connectgithubtokenrequest) · [ConnectGitHubTokenResponse](#izci-api-v1-connectgithubtokenresponse) · [CreateAccessTokenRequest](#izci-api-v1-createaccesstokenrequest) · [CreateAccessTokenResponse](#izci-api-v1-createaccesstokenresponse) · [CreateAlertRuleRequest](#izci-api-v1-createalertrulerequest) · [CreateAlertRuleResponse](#izci-api-v1-createalertruleresponse) · [CreateApiKeyRequest](#izci-api-v1-createapikeyrequest) · [CreateApiKeyResponse](#izci-api-v1-createapikeyresponse) · [CreateBranchRequest](#izci-api-v1-createbranchrequest) · [CreateBranchResponse](#izci-api-v1-createbranchresponse) · [CreateChannelRequest](#izci-api-v1-createchannelrequest) · [CreateChannelResponse](#izci-api-v1-createchannelresponse) · [CreateMonitorRequest](#izci-api-v1-createmonitorrequest) · [CreateMonitorResponse](#izci-api-v1-createmonitorresponse) · [CreateOrganizationRequest](#izci-api-v1-createorganizationrequest) · [CreateOrganizationResponse](#izci-api-v1-createorganizationresponse) · [CreateProjectRequest](#izci-api-v1-createprojectrequest) · [CreateProjectResponse](#izci-api-v1-createprojectresponse) · [CreatePullRequestRequest](#izci-api-v1-createpullrequestrequest) · [CreatePullRequestResponse](#izci-api-v1-createpullrequestresponse) · [CreateTelegramAccountLinkCodeRequest](#izci-api-v1-createtelegramaccountlinkcoderequest) · [CreateTelegramAccountLinkCodeResponse](#izci-api-v1-createtelegramaccountlinkcoderesponse) · [CreateTelegramLinkCodeRequest](#izci-api-v1-createtelegramlinkcoderequest) · [CreateTelegramLinkCodeResponse](#izci-api-v1-createtelegramlinkcoderesponse) · [CreateTicketRequest](#izci-api-v1-createticketrequest) · [CreateTicketResponse](#izci-api-v1-createticketresponse) · [CreateUptimeCheckRequest](#izci-api-v1-createuptimecheckrequest) · [CreateUptimeCheckResponse](#izci-api-v1-createuptimecheckresponse) · [Customer](#izci-api-v1-customer) · [CustomerProjectBreakdown](#izci-api-v1-customerprojectbreakdown) · [CustomerRef](#izci-api-v1-customerref) · [CustomerSummary](#izci-api-v1-customersummary) · [DailyUsage](#izci-api-v1-dailyusage) · [Dashboard](#izci-api-v1-dashboard) · [DashboardWidget](#izci-api-v1-dashboardwidget) · [DataSubject](#izci-api-v1-datasubject) · [DebugFile](#izci-api-v1-debugfile) · [DeleteAccountRequest](#izci-api-v1-deleteaccountrequest) · [DeleteAccountResponse](#izci-api-v1-deleteaccountresponse) · [DeleteAlertRuleRequest](#izci-api-v1-deletealertrulerequest) · [DeleteAlertRuleResponse](#izci-api-v1-deletealertruleresponse) · [DeleteArtifactBundleRequest](#izci-api-v1-deleteartifactbundlerequest) · [DeleteArtifactBundleResponse](#izci-api-v1-deleteartifactbundleresponse) · [DeleteChannelRequest](#izci-api-v1-deletechannelrequest) · [DeleteChannelResponse](#izci-api-v1-deletechannelresponse) · [DeleteDashboardRequest](#izci-api-v1-deletedashboardrequest) · [DeleteDashboardResponse](#izci-api-v1-deletedashboardresponse) · [DeleteDebugFileRequest](#izci-api-v1-deletedebugfilerequest) · [DeleteDebugFileResponse](#izci-api-v1-deletedebugfileresponse) · [DeleteEventRequest](#izci-api-v1-deleteeventrequest) · [DeleteEventResponse](#izci-api-v1-deleteeventresponse) · [DeleteIntegrationRequest](#izci-api-v1-deleteintegrationrequest) · [DeleteIntegrationResponse](#izci-api-v1-deleteintegrationresponse) · [DeleteIssuesRequest](#izci-api-v1-deleteissuesrequest) · [DeleteIssuesResponse](#izci-api-v1-deleteissuesresponse) · [DeleteMonitorRequest](#izci-api-v1-deletemonitorrequest) · [DeleteMonitorResponse](#izci-api-v1-deletemonitorresponse) · [DeleteOrganizationRequest](#izci-api-v1-deleteorganizationrequest) · [DeleteOrganizationResponse](#izci-api-v1-deleteorganizationresponse) · [DeleteProjectRequest](#izci-api-v1-deleteprojectrequest) · [DeleteProjectResponse](#izci-api-v1-deleteprojectresponse) · [DeleteSavedSearchRequest](#izci-api-v1-deletesavedsearchrequest) · [DeleteSavedSearchResponse](#izci-api-v1-deletesavedsearchresponse) · [DeleteSubjectDataRequest](#izci-api-v1-deletesubjectdatarequest) · [DeleteSubjectDataResponse](#izci-api-v1-deletesubjectdataresponse) · [DeleteUptimeCheckRequest](#izci-api-v1-deleteuptimecheckrequest) · [DeleteUptimeCheckResponse](#izci-api-v1-deleteuptimecheckresponse) · [DeleteUserRequest](#izci-api-v1-deleteuserrequest) · [DeleteUserResponse](#izci-api-v1-deleteuserresponse) · [Deploy](#izci-api-v1-deploy) · [DisableTwoFactorRequest](#izci-api-v1-disabletwofactorrequest) · [DisableTwoFactorResponse](#izci-api-v1-disabletwofactorresponse) · [EmailSettings](#izci-api-v1-emailsettings) · [EnableTwoFactorRequest](#izci-api-v1-enabletwofactorrequest) · [EnableTwoFactorResponse](#izci-api-v1-enabletwofactorresponse) · [EndpointBucket](#izci-api-v1-endpointbucket) · [EndpointCustomer](#izci-api-v1-endpointcustomer) · [EndpointRequest](#izci-api-v1-endpointrequest) · [EndpointStats](#izci-api-v1-endpointstats) · [Environment](#izci-api-v1-environment) · [ErrorDetail](#izci-api-v1-errordetail) · [EventAttachment](#izci-api-v1-eventattachment) · [EventDetail](#izci-api-v1-eventdetail) · [EventSummary](#izci-api-v1-eventsummary) · [ExportSubjectDataRequest](#izci-api-v1-exportsubjectdatarequest) · [ExportSubjectDataResponse](#izci-api-v1-exportsubjectdataresponse) · [FeatureFlags](#izci-api-v1-featureflags) · [FilterDay](#izci-api-v1-filterday) · [FilterStat](#izci-api-v1-filterstat) · [FindSubjectDataRequest](#izci-api-v1-findsubjectdatarequest) · [FindSubjectDataResponse](#izci-api-v1-findsubjectdataresponse) · [FindSuspectCommitRequest](#izci-api-v1-findsuspectcommitrequest) · [FindSuspectCommitResponse](#izci-api-v1-findsuspectcommitresponse) · [FollowIssueRequest](#izci-api-v1-followissuerequest) · [FollowIssueResponse](#izci-api-v1-followissueresponse) · [GetAiStatusRequest](#izci-api-v1-getaistatusrequest) · [GetAiStatusResponse](#izci-api-v1-getaistatusresponse) · [GetCustomerRequest](#izci-api-v1-getcustomerrequest) · [GetCustomerResponse](#izci-api-v1-getcustomerresponse) · [GetDashboardRequest](#izci-api-v1-getdashboardrequest) · [GetDashboardResponse](#izci-api-v1-getdashboardresponse) · [GetEndpointRequest](#izci-api-v1-getendpointrequest) · [GetEndpointResponse](#izci-api-v1-getendpointresponse) · [GetEventRequest](#izci-api-v1-geteventrequest) · [GetEventResponse](#izci-api-v1-geteventresponse) · [GetFilterStatsRequest](#izci-api-v1-getfilterstatsrequest) · [GetFilterStatsResponse](#izci-api-v1-getfilterstatsresponse) · [GetGitHubStatusRequest](#izci-api-v1-getgithubstatusrequest) · [GetGitHubStatusResponse](#izci-api-v1-getgithubstatusresponse) · [GetIngestEndpointsRequest](#izci-api-v1-getingestendpointsrequest) · [GetIngestEndpointsResponse](#izci-api-v1-getingestendpointsresponse) · [GetInstanceInfoRequest](#izci-api-v1-getinstanceinforequest) · [GetInstanceInfoResponse](#izci-api-v1-getinstanceinforesponse) · [GetInvitationRequest](#izci-api-v1-getinvitationrequest) · [GetInvitationResponse](#izci-api-v1-getinvitationresponse) · [GetIssueOwnersRequest](#izci-api-v1-getissueownersrequest) · [GetIssueOwnersResponse](#izci-api-v1-getissueownersresponse) · [GetIssueRequest](#izci-api-v1-getissuerequest) · [GetIssueResponse](#izci-api-v1-getissueresponse) · [GetIssueStatsRequest](#izci-api-v1-getissuestatsrequest) · [GetIssueStatsResponse](#izci-api-v1-getissuestatsresponse) · [GetIssueTagFacetsRequest](#izci-api-v1-getissuetagfacetsrequest) · [GetIssueTagFacetsResponse](#izci-api-v1-getissuetagfacetsresponse) · [GetMonitorRequest](#izci-api-v1-getmonitorrequest) · [GetMonitorResponse](#izci-api-v1-getmonitorresponse) · [GetNotificationSettingsRequest](#izci-api-v1-getnotificationsettingsrequest) · [GetNotificationSettingsResponse](#izci-api-v1-getnotificationsettingsresponse) · [GetNotificationStatusRequest](#izci-api-v1-getnotificationstatusrequest) · [GetNotificationStatusResponse](#izci-api-v1-getnotificationstatusresponse) · [GetOrganizationRequest](#izci-api-v1-getorganizationrequest) · [GetOrganizationResponse](#izci-api-v1-getorganizationresponse) · [GetOverviewRequest](#izci-api-v1-getoverviewrequest) · [GetOverviewResponse](#izci-api-v1-getoverviewresponse) · [GetOwnershipRequest](#izci-api-v1-getownershiprequest) · [GetOwnershipResponse](#izci-api-v1-getownershipresponse) · [GetProjectRequest](#izci-api-v1-getprojectrequest) · [GetProjectResponse](#izci-api-v1-getprojectresponse) · [GetQueryStatsRequest](#izci-api-v1-getquerystatsrequest) · [GetQueryStatsResponse](#izci-api-v1-getquerystatsresponse) · [GetRawEventRequest](#izci-api-v1-getraweventrequest) · [GetRawEventResponse](#izci-api-v1-getraweventresponse) · [GetRunRequest](#izci-api-v1-getrunrequest) · [GetRunResponse](#izci-api-v1-getrunresponse) · [GetSessionRequest](#izci-api-v1-getsessionrequest) · [GetSessionResponse](#izci-api-v1-getsessionresponse) · [GetSetupStateRequest](#izci-api-v1-getsetupstaterequest) · [GetSetupStateResponse](#izci-api-v1-getsetupstateresponse) · [GetTraceRequest](#izci-api-v1-gettracerequest) · [GetTraceResponse](#izci-api-v1-gettraceresponse) · [GetUptimeCheckRequest](#izci-api-v1-getuptimecheckrequest) · [GetUptimeCheckResponse](#izci-api-v1-getuptimecheckresponse) · [GetUptimeSeriesRequest](#izci-api-v1-getuptimeseriesrequest) · [GetUptimeSeriesResponse](#izci-api-v1-getuptimeseriesresponse) · [GetUsageRequest](#izci-api-v1-getusagerequest) · [GetUsageResponse](#izci-api-v1-getusageresponse) · [Grouping](#izci-api-v1-grouping) · [GroupingRuleProblem](#izci-api-v1-groupingruleproblem) · [GroupingSettings](#izci-api-v1-groupingsettings) · [IgnoreOptions](#izci-api-v1-ignoreoptions) · [ImportCodeownersRequest](#izci-api-v1-importcodeownersrequest) · [ImportCodeownersResponse](#izci-api-v1-importcodeownersresponse) · [InAppRules](#izci-api-v1-inapprules) · [InboundFilters](#izci-api-v1-inboundfilters) · [Integration](#izci-api-v1-integration) · [Invitation](#izci-api-v1-invitation) · [InviteMemberRequest](#izci-api-v1-invitememberrequest) · [InviteMemberResponse](#izci-api-v1-invitememberresponse) · [Issue](#izci-api-v1-issue) · [IssueActivity](#izci-api-v1-issueactivity) · [IssueLocation](#izci-api-v1-issuelocation) · [IssueOwner](#izci-api-v1-issueowner) · [IssueRef](#izci-api-v1-issueref) · [IssueSummary](#izci-api-v1-issuesummary) · [JiraInput](#izci-api-v1-jirainput) · [JiraSettings](#izci-api-v1-jirasettings) · [LevelSeries](#izci-api-v1-levelseries) · [LinkRepositoryRequest](#izci-api-v1-linkrepositoryrequest) · [LinkRepositoryResponse](#izci-api-v1-linkrepositoryresponse) · [ListAccessTokensRequest](#izci-api-v1-listaccesstokensrequest) · [ListAccessTokensResponse](#izci-api-v1-listaccesstokensresponse) · [ListAlertRulesRequest](#izci-api-v1-listalertrulesrequest) · [ListAlertRulesResponse](#izci-api-v1-listalertrulesresponse) · [ListApiKeysRequest](#izci-api-v1-listapikeysrequest) · [ListApiKeysResponse](#izci-api-v1-listapikeysresponse) · [ListArtifactBundlesRequest](#izci-api-v1-listartifactbundlesrequest) · [ListArtifactBundlesResponse](#izci-api-v1-listartifactbundlesresponse) · [ListAuditLogRequest](#izci-api-v1-listauditlogrequest) · [ListAuditLogResponse](#izci-api-v1-listauditlogresponse) · [ListAuthProvidersRequest](#izci-api-v1-listauthprovidersrequest) · [ListAuthProvidersResponse](#izci-api-v1-listauthprovidersresponse) · [ListChannelsRequest](#izci-api-v1-listchannelsrequest) · [ListChannelsResponse](#izci-api-v1-listchannelsresponse) · [ListCheckInsRequest](#izci-api-v1-listcheckinsrequest) · [ListCheckInsResponse](#izci-api-v1-listcheckinsresponse) · [ListCustomersRequest](#izci-api-v1-listcustomersrequest) · [ListCustomersResponse](#izci-api-v1-listcustomersresponse) · [ListDashboardsRequest](#izci-api-v1-listdashboardsrequest) · [ListDashboardsResponse](#izci-api-v1-listdashboardsresponse) · [ListDebugFilesRequest](#izci-api-v1-listdebugfilesrequest) · [ListDebugFilesResponse](#izci-api-v1-listdebugfilesresponse) · [ListEndpointRequestsRequest](#izci-api-v1-listendpointrequestsrequest) · [ListEndpointRequestsResponse](#izci-api-v1-listendpointrequestsresponse) · [ListEndpointsRequest](#izci-api-v1-listendpointsrequest) · [ListEndpointsResponse](#izci-api-v1-listendpointsresponse) · [ListEnvironmentsRequest](#izci-api-v1-listenvironmentsrequest) · [ListEnvironmentsResponse](#izci-api-v1-listenvironmentsresponse) · [ListFeedbackRequest](#izci-api-v1-listfeedbackrequest) · [ListFeedbackResponse](#izci-api-v1-listfeedbackresponse) · [ListInstanceAuditLogRequest](#izci-api-v1-listinstanceauditlogrequest) · [ListInstanceAuditLogResponse](#izci-api-v1-listinstanceauditlogresponse) · [ListIntegrationsRequest](#izci-api-v1-listintegrationsrequest) · [ListIntegrationsResponse](#izci-api-v1-listintegrationsresponse) · [ListIssueActivityRequest](#izci-api-v1-listissueactivityrequest) · [ListIssueActivityResponse](#izci-api-v1-listissueactivityresponse) · [ListIssueEventsRequest](#izci-api-v1-listissueeventsrequest) · [ListIssueEventsResponse](#izci-api-v1-listissueeventsresponse) · [ListIssuesRequest](#izci-api-v1-listissuesrequest) · [ListIssuesResponse](#izci-api-v1-listissuesresponse) · [ListMembersRequest](#izci-api-v1-listmembersrequest) · [ListMembersResponse](#izci-api-v1-listmembersresponse) · [ListMonitorsRequest](#izci-api-v1-listmonitorsrequest) · [ListMonitorsResponse](#izci-api-v1-listmonitorsresponse) · [ListNotificationsRequest](#izci-api-v1-listnotificationsrequest) · [ListNotificationsResponse](#izci-api-v1-listnotificationsresponse) · [ListOrganizationsRequest](#izci-api-v1-listorganizationsrequest) · [ListOrganizationsResponse](#izci-api-v1-listorganizationsresponse) · [ListOwnerAliasesRequest](#izci-api-v1-listowneraliasesrequest) · [ListOwnerAliasesResponse](#izci-api-v1-listowneraliasesresponse) · [ListProjectsRequest](#izci-api-v1-listprojectsrequest) · [ListProjectsResponse](#izci-api-v1-listprojectsresponse) · [ListReleasesRequest](#izci-api-v1-listreleasesrequest) · [ListReleasesResponse](#izci-api-v1-listreleasesresponse) · [ListRepositoriesRequest](#izci-api-v1-listrepositoriesrequest) · [ListRepositoriesResponse](#izci-api-v1-listrepositoriesresponse) · [ListRunsRequest](#izci-api-v1-listrunsrequest) · [ListRunsResponse](#izci-api-v1-listrunsresponse) · [ListSavedSearchesRequest](#izci-api-v1-listsavedsearchesrequest) · [ListSavedSearchesResponse](#izci-api-v1-listsavedsearchesresponse) · [ListSessionsRequest](#izci-api-v1-listsessionsrequest) · [ListSessionsResponse](#izci-api-v1-listsessionsresponse) · [ListUptimeChecksRequest](#izci-api-v1-listuptimechecksrequest) · [ListUptimeChecksResponse](#izci-api-v1-listuptimechecksresponse) · [ListUptimeOutagesRequest](#izci-api-v1-listuptimeoutagesrequest) · [ListUptimeOutagesResponse](#izci-api-v1-listuptimeoutagesresponse) · [ListUsersRequest](#izci-api-v1-listusersrequest) · [ListUsersResponse](#izci-api-v1-listusersresponse) · [LogRecord](#izci-api-v1-logrecord) · [LoginRequest](#izci-api-v1-loginrequest) · [LoginResponse](#izci-api-v1-loginresponse) · [LogoutRequest](#izci-api-v1-logoutrequest) · [LogoutResponse](#izci-api-v1-logoutresponse) · [MarkNotificationsReadRequest](#izci-api-v1-marknotificationsreadrequest) · [MarkNotificationsReadResponse](#izci-api-v1-marknotificationsreadresponse) · [Member](#izci-api-v1-member) · [Membership](#izci-api-v1-membership) · [MergeIssuesRequest](#izci-api-v1-mergeissuesrequest) · [MergeIssuesResponse](#izci-api-v1-mergeissuesresponse) · [MergedIssue](#izci-api-v1-mergedissue) · [Monitor](#izci-api-v1-monitor) · [MonitorEnvironment](#izci-api-v1-monitorenvironment) · [MonitorInterval](#izci-api-v1-monitorinterval) · [MonitorSchedule](#izci-api-v1-monitorschedule) · [NotificationChannels](#izci-api-v1-notificationchannels) · [NotificationSettings](#izci-api-v1-notificationsettings) · [Organization](#izci-api-v1-organization) · [OrganizationLimits](#izci-api-v1-organizationlimits) · [OrganizationRef](#izci-api-v1-organizationref) · [OrganizationSettings](#izci-api-v1-organizationsettings) · [OverviewTotals](#izci-api-v1-overviewtotals) · [OwnerAlias](#izci-api-v1-owneralias) · [Ownership](#izci-api-v1-ownership) · [PathMapping](#izci-api-v1-pathmapping) · [PathRewrite](#izci-api-v1-pathrewrite) · [PrivacySettings](#izci-api-v1-privacysettings) · [Project](#izci-api-v1-project) · [ProjectHealth](#izci-api-v1-projecthealth) · [ProjectRef](#izci-api-v1-projectref) · [ProjectRejections](#izci-api-v1-projectrejections) · [ProjectRepository](#izci-api-v1-projectrepository) · [ProjectSettings](#izci-api-v1-projectsettings) · [ProjectStats](#izci-api-v1-projectstats) · [PullRequestRef](#izci-api-v1-pullrequestref) · [ReauthenticateRequest](#izci-api-v1-reauthenticaterequest) · [ReauthenticateResponse](#izci-api-v1-reauthenticateresponse) · [RegenerateRecoveryCodesRequest](#izci-api-v1-regeneraterecoverycodesrequest) · [RegenerateRecoveryCodesResponse](#izci-api-v1-regeneraterecoverycodesresponse) · [Release](#izci-api-v1-release) · [ReleaseHealth](#izci-api-v1-releasehealth) · [RemoveMemberRequest](#izci-api-v1-removememberrequest) · [RemoveMemberResponse](#izci-api-v1-removememberresponse) · [Repository](#izci-api-v1-repository) · [RequestPasswordResetRequest](#izci-api-v1-requestpasswordresetrequest) · [RequestPasswordResetResponse](#izci-api-v1-requestpasswordresetresponse) · [ResetPasswordRequest](#izci-api-v1-resetpasswordrequest) · [ResetPasswordResponse](#izci-api-v1-resetpasswordresponse) · [ResolveOptions](#izci-api-v1-resolveoptions) · [RevokeAccessTokenRequest](#izci-api-v1-revokeaccesstokenrequest) · [RevokeAccessTokenResponse](#izci-api-v1-revokeaccesstokenresponse) · [RevokeApiKeyRequest](#izci-api-v1-revokeapikeyrequest) · [RevokeApiKeyResponse](#izci-api-v1-revokeapikeyresponse) · [RevokeInvitationRequest](#izci-api-v1-revokeinvitationrequest) · [RevokeInvitationResponse](#izci-api-v1-revokeinvitationresponse) · [RevokeSessionRequest](#izci-api-v1-revokesessionrequest) · [RevokeSessionResponse](#izci-api-v1-revokesessionresponse) · [RuleProblem](#izci-api-v1-ruleproblem) · [RunUptimeCheckRequest](#izci-api-v1-runuptimecheckrequest) · [RunUptimeCheckResponse](#izci-api-v1-runuptimecheckresponse) · [SaveDashboardRequest](#izci-api-v1-savedashboardrequest) · [SaveDashboardResponse](#izci-api-v1-savedashboardresponse) · [SaveSearchRequest](#izci-api-v1-savesearchrequest) · [SaveSearchResponse](#izci-api-v1-savesearchresponse) · [SavedSearch](#izci-api-v1-savedsearch) · [SearchSuggestion](#izci-api-v1-searchsuggestion) · [SendTestEventRequest](#izci-api-v1-sendtesteventrequest) · [SendTestEventResponse](#izci-api-v1-sendtesteventresponse) · [SendTestNotificationRequest](#izci-api-v1-sendtestnotificationrequest) · [SendTestNotificationResponse](#izci-api-v1-sendtestnotificationresponse) · [Series](#izci-api-v1-series) · [Session](#izci-api-v1-session) · [SessionInfo](#izci-api-v1-sessioninfo) · [SetOwnerAliasRequest](#izci-api-v1-setowneraliasrequest) · [SetOwnerAliasResponse](#izci-api-v1-setowneraliasresponse) · [SetUptimeMaintenanceRequest](#izci-api-v1-setuptimemaintenancerequest) · [SetUptimeMaintenanceResponse](#izci-api-v1-setuptimemaintenanceresponse) · [SignUpRequest](#izci-api-v1-signuprequest) · [SignUpResponse](#izci-api-v1-signupresponse) · [Snooze](#izci-api-v1-snooze) · [Span](#izci-api-v1-span) · [SpanEvent](#izci-api-v1-spanevent) · [SpanLink](#izci-api-v1-spanlink) · [StartGitHubAppInstallationRequest](#izci-api-v1-startgithubappinstallationrequest) · [StartGitHubAppInstallationResponse](#izci-api-v1-startgithubappinstallationresponse) · [StartRunRequest](#izci-api-v1-startrunrequest) · [StartRunResponse](#izci-api-v1-startrunresponse) · [SubjectEvent](#izci-api-v1-subjectevent) · [SuggestSearchRequest](#izci-api-v1-suggestsearchrequest) · [SuggestSearchResponse](#izci-api-v1-suggestsearchresponse) · [SuspectCommit](#izci-api-v1-suspectcommit) · [TagFacet](#izci-api-v1-tagfacet) · [TagValueCount](#izci-api-v1-tagvaluecount) · [TelegramAccount](#izci-api-v1-telegramaccount) · [TelegramChat](#izci-api-v1-telegramchat) · [TestGroupingRulesRequest](#izci-api-v1-testgroupingrulesrequest) · [TestGroupingRulesResponse](#izci-api-v1-testgroupingrulesresponse) · [TicketRef](#izci-api-v1-ticketref) · [TraceEndpoint](#izci-api-v1-traceendpoint) · [TraceError](#izci-api-v1-traceerror) · [TraceSettings](#izci-api-v1-tracesettings) · [TraceSource](#izci-api-v1-tracesource) · [UnlinkRepositoryRequest](#izci-api-v1-unlinkrepositoryrequest) · [UnlinkRepositoryResponse](#izci-api-v1-unlinkrepositoryresponse) · [UnlinkTelegramAccountRequest](#izci-api-v1-unlinktelegramaccountrequest) · [UnlinkTelegramAccountResponse](#izci-api-v1-unlinktelegramaccountresponse) · [UnmergeIssueRequest](#izci-api-v1-unmergeissuerequest) · [UnmergeIssueResponse](#izci-api-v1-unmergeissueresponse) · [UpdateAlertRuleRequest](#izci-api-v1-updatealertrulerequest) · [UpdateAlertRuleResponse](#izci-api-v1-updatealertruleresponse) · [UpdateApiKeyRequest](#izci-api-v1-updateapikeyrequest) · [UpdateApiKeyResponse](#izci-api-v1-updateapikeyresponse) · [UpdateChannelRequest](#izci-api-v1-updatechannelrequest) · [UpdateChannelResponse](#izci-api-v1-updatechannelresponse) · [UpdateCustomerRequest](#izci-api-v1-updatecustomerrequest) · [UpdateCustomerResponse](#izci-api-v1-updatecustomerresponse) · [UpdateIssuesRequest](#izci-api-v1-updateissuesrequest) · [UpdateIssuesResponse](#izci-api-v1-updateissuesresponse) · [UpdateMemberRequest](#izci-api-v1-updatememberrequest) · [UpdateMemberResponse](#izci-api-v1-updatememberresponse) · [UpdateMonitorRequest](#izci-api-v1-updatemonitorrequest) · [UpdateMonitorResponse](#izci-api-v1-updatemonitorresponse) · [UpdateNotificationSettingsRequest](#izci-api-v1-updatenotificationsettingsrequest) · [UpdateNotificationSettingsResponse](#izci-api-v1-updatenotificationsettingsresponse) · [UpdateOrganizationPlanRequest](#izci-api-v1-updateorganizationplanrequest) · [UpdateOrganizationPlanResponse](#izci-api-v1-updateorganizationplanresponse) · [UpdateOrganizationRequest](#izci-api-v1-updateorganizationrequest) · [UpdateOrganizationResponse](#izci-api-v1-updateorganizationresponse) · [UpdateOwnershipRequest](#izci-api-v1-updateownershiprequest) · [UpdateOwnershipResponse](#izci-api-v1-updateownershipresponse) · [UpdateProfileRequest](#izci-api-v1-updateprofilerequest) · [UpdateProfileResponse](#izci-api-v1-updateprofileresponse) · [UpdateProjectRequest](#izci-api-v1-updateprojectrequest) · [UpdateProjectResponse](#izci-api-v1-updateprojectresponse) · [UpdateUptimeCheckRequest](#izci-api-v1-updateuptimecheckrequest) · [UpdateUptimeCheckResponse](#izci-api-v1-updateuptimecheckresponse) · [UpdateUserRequest](#izci-api-v1-updateuserrequest) · [UpdateUserResponse](#izci-api-v1-updateuserresponse) · [UptimeBucket](#izci-api-v1-uptimebucket) · [UptimeCheck](#izci-api-v1-uptimecheck) · [UptimeOutage](#izci-api-v1-uptimeoutage) · [UptimeResult](#izci-api-v1-uptimeresult) · [User](#izci-api-v1-user) · [UserAgentInfo](#izci-api-v1-useragentinfo) · [UserFeedback](#izci-api-v1-userfeedback) · [UserNotification](#izci-api-v1-usernotification) · [UserRef](#izci-api-v1-userref) · [VerifySignupRequest](#izci-api-v1-verifysignuprequest) · [VerifySignupResponse](#izci-api-v1-verifysignupresponse) · [VerifyTwoFactorRequest](#izci-api-v1-verifytwofactorrequest) · [VerifyTwoFactorResponse](#izci-api-v1-verifytwofactorresponse) · [WatchLiveRequest](#izci-api-v1-watchliverequest) · [WatchLiveResponse](#izci-api-v1-watchliveresponse) · [WatchRunRequest](#izci-api-v1-watchrunrequest) · [WatchRunResponse](#izci-api-v1-watchrunresponse) · [WebhookSettings](#izci-api-v1-webhooksettings)
 
-**Enums:** [ActivityKind](#izci-api-v1-activitykind) · [AiLogKind](#izci-api-v1-ailogkind) · [AiRunMode](#izci-api-v1-airunmode) · [AiRunStatus](#izci-api-v1-airunstatus) · [AiRunTrigger](#izci-api-v1-airuntrigger) · [AiState](#izci-api-v1-aistate) · [ApiKeyScope](#izci-api-v1-apikeyscope) · [ArtifactFileKind](#izci-api-v1-artifactfilekind) · [AutoAction](#izci-api-v1-autoaction) · [AutoAnalyze](#izci-api-v1-autoanalyze) · [AutoAssign](#izci-api-v1-autoassign) · [ChannelKind](#izci-api-v1-channelkind) · [CheckInStatus](#izci-api-v1-checkinstatus) · [CustomerSort](#izci-api-v1-customersort) · [DashboardWidgetKind](#izci-api-v1-dashboardwidgetkind) · [DebugFileKind](#izci-api-v1-debugfilekind) · [DigestFrequency](#izci-api-v1-digestfrequency) · [ErrorReason](#izci-api-v1-errorreason) · [EventPick](#izci-api-v1-eventpick) · [FilterReason](#izci-api-v1-filterreason) · [GroupingRuleProblemKind](#izci-api-v1-groupingruleproblemkind) · [Health](#izci-api-v1-health) · [IntegrationAuth](#izci-api-v1-integrationauth) · [IpStorage](#izci-api-v1-ipstorage) · [IssueSort](#izci-api-v1-issuesort) · [IssueStatus](#izci-api-v1-issuestatus) · [IssueSubstatus](#izci-api-v1-issuesubstatus) · [LiveEventKind](#izci-api-v1-liveeventkind) · [MonitorIntervalUnit](#izci-api-v1-monitorintervalunit) · [MonitorStatus](#izci-api-v1-monitorstatus) · [Priority](#izci-api-v1-priority) · [RejectionReason](#izci-api-v1-rejectionreason) · [Risk](#izci-api-v1-risk) · [Role](#izci-api-v1-role) · [RuleProblemKind](#izci-api-v1-ruleproblemkind) · [SignupMode](#izci-api-v1-signupmode) · [StatsPeriod](#izci-api-v1-statsperiod) · [SuggestionKind](#izci-api-v1-suggestionkind) · [SuspectCommitState](#izci-api-v1-suspectcommitstate) · [TokenScope](#izci-api-v1-tokenscope) · [TriggerKind](#izci-api-v1-triggerkind) · [UptimeMethod](#izci-api-v1-uptimemethod) · [UptimeOutcome](#izci-api-v1-uptimeoutcome) · [UptimeReason](#izci-api-v1-uptimereason) · [UptimeStatus](#izci-api-v1-uptimestatus) · [UserNotificationKind](#izci-api-v1-usernotificationkind)
+**Enums:** [ActivityKind](#izci-api-v1-activitykind) · [AiLogKind](#izci-api-v1-ailogkind) · [AiRunMode](#izci-api-v1-airunmode) · [AiRunStatus](#izci-api-v1-airunstatus) · [AiRunTrigger](#izci-api-v1-airuntrigger) · [AiState](#izci-api-v1-aistate) · [ApiKeyScope](#izci-api-v1-apikeyscope) · [ArtifactFileKind](#izci-api-v1-artifactfilekind) · [AutoAction](#izci-api-v1-autoaction) · [AutoAnalyze](#izci-api-v1-autoanalyze) · [AutoAssign](#izci-api-v1-autoassign) · [ChannelKind](#izci-api-v1-channelkind) · [CheckInStatus](#izci-api-v1-checkinstatus) · [CustomerSort](#izci-api-v1-customersort) · [DashboardWidgetKind](#izci-api-v1-dashboardwidgetkind) · [DebugFileKind](#izci-api-v1-debugfilekind) · [DigestFrequency](#izci-api-v1-digestfrequency) · [EndpointSort](#izci-api-v1-endpointsort) · [ErrorReason](#izci-api-v1-errorreason) · [EventPick](#izci-api-v1-eventpick) · [FilterReason](#izci-api-v1-filterreason) · [GroupingRuleProblemKind](#izci-api-v1-groupingruleproblemkind) · [Health](#izci-api-v1-health) · [IntegrationAuth](#izci-api-v1-integrationauth) · [IpStorage](#izci-api-v1-ipstorage) · [IssueSort](#izci-api-v1-issuesort) · [IssueStatus](#izci-api-v1-issuestatus) · [IssueSubstatus](#izci-api-v1-issuesubstatus) · [LiveEventKind](#izci-api-v1-liveeventkind) · [MonitorIntervalUnit](#izci-api-v1-monitorintervalunit) · [MonitorStatus](#izci-api-v1-monitorstatus) · [Priority](#izci-api-v1-priority) · [RejectionReason](#izci-api-v1-rejectionreason) · [RequestSelection](#izci-api-v1-requestselection) · [Risk](#izci-api-v1-risk) · [Role](#izci-api-v1-role) · [RuleProblemKind](#izci-api-v1-ruleproblemkind) · [SignupMode](#izci-api-v1-signupmode) · [SpanKind](#izci-api-v1-spankind) · [SpanStatus](#izci-api-v1-spanstatus) · [StatsPeriod](#izci-api-v1-statsperiod) · [SuggestionKind](#izci-api-v1-suggestionkind) · [SuspectCommitState](#izci-api-v1-suspectcommitstate) · [TokenScope](#izci-api-v1-tokenscope) · [TriggerKind](#izci-api-v1-triggerkind) · [UptimeMethod](#izci-api-v1-uptimemethod) · [UptimeOutcome](#izci-api-v1-uptimeoutcome) · [UptimeReason](#izci-api-v1-uptimereason) · [UptimeStatus](#izci-api-v1-uptimestatus) · [UserNotificationKind](#izci-api-v1-usernotificationkind)
 
 ## Services
 
@@ -1324,9 +1324,9 @@ deletions are recorded in the audit log.
 
 | Method | Request | Response | Summary |
 |---|---|---|---|
-| [FindSubjectData](#izci-api-v1-privacyservice-findsubjectdata) | [FindSubjectDataRequest](#izci-api-v1-findsubjectdatarequest) | [FindSubjectDataResponse](#izci-api-v1-findsubjectdataresponse) | FindSubjectData counts the events, issues, attachments and user feedback about a subject and lists the latest events. |
+| [FindSubjectData](#izci-api-v1-privacyservice-findsubjectdata) | [FindSubjectDataRequest](#izci-api-v1-findsubjectdatarequest) | [FindSubjectDataResponse](#izci-api-v1-findsubjectdataresponse) | FindSubjectData counts the events, issues, attachments, user feedback and requests about a subject and lists the latest events. |
 | [ExportSubjectData](#izci-api-v1-privacyservice-exportsubjectdata) | [ExportSubjectDataRequest](#izci-api-v1-exportsubjectdatarequest) | [ExportSubjectDataResponse](#izci-api-v1-exportsubjectdataresponse) | ExportSubjectData returns the events and user feedback about a subject as JSON, a page at a time, oldest event first. |
-| [DeleteSubjectData](#izci-api-v1-privacyservice-deletesubjectdata) | [DeleteSubjectDataRequest](#izci-api-v1-deletesubjectdatarequest) | [DeleteSubjectDataResponse](#izci-api-v1-deletesubjectdataresponse) | DeleteSubjectData deletes the events about a subject with their attachments and user feedback, the subject's other user feedback, and the affected-user and tag records that name them. |
+| [DeleteSubjectData](#izci-api-v1-privacyservice-deletesubjectdata) | [DeleteSubjectDataRequest](#izci-api-v1-deletesubjectdatarequest) | [DeleteSubjectDataResponse](#izci-api-v1-deletesubjectdataresponse) | DeleteSubjectData deletes the events about a subject with their attachments and user feedback, the subject's other user feedback, and the affected-user and tag records that name them; for a customer also its requests, their steps and its log lines. |
 
 <a id="izci-api-v1-privacyservice-findsubjectdata"></a>
 
@@ -1334,8 +1334,8 @@ deletions are recorded in the audit log.
 
 `rpc FindSubjectData(FindSubjectDataRequest) returns (FindSubjectDataResponse)`
 
-FindSubjectData counts the events, issues, attachments and user
-feedback about a subject and lists the latest events.
+FindSubjectData counts the events, issues, attachments, user feedback
+and requests about a subject and lists the latest events.
 
 _Side-effect free: may be called with HTTP GET over the Connect protocol._
 
@@ -1358,8 +1358,9 @@ _Side-effect free: may be called with HTTP GET over the Connect protocol._
 
 DeleteSubjectData deletes the events about a subject with their
 attachments and user feedback, the subject's other user feedback, and
-the affected-user and tag records that name them. Issues and their
-counters stay. A large deletion stops after about 20 seconds with
+the affected-user and tag records that name them; for a customer also
+its requests, their steps and its log lines. Issues and the counters of
+issues and requests stay. A large deletion stops after about 20 seconds with
 done = false; call again to continue.
 
 <a id="izci-api-v1-projectservice"></a>
@@ -1615,6 +1616,68 @@ _Side-effect free: may be called with HTTP GET over the Connect protocol._
 `rpc DeleteDebugFile(DeleteDebugFileRequest) returns (DeleteDebugFileResponse)`
 
 DeleteDebugFile removes a debug file. Requires ROLE_ADMIN.
+
+<a id="izci-api-v1-traceservice"></a>
+
+### TraceService
+
+TraceService reads what requests did: their steps (spans), their log
+lines, and how long the endpoints of the applications take. The data comes
+from Sentry SDKs and from OpenTelemetry.
+
+| Method | Request | Response | Summary |
+|---|---|---|---|
+| [GetTrace](#izci-api-v1-traceservice-gettrace) | [GetTraceRequest](#izci-api-v1-gettracerequest) | [GetTraceResponse](#izci-api-v1-gettraceresponse) | GetTrace returns the steps, log lines and errors of one trace, across all projects of the organization. |
+| [ListEndpoints](#izci-api-v1-traceservice-listendpoints) | [ListEndpointsRequest](#izci-api-v1-listendpointsrequest) | [ListEndpointsResponse](#izci-api-v1-listendpointsresponse) | ListEndpoints returns the endpoints that answered requests in a period, with how many, how fast and how many failed. |
+| [GetEndpoint](#izci-api-v1-traceservice-getendpoint) | [GetEndpointRequest](#izci-api-v1-getendpointrequest) | [GetEndpointResponse](#izci-api-v1-getendpointresponse) | GetEndpoint returns the numbers of one endpoint over time and per customer. |
+| [ListEndpointRequests](#izci-api-v1-traceservice-listendpointrequests) | [ListEndpointRequestsRequest](#izci-api-v1-listendpointrequestsrequest) | [ListEndpointRequestsResponse](#izci-api-v1-listendpointrequestsresponse) | ListEndpointRequests returns single requests of an endpoint. |
+
+<a id="izci-api-v1-traceservice-gettrace"></a>
+
+#### TraceService.GetTrace
+
+`rpc GetTrace(GetTraceRequest) returns (GetTraceResponse)`
+
+GetTrace returns the steps, log lines and errors of one trace, across
+all projects of the organization. A trace izci has nothing of is an
+empty response, not an error: old traces are removed, and SDKs send only
+a share of them. Requires ROLE_VIEWER.
+
+_Side-effect free: may be called with HTTP GET over the Connect protocol._
+
+<a id="izci-api-v1-traceservice-listendpoints"></a>
+
+#### TraceService.ListEndpoints
+
+`rpc ListEndpoints(ListEndpointsRequest) returns (ListEndpointsResponse)`
+
+ListEndpoints returns the endpoints that answered requests in a period,
+with how many, how fast and how many failed. Requires ROLE_VIEWER.
+
+_Side-effect free: may be called with HTTP GET over the Connect protocol._
+
+<a id="izci-api-v1-traceservice-getendpoint"></a>
+
+#### TraceService.GetEndpoint
+
+`rpc GetEndpoint(GetEndpointRequest) returns (GetEndpointResponse)`
+
+GetEndpoint returns the numbers of one endpoint over time and per
+customer. Requires ROLE_VIEWER.
+
+_Side-effect free: may be called with HTTP GET over the Connect protocol._
+
+<a id="izci-api-v1-traceservice-listendpointrequests"></a>
+
+#### TraceService.ListEndpointRequests
+
+`rpc ListEndpointRequests(ListEndpointRequestsRequest) returns (ListEndpointRequestsResponse)`
+
+ListEndpointRequests returns single requests of an endpoint. They are
+kept for a shorter time than the numbers (TRACE_REQUEST_DAYS). Requires
+ROLE_VIEWER.
+
+_Side-effect free: may be called with HTTP GET over the Connect protocol._
 
 <a id="izci-api-v1-uptimeservice"></a>
 
@@ -2889,6 +2952,10 @@ DailyUsage is the usage of one day.
 | `accepted` | `uint64` | Events accepted. |
 | `rate_limited` | `uint64` | Events dropped by rate limits or quota. |
 | `filtered` | `uint64` | Events dropped by project filters. |
+| `spans` | `uint64` | Trace steps (spans) stored. |
+| `spans_dropped` | `uint64` | Trace steps dropped by rate limits or quota. |
+| `logs` | `uint64` | Log lines stored. |
+| `logs_dropped` | `uint64` | Log lines dropped by rate limits or quota. |
 
 <a id="izci-api-v1-dashboard"></a>
 
@@ -3221,6 +3288,7 @@ DeleteSubjectDataResponse reports what this call deleted.
 | `attachments` | `uint64` | Attachments deleted. |
 | `feedback` | `uint64` | User feedback deleted. |
 | `done` | `bool` | False when time ran out before everything was deleted; call again. |
+| `requests` | `uint64` | Requests of a customer deleted, each with its steps and log lines. |
 
 <a id="izci-api-v1-deleteuptimecheckrequest"></a>
 
@@ -3319,6 +3387,65 @@ EnableTwoFactorResponse returns the recovery codes.
 | Field | Type | Description |
 |---|---|---|
 | `recovery_codes` | repeated `string` | Ten single-use recovery codes ("xxxxx-xxxxx") that sign in when the authenticator app is lost. Shown only once. |
+
+<a id="izci-api-v1-endpointbucket"></a>
+
+### EndpointBucket
+
+EndpointBucket is a part of the period.
+
+| Field | Type | Description |
+|---|---|---|
+| `start` | [google.protobuf.Timestamp](https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp) | Start of the bucket. |
+| `stats` | [EndpointStats](#izci-api-v1-endpointstats) | Numbers of the bucket. |
+
+<a id="izci-api-v1-endpointcustomer"></a>
+
+### EndpointCustomer
+
+EndpointCustomer is the share of a customer in an endpoint.
+
+| Field | Type | Description |
+|---|---|---|
+| `customer` | [CustomerRef](#izci-api-v1-customerref) | The customer. |
+| `stats` | [EndpointStats](#izci-api-v1-endpointstats) | Numbers of its requests. |
+
+<a id="izci-api-v1-endpointrequest"></a>
+
+### EndpointRequest
+
+EndpointRequest is one request.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Request id (UUID). |
+| `trace_id` | `string` | Its trace; use it for GetTrace. |
+| `span_id` | `string` | Its entry step in the trace. |
+| `started_at` | [google.protobuf.Timestamp](https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp) | When it began. |
+| `duration` | [google.protobuf.Duration](https://protobuf.dev/reference/protobuf/google.protobuf/#duration) | How long it took. |
+| `failed` | `bool` | Whether it failed. |
+| `http_status` | `uint32` | HTTP status code; 0 when there is none. |
+| `environment` | `string` | Environment. |
+| `release` | `string` | Release. |
+| `customer` | [CustomerRef](#izci-api-v1-customerref) | Customer, when reported. |
+| `server_name` | `string` | Host that answered. |
+| `has_trace` | `bool` | Whether its steps are still stored. |
+
+<a id="izci-api-v1-endpointstats"></a>
+
+### EndpointStats
+
+EndpointStats sums the requests of a period.
+
+| Field | Type | Description |
+|---|---|---|
+| `count` | `uint64` | Requests answered. |
+| `failed` | `uint64` | Requests that failed. |
+| `average` | [google.protobuf.Duration](https://protobuf.dev/reference/protobuf/google.protobuf/#duration) | Average duration. |
+| `p50` | [google.protobuf.Duration](https://protobuf.dev/reference/protobuf/google.protobuf/#duration) | Half of the requests were faster. Percentiles are estimates from a histogram, at most 20 percent off. |
+| `p95` | [google.protobuf.Duration](https://protobuf.dev/reference/protobuf/google.protobuf/#duration) | 95 of 100 requests were faster. |
+| `max` | [google.protobuf.Duration](https://protobuf.dev/reference/protobuf/google.protobuf/#duration) | Longest duration. |
+| `total` | [google.protobuf.Duration](https://protobuf.dev/reference/protobuf/google.protobuf/#duration) | Sum of all durations. |
 
 <a id="izci-api-v1-environment"></a>
 
@@ -3495,6 +3622,7 @@ FindSubjectDataResponse summarizes what izci keeps about the subject.
 | `attachments` | `uint64` | Attachments of those events. |
 | `feedback` | `uint64` | User feedback sent with those events or, for a person, from their e-mail address; for a customer, sent by the customer's users. |
 | `latest` | repeated [SubjectEvent](#izci-api-v1-subjectevent) | The latest events, at most 20. |
+| `requests` | `uint64` | For a customer: requests in the performance traces. 0 for a person: user attributes are removed before traces and log lines are stored, so they cannot be searched by one. |
 
 <a id="izci-api-v1-findsuspectcommitrequest"></a>
 
@@ -3607,6 +3735,34 @@ GetDashboardResponse returns the dashboard.
 | Field | Type | Description |
 |---|---|---|
 | `dashboard` | [Dashboard](#izci-api-v1-dashboard) | The dashboard with its widgets. |
+
+<a id="izci-api-v1-getendpointrequest"></a>
+
+### GetEndpointRequest
+
+GetEndpointRequest identifies an endpoint and the numbers to return.
+
+| Field | Type | Description | Constraints |
+|---|---|---|---|
+| `id` | `string` | Endpoint id (UUID). | UUID |
+| `period` | [StatsPeriod](#izci-api-v1-statsperiod) | Period of the numbers. Defaults to 24 hours; STATS_PERIOD_LAST_HOUR is not supported. |  |
+| `environment` | `string` | Environment; empty for all. | max length 64 |
+| `customer` | `string` | Customer key; empty for all. | max length 64 |
+
+<a id="izci-api-v1-getendpointresponse"></a>
+
+### GetEndpointResponse
+
+GetEndpointResponse returns the numbers of an endpoint.
+
+| Field | Type | Description |
+|---|---|---|
+| `endpoint` | [TraceEndpoint](#izci-api-v1-traceendpoint) | The endpoint with its numbers in the period. |
+| `buckets` | repeated [EndpointBucket](#izci-api-v1-endpointbucket) | The period in equal parts, oldest first, empty ones included. |
+| `interval` | [google.protobuf.Duration](https://protobuf.dev/reference/protobuf/google.protobuf/#duration) | Width of a bucket. |
+| `customers` | repeated [EndpointCustomer](#izci-api-v1-endpointcustomer) | The 20 customers with the most requests; customers of requests that named none are left out. |
+| `slow_threshold` | [google.protobuf.Duration](https://protobuf.dev/reference/protobuf/google.protobuf/#duration) | From which duration on the project calls a request slow. |
+| `environments` | repeated `string` | Environments with requests in the period, to choose from. |
 
 <a id="izci-api-v1-geteventrequest"></a>
 
@@ -4091,6 +4247,30 @@ GetSetupStateResponse reports whether setup is pending.
 | `version` | `string` | Server version, e.g. "v1.0.0". |
 | `public_url` | `string` | Configured public base URL of the instance. |
 
+<a id="izci-api-v1-gettracerequest"></a>
+
+### GetTraceRequest
+
+GetTraceRequest identifies a trace.
+
+| Field | Type | Description | Constraints |
+|---|---|---|---|
+| `trace_id` | `string` | Trace id, 32 hexadecimal characters; dashes are ignored. | min length 32, max length 36 |
+
+<a id="izci-api-v1-gettraceresponse"></a>
+
+### GetTraceResponse
+
+GetTraceResponse is everything izci has of a trace.
+
+| Field | Type | Description |
+|---|---|---|
+| `spans` | repeated [Span](#izci-api-v1-span) | Steps, ordered by their start. |
+| `sources` | repeated [TraceSource](#izci-api-v1-tracesource) | Programs that recorded the steps. |
+| `logs` | repeated [LogRecord](#izci-api-v1-logrecord) | Log lines, oldest first. |
+| `errors` | repeated [TraceError](#izci-api-v1-traceerror) | Error events, oldest first. |
+| `truncated` | `bool` | Whether steps or log lines were left out because there are too many (more than 2000 steps or 500 lines). |
+
 <a id="izci-api-v1-getuptimecheckrequest"></a>
 
 ### GetUptimeCheckRequest
@@ -4161,6 +4341,10 @@ GetUsageResponse reports usage against limits.
 | `limits` | [OrganizationLimits](#izci-api-v1-organizationlimits) | Plan limits. |
 | `days` | repeated [DailyUsage](#izci-api-v1-dailyusage) | Per-day breakdown, oldest first. |
 | `rejections` | repeated [ProjectRejections](#izci-api-v1-projectrejections) | Events of this month dropped by rate limits or quota, by project and reason, largest loss first. |
+| `spans` | `uint64` | Trace steps (spans) stored this month. Traces and logs have limits of their own and never use up those of events. |
+| `spans_dropped` | `uint64` | Trace steps dropped by rate limits or quota this month. |
+| `logs` | `uint64` | Log lines stored this month. |
+| `logs_dropped` | `uint64` | Log lines dropped by rate limits or quota this month. |
 
 <a id="izci-api-v1-grouping"></a>
 
@@ -4728,6 +4912,65 @@ ListDebugFilesResponse is a page of debug files.
 | `files` | repeated [DebugFile](#izci-api-v1-debugfile) | Files, newest first. |
 | `next_page_token` | `string` | Token for the next page; empty on the last page. |
 
+<a id="izci-api-v1-listendpointrequestsrequest"></a>
+
+### ListEndpointRequestsRequest
+
+ListEndpointRequestsRequest selects requests of an endpoint.
+
+| Field | Type | Description | Constraints |
+|---|---|---|---|
+| `id` | `string` | Endpoint id (UUID). | UUID |
+| `selection` | [RequestSelection](#izci-api-v1-requestselection) | Which requests, and their order. | defined values only |
+| `period` | [StatsPeriod](#izci-api-v1-statsperiod) | Period. Defaults to 24 hours. |  |
+| `environment` | `string` | Environment; empty for all. | max length 64 |
+| `customer` | `string` | Customer key; empty for all. | max length 64 |
+| `page_size` | `uint32` | Maximum requests to return (default 50, max 100). | ≤ 100 |
+| `page_token` | `string` | Token from a previous response. |  |
+
+<a id="izci-api-v1-listendpointrequestsresponse"></a>
+
+### ListEndpointRequestsResponse
+
+ListEndpointRequestsResponse is a page of requests.
+
+| Field | Type | Description |
+|---|---|---|
+| `requests` | repeated [EndpointRequest](#izci-api-v1-endpointrequest) | Requests in the requested order. |
+| `next_page_token` | `string` | Token for the next page; empty on the last page. |
+
+<a id="izci-api-v1-listendpointsrequest"></a>
+
+### ListEndpointsRequest
+
+ListEndpointsRequest filters endpoints.
+
+| Field | Type | Description | Constraints |
+|---|---|---|---|
+| `period` | [StatsPeriod](#izci-api-v1-statsperiod) | Period of the numbers. Defaults to 24 hours; STATS_PERIOD_LAST_HOUR is not supported. |  |
+| `project` | `string` | Project slug; empty for all projects. | max length 64 |
+| `environment` | `string` | Environment; empty for all. | max length 64 |
+| `customer` | `string` | Customer key; empty for all. | max length 64 |
+| `query` | `string` | Text the name must contain, ignoring case. | max length 200 |
+| `sort` | [EndpointSort](#izci-api-v1-endpointsort) | Order of the result. | defined values only |
+| `page_size` | `uint32` | Maximum endpoints to return (default 50, max 100). | ≤ 100 |
+| `page_token` | `string` | Token from a previous response. |  |
+
+<a id="izci-api-v1-listendpointsresponse"></a>
+
+### ListEndpointsResponse
+
+ListEndpointsResponse is a page of endpoints.
+
+| Field | Type | Description |
+|---|---|---|
+| `endpoints` | repeated [TraceEndpoint](#izci-api-v1-traceendpoint) | Endpoints in the requested order. |
+| `next_page_token` | `string` | Token for the next page; empty on the last page. |
+| `total_count` | `uint32` | Number of matching endpoints. |
+| `summary` | [EndpointStats](#izci-api-v1-endpointstats) | Numbers of all matching endpoints together. |
+| `environments` | repeated `string` | Environments with requests in the period, to choose from. |
+| `customers` | repeated [CustomerRef](#izci-api-v1-customerref) | Customers with requests in the period, to choose from; at most 500. |
+
 <a id="izci-api-v1-listenvironmentsrequest"></a>
 
 ### ListEnvironmentsRequest
@@ -5188,6 +5431,23 @@ ListUsersResponse is a page of users.
 | `users` | repeated [AdminUser](#izci-api-v1-adminuser) | Users ordered by email. |
 | `next_page_token` | `string` | Token for the next page; empty on the last page. |
 
+<a id="izci-api-v1-logrecord"></a>
+
+### LogRecord
+
+LogRecord is a log line of an application.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Log line id (UUID). |
+| `time` | [google.protobuf.Timestamp](https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp) | When it was written according to the application. |
+| `level` | [izci.ingest.v1.Level](izci.ingest.v1.md#izci-ingest-v1-level) | Severity. |
+| `body` | `string` | Text of the line. |
+| `logger` | `string` | Name of the logger, e.g. "Kalem.Orders". |
+| `span_id` | `string` | Step during which it was written; empty when not known. |
+| `project` | [ProjectRef](#izci-api-v1-projectref) | Project it was sent to. |
+| `attributes` | map&lt;`string`, `string`&gt; | Further details, e.g. the values of the message template. |
+
 <a id="izci-api-v1-loginrequest"></a>
 
 ### LoginRequest
@@ -5433,6 +5693,8 @@ unlimited.
 | `max_projects` | `uint32` | Maximum number of projects. |
 | `max_members` | `uint32` | Maximum number of members. |
 | `monthly_ai_runs` | `uint32` | AI runs per calendar month. |
+| `monthly_spans` | `uint64` | Trace steps (spans) stored per calendar month. They never count toward monthly_events. |
+| `monthly_logs` | `uint64` | Log lines stored per calendar month. |
 
 <a id="izci-api-v1-organizationref"></a>
 
@@ -5653,6 +5915,7 @@ ProjectSettings are the editable settings of a project.
 | `ai` | [AiSettings](#izci-api-v1-aisettings) | AI analysis automation. |  |
 | `filters` | [InboundFilters](#izci-api-v1-inboundfilters) | Inbound filters that drop unwanted events before they are stored. |  |
 | `grouping` | [GroupingSettings](#izci-api-v1-groupingsettings) | Fingerprint and stack trace rules that change how new events group. |  |
+| `traces` | [TraceSettings](#izci-api-v1-tracesettings) | Traces and log lines (docs/izleme.md). |  |
 
 <a id="izci-api-v1-projectstats"></a>
 
@@ -6190,6 +6453,53 @@ Snooze describes when an ignored issue becomes unresolved again.
 | `count_since` | `uint64` | Events counted since the issue was ignored. |
 | `until_escalating` | `bool` | Ignore until the issue starts escalating. |
 
+<a id="izci-api-v1-span"></a>
+
+### Span
+
+Span is one timed step of a trace.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Span id, 16 hexadecimal characters. |
+| `parent_id` | `string` | Id of the step this one is part of; empty for the first one. The parent may be missing from the trace. |
+| `name` | `string` | Short description, e.g. "GET /api/orders/{id}" or a query without its values. |
+| `op` | `string` | Kind of work, e.g. "http.server", "db.query" or "http.client". |
+| `kind` | [SpanKind](#izci-api-v1-spankind) | Role of the step. |
+| `status` | [SpanStatus](#izci-api-v1-spanstatus) | Outcome of the step. |
+| `status_message` | `string` | What the application said about the outcome. |
+| `started_at` | [google.protobuf.Timestamp](https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp) | When the step began. |
+| `duration` | [google.protobuf.Duration](https://protobuf.dev/reference/protobuf/google.protobuf/#duration) | How long it took. |
+| `entry` | `bool` | Whether a service entered the trace with this step: the request it answered, the job it ran or the page it loaded. |
+| `failed` | `bool` | Whether the entry ended with a fault of the service (HTTP 5xx or an error status that is not a refusal). |
+| `source` | `uint32` | Index into GetTraceResponse.sources of the program that recorded it. |
+| `attributes` | map&lt;`string`, `string`&gt; | Further details, e.g. {"http.response.status_code": "500"}. Lists are JSON text. |
+| `events` | repeated [SpanEvent](#izci-api-v1-spanevent) | What happened during the step. |
+| `links` | repeated [SpanLink](#izci-api-v1-spanlink) | Steps of other traces this one refers to. |
+
+<a id="izci-api-v1-spanevent"></a>
+
+### SpanEvent
+
+SpanEvent is something that happened during a step.
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | `string` | Name, e.g. "exception". |
+| `time` | [google.protobuf.Timestamp](https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp) | When it happened. |
+| `attributes` | map&lt;`string`, `string`&gt; | Details. |
+
+<a id="izci-api-v1-spanlink"></a>
+
+### SpanLink
+
+SpanLink points to a step of another trace.
+
+| Field | Type | Description |
+|---|---|---|
+| `trace_id` | `string` | Trace id, 32 hexadecimal characters. |
+| `span_id` | `string` | Span id, 16 hexadecimal characters. |
+
 <a id="izci-api-v1-startgithubappinstallationrequest"></a>
 
 ### StartGitHubAppInstallationRequest
@@ -6385,6 +6695,71 @@ TicketRef is a ticket in an external tracker (Jira).
 | `channel_id` | `string` | Channel the ticket was created through. |
 | `channel_name` | `string` | Name of that channel. |
 | `created_at` | [google.protobuf.Timestamp](https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp) | When the ticket was created. |
+
+<a id="izci-api-v1-traceendpoint"></a>
+
+### TraceEndpoint
+
+TraceEndpoint is a name requests are counted under.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Endpoint id (UUID). |
+| `project` | [ProjectRef](#izci-api-v1-projectref) | Project of the endpoint. |
+| `op` | `string` | Kind of work, e.g. "http.server", "queue.process" or "pageload". |
+| `name` | `string` | Name, e.g. "GET /api/orders/{id}". Empty for the entry that takes all names beyond the 2000 a project may have. |
+| `stats` | [EndpointStats](#izci-api-v1-endpointstats) | Numbers of the requested period. |
+
+<a id="izci-api-v1-traceerror"></a>
+
+### TraceError
+
+TraceError is an error event of a trace.
+
+| Field | Type | Description |
+|---|---|---|
+| `event_id` | `string` | Server-side event id; use it for GetEvent. |
+| `issue` | [IssueRef](#izci-api-v1-issueref) | Issue the event belongs to. |
+| `span_id` | `string` | Step during which it happened; empty when not known. |
+| `occurred_at` | [google.protobuf.Timestamp](https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp) | When it happened. |
+| `level` | [izci.ingest.v1.Level](izci.ingest.v1.md#izci-ingest-v1-level) | Severity. |
+| `title` | `string` | One-line description. |
+| `project` | [ProjectRef](#izci-api-v1-projectref) | Project of the event. |
+
+<a id="izci-api-v1-tracesettings"></a>
+
+### TraceSettings
+
+TraceSettings say which traces and log lines of a project are kept. They
+never affect errors.
+
+| Field | Type | Description | Constraints |
+|---|---|---|---|
+| `disabled` | `bool` | Traces and log lines are answered like stored ones and dropped. |  |
+| `slow_threshold_ms` | `uint32` | Requests that take at least this many milliseconds count as slow; their traces are kept longer. 0 means 1000. | ≤ 600000 |
+| `min_log_level` | [izci.ingest.v1.Level](izci.ingest.v1.md#izci-ingest-v1-level) | Lowest level of the log lines that are stored; unspecified means LEVEL_WARNING. Lines below warning stay as briefly as ordinary traces, unless their trace is kept. | defined values only |
+| `discard_logs` | `bool` | Log lines are dropped whatever their level. |  |
+| `spans_per_minute` | `uint32` | Steps (spans) accepted per minute; 0 means the instance default (TRACE_SPANS_PER_MINUTE). | ≤ 10000000 |
+| `logs_per_minute` | `uint32` | Log lines accepted per minute; 0 means the instance default (TRACE_LOGS_PER_MINUTE). | ≤ 10000000 |
+| `ignore_otlp_exceptions` | `bool` | Exceptions recorded with OpenTelemetry (sent to /v1/traces and /v1/logs) do not become events. Set it when the application also reports its errors with a Sentry or izci SDK. Requests to the Sentry endpoints never create events from exceptions. |  |
+
+<a id="izci-api-v1-tracesource"></a>
+
+### TraceSource
+
+TraceSource is a program that recorded steps.
+
+| Field | Type | Description |
+|---|---|---|
+| `project` | [ProjectRef](#izci-api-v1-projectref) | Project the steps were sent to. |
+| `service` | `string` | Name the program calls itself, e.g. "kentos"; empty from Sentry SDKs. |
+| `environment` | `string` | Environment, e.g. "production". |
+| `release` | `string` | Release, e.g. "1.4.2". |
+| `server_name` | `string` | Host the program ran on. |
+| `sdk` | `string` | Library that recorded the steps, e.g. "sentry.dotnet/6.4.0". |
+| `customer` | [CustomerRef](#izci-api-v1-customerref) | Customer the request was for, when reported. |
+| `tenant` | `string` | Tenant key within the customer, when reported. |
+| `attributes` | map&lt;`string`, `string`&gt; | Further details, e.g. {"runtime.name": ".NET"}. |
 
 <a id="izci-api-v1-unlinkrepositoryrequest"></a>
 
@@ -7306,6 +7681,21 @@ DigestFrequency is how often the summary e-mail comes.
 | `DIGEST_FREQUENCY_DAILY` | 1 | Every morning, covering the last 24 hours. |
 | `DIGEST_FREQUENCY_WEEKLY` | 2 | Monday mornings, covering the last 7 days. |
 
+<a id="izci-api-v1-endpointsort"></a>
+
+### EndpointSort
+
+EndpointSort orders endpoints.
+
+| Name | Number | Description |
+|---|---|---|
+| `ENDPOINT_SORT_UNSPECIFIED` | 0 | Same as ENDPOINT_SORT_TOTAL_TIME. |
+| `ENDPOINT_SORT_TOTAL_TIME` | 1 | Those that kept the application busy longest first. |
+| `ENDPOINT_SORT_COUNT` | 2 | Most requests first. |
+| `ENDPOINT_SORT_P95` | 3 | Slowest first, by the 95th percentile. |
+| `ENDPOINT_SORT_FAILURE_RATE` | 4 | Highest share of failed requests first. |
+| `ENDPOINT_SORT_NAME` | 5 | By name. |
+
 <a id="izci-api-v1-errorreason"></a>
 
 ### ErrorReason
@@ -7563,6 +7953,19 @@ RejectionReason is why izci did not store an event it received.
 | `REJECTION_REASON_RATE_LIMIT` | 1 | The project or the API key sent more events per minute than allowed. |
 | `REJECTION_REASON_QUOTA` | 2 | The organization's monthly event quota was used up. |
 
+<a id="izci-api-v1-requestselection"></a>
+
+### RequestSelection
+
+RequestSelection says which requests of an endpoint to return.
+
+| Name | Number | Description |
+|---|---|---|
+| `REQUEST_SELECTION_UNSPECIFIED` | 0 | Same as REQUEST_SELECTION_NEWEST. |
+| `REQUEST_SELECTION_NEWEST` | 1 | All, newest first. |
+| `REQUEST_SELECTION_SLOWEST` | 2 | The slowest first; only one page. |
+| `REQUEST_SELECTION_FAILED` | 3 | Failed ones, newest first. |
+
 <a id="izci-api-v1-risk"></a>
 
 ### Risk
@@ -7619,6 +8022,33 @@ SignupMode controls who may create accounts.
 | `SIGNUP_MODE_INVITE` | 1 | Accounts are created only through invitations (and OpenID Connect just-in-time provisioning when enabled). |
 | `SIGNUP_MODE_OPEN` | 2 | Anyone may sign up and create an organization. |
 | `SIGNUP_MODE_CLOSED` | 3 | No new accounts except by instance administrators. |
+
+<a id="izci-api-v1-spankind"></a>
+
+### SpanKind
+
+SpanKind is the role of a step, as in OpenTelemetry.
+
+| Name | Number | Description |
+|---|---|---|
+| `SPAN_KIND_UNSPECIFIED` | 0 | Not known. |
+| `SPAN_KIND_INTERNAL` | 1 | Work inside the service. |
+| `SPAN_KIND_SERVER` | 2 | A request the service answered. |
+| `SPAN_KIND_CLIENT` | 3 | A call to another system, such as a database. |
+| `SPAN_KIND_PRODUCER` | 4 | A message put into a queue. |
+| `SPAN_KIND_CONSUMER` | 5 | A message taken from a queue. |
+
+<a id="izci-api-v1-spanstatus"></a>
+
+### SpanStatus
+
+SpanStatus is the outcome of a step.
+
+| Name | Number | Description |
+|---|---|---|
+| `SPAN_STATUS_UNSPECIFIED` | 0 | Not reported; usually everything went well. |
+| `SPAN_STATUS_OK` | 1 | Reported as successful. |
+| `SPAN_STATUS_ERROR` | 2 | Reported as failed. |
 
 <a id="izci-api-v1-statsperiod"></a>
 

@@ -6,7 +6,7 @@
 
 | Bileşen | Sürüm | Ne için |
 |---|---|---|
-| PostgreSQL | 18 veya üstü | Zorunlu. `uuidv7()` ve `RETURNING old/new` kullanılır; açılışta sürüm kontrol edilir. |
+| PostgreSQL | 18 veya üstü | Zorunlu. `uuidv7()` ve `RETURNING old/new` kullanılır; açılışta sürüm kontrol edilir. `max_locks_per_transaction` için 256 önerilir (bkz. [İşletim](operasyon.md#veritabanı)). |
 | git | 2.30+ | Yalnız yapay zekâ analizi için (depo aynaları ve worktree'ler). |
 | opencode | 1.18+ | Yalnız yapay zekâ analizi için. Bkz. [GitHub ve yapay zekâ analizi](yapay-zeka.md). |
 | Go, Node, pnpm, buf | Go 1.26, Node 24, pnpm 11 | Yalnız kaynaktan derlerken. |

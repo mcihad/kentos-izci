@@ -25,6 +25,7 @@ import (
 	"github.com/mcihad/kentos-izci/internal/ingest"
 	"github.com/mcihad/kentos-izci/internal/metrics"
 	"github.com/mcihad/kentos-izci/internal/monitor"
+	"github.com/mcihad/kentos-izci/internal/trace"
 	ingestv1 "github.com/mcihad/kentos-izci/sdk/go/proto/izci/ingest/v1"
 )
 
@@ -36,8 +37,9 @@ const (
 
 // Handler serves the Sentry-compatible endpoints.
 type Handler struct {
-	svc *ingest.Service
-	log *slog.Logger
+	svc    *ingest.Service
+	log    *slog.Logger
+	traces *trace.Service
 }
 
 // NewHandler creates the handler.
@@ -77,21 +79,21 @@ type itemHeader struct {
 }
 
 // envelope serves POST /api/{project}/envelope/: errors, attachments, user
-// feedback, sessions, cron check-ins and client reports are processed; other
-// items (transactions, spans, profiles, replays, logs) are accepted and
-// dropped.
+// feedback, sessions, cron check-ins, client reports, transactions, spans
+// and logs are processed; other items (profiles, replays, metrics) are
+// accepted and dropped.
 func (h *Handler) envelope(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", "POST, OPTIONS")
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	projectID, ok := parseProject(r.PathValue("project"))
+	projectID, ok := ParseProject(r.PathValue("project"))
 	if !ok {
 		writeError(w, http.StatusBadRequest, "project id in the URL must be numeric")
 		return
 	}
-	body, status, err := readBody(w, r)
+	body, status, err := ReadBody(w, r)
 	if err != nil {
 		writeError(w, status, err.Error())
 		return
@@ -101,7 +103,7 @@ func (h *Handler) envelope(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	token := authToken(r)
+	token := AuthToken(r)
 	if token == "" {
 		token = dsnKey(anyString(header["dsn"]))
 	}
@@ -120,6 +122,7 @@ func (h *Handler) envelope(w http.ResponseWriter, r *http.Request) {
 		sessions   []ingest.SessionUpdate
 		aggregates []ingest.SessionAggregate
 		checkIns   []monitor.CheckIn
+		traces     traceItems
 	)
 	// An item that cannot be read is skipped, like Sentry does; the others
 	// are processed.
@@ -130,8 +133,8 @@ func (h *Handler) envelope(w http.ResponseWriter, r *http.Request) {
 		case "event":
 			var ev *ingestv1.Event
 			if ev, err = Decode(it.payload); errors.Is(err, errTransaction) {
-				metrics.SentryItemDropped("transaction")
-				err = nil
+				it.typ, err = "transaction", nil
+				h.addTrace(&traces, it, drift)
 				break
 			} else if err != nil {
 				invalidEvent = err
@@ -175,9 +178,11 @@ func (h *Handler) envelope(w http.ResponseWriter, r *http.Request) {
 		case "client_report":
 			recordClientReport(it.payload)
 		default:
-			// transaction, span, profile(_chunk), replay_*, log, statsd …:
-			// other Sentry products than error monitoring.
-			metrics.SentryItemDropped(it.typ)
+			// profile(_chunk), replay_*, trace_metric, statsd …: Sentry
+			// products izci does not have.
+			if !h.addTrace(&traces, it, drift) {
+				metrics.SentryItemDropped(it.typ)
+			}
 		}
 		if err != nil {
 			metrics.SentryItemInvalid(it.typ)
@@ -224,8 +229,12 @@ func (h *Handler) envelope(w http.ResponseWriter, r *http.Request) {
 			h.log.Error("store attachments", slog.Any("err", err))
 		}
 	}
+	if res.header == nil {
+		res.header = http.Header{}
+	}
+	h.acceptTraces(r, caller, traces, res.header)
 	// The sender learns that its event, or everything it sent, was unreadable.
-	nothing := len(events)+len(files)+len(feedback)+len(sessions)+len(aggregates)+len(checkIns) == 0
+	nothing := len(events)+len(files)+len(feedback)+len(sessions)+len(aggregates)+len(checkIns) == 0 && traces.empty()
 	if invalid != nil && res.status == http.StatusOK && (invalidEvent != nil || nothing) {
 		res.status, res.detail = http.StatusBadRequest, cmp.Or(invalidEvent, invalid).Error()
 	}
@@ -264,12 +273,12 @@ func (h *Handler) store(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
-	projectID, ok := parseProject(r.PathValue("project"))
+	projectID, ok := ParseProject(r.PathValue("project"))
 	if !ok {
 		writeError(w, http.StatusBadRequest, "project id in the URL must be numeric")
 		return
 	}
-	body, status, err := readBody(w, r)
+	body, status, err := ReadBody(w, r)
 	if err != nil {
 		writeError(w, status, err.Error())
 		return
@@ -279,14 +288,17 @@ func (h *Handler) store(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, decodeErr.Error())
 		return
 	}
-	caller, err := h.svc.AuthenticateForProject(r.Context(), authToken(r), projectID, r.Header, r.RemoteAddr)
+	caller, err := h.svc.AuthenticateForProject(r.Context(), AuthToken(r), projectID, r.Header, r.RemoteAddr)
 	if err != nil {
 		writeConnectError(w, err)
 		return
 	}
 	if decodeErr != nil {
-		metrics.SentryItemDropped("transaction")
-		response{status: http.StatusOK}.write(w, "")
+		var traces traceItems
+		h.addTrace(&traces, item{typ: "transaction", payload: body}, 0)
+		res := response{status: http.StatusOK, header: http.Header{}}
+		h.acceptTraces(r, caller, traces, res.header)
+		res.write(w, "")
 		return
 	}
 	caller.NoIPInference = forbidsIPInference(body)
@@ -335,8 +347,8 @@ func (h *Handler) acceptEvents(r *http.Request, caller *ingest.Caller, events []
 	return res
 }
 
-// readBody reads and decompresses the request body within size limits.
-func readBody(w http.ResponseWriter, r *http.Request) ([]byte, int, error) {
+// ReadBody reads and decompresses the request body within size limits.
+func ReadBody(w http.ResponseWriter, r *http.Request) ([]byte, int, error) {
 	raw := http.MaxBytesReader(w, r.Body, maxCompressedBody)
 	var reader io.Reader = raw
 	switch enc := strings.ToLower(strings.TrimSpace(r.Header.Get("Content-Encoding"))); enc {
@@ -434,9 +446,9 @@ func cutLine(b []byte) ([]byte, []byte) {
 	return b, nil
 }
 
-// authToken finds the public key in X-Sentry-Auth, "Authorization: Sentry
+// AuthToken finds the public key in X-Sentry-Auth, "Authorization: Sentry
 // …", the sentry_key query parameter or a Bearer/X-Izci-Key header.
-func authToken(r *http.Request) string {
+func AuthToken(r *http.Request) string {
 	for _, h := range []string{r.Header.Get("X-Sentry-Auth"), r.Header.Get("Authorization")} {
 		if v := sentryAuthKey(h); v != "" {
 			return v
@@ -484,7 +496,8 @@ func dsnKey(dsn string) string {
 	return u.User.Username()
 }
 
-func parseProject(s string) (int64, bool) {
+// ParseProject reads the numeric project id of a Sentry address.
+func ParseProject(s string) (int64, bool) {
 	id, err := strconv.ParseInt(s, 10, 64)
 	return id, err == nil && id > 0
 }

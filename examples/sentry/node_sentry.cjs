@@ -10,7 +10,7 @@ Sentry.init({
   dsn: process.env.IZCI_DSN,
   environment: "production",
   release: "rapor@2.1.0",
-  tracesSampleRate: 0, // izci stores errors; transactions are dropped
+  tracesSampleRate: 1.0, // izci decides which requests it keeps longer
 });
 Sentry.setUser({ id: "3310" });
 Sentry.setTag("customer", "tokat-belediyesi");

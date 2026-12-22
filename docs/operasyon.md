@@ -39,6 +39,7 @@ services:
 
   postgres:
     image: postgres:18
+    command: postgres -c max_locks_per_transaction=256   # günlük bölümler için; aşağıya bakın
     restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}     # yönetici rolü: postgres
@@ -166,6 +167,7 @@ server {
 
 - PostgreSQL 18 gerekir. İzci'nin rolü süper kullanıcı olmamalıdır (bkz. [Kurulum](kurulum.md#2-veritabanını-hazırlayın)).
 - Olaylar günlük bölümlerde tutulur ve `lz4` ile sıkıştırılır. Bölümler `PARTITION_PREMAKE_DAYS` gün önceden oluşturulur, saklama süresi dolanlar bütünüyle silinir. Bu sayede büyük `DELETE` işlemleri ve tablo şişmesi olmaz.
+- **`max_locks_per_transaction` değerini 256 yapın** (varsayılanı 64; sunucunun yeniden başlatılması gerekir). Bütün günlere bakan bir sorgu her günlük bölümü ve dizinlerini kilitler: 90 günlük olay tablosunda yaklaşık 700 kilit. Varsayılan ayarda sunucunun tamamında 6.400 kilitlik yer vardır; birkaç kişi aynı anda hata sayfası açtığında `out of shared memory` hatası görülebilir. Değer düşükse İzci açılışta uyarı yazar.
 - Başlangıç için 2 vCPU ve 4 GB belleğe sahip bir PostgreSQL, günde birkaç milyon olayı rahatça taşır. Disk için olay başına ortalama 2–4 KB hesaplayın.
 
 ## Yedekleme
@@ -210,8 +212,17 @@ Birden fazla örneği aynı veritabanıyla bir yük dengeleyicinin arkasında ç
 - Yapay zekâ analizleri ortak kuyruktan alınır; her örnek en çok `AI_MAX_CONCURRENT` analiz yürütür. Her örneğin kendi `IZCI_DATA_DIR` klasörü olmalıdır.
 - Bakım işleri (bölüm oluşturma, saklama, proje temizliği) her örnekte çalışır ve tekrarlanabilir işlerdir.
 - Adres denetimlerini bütün örnekler paylaşır; satırlar kilitlenerek alındığı için bir adres aynı anda iki kez denetlenmez.
+- Performans izleri ve loglar her örnekte kendi kuyruğundan yazılır; hız sınırları burada da örnek başınadır.
 - Zamanlanmış görev kontrolü her örnekte çalışır; satırlar kilitlenerek alındığı için bir çalışma yalnız bir kez kaçırılmış sayılır.
 - Her örnek, yığın izi çözmek için kaynak eşlemelerini ve sembol dosyalarını kendi belleğinde önbelleğe alır (`INGEST_SYMBOL_CACHE_MB`, varsayılan 256 MiB). Büyük Flutter uygulamalarının sembol dosyaları çözülmüş hâlde yüz megabaytı bulabilir; bellek sınırlarını buna göre verin. Yüklemeler `IZCI_DATA_DIR/tmp` altında birleştirilir; aynı anda en çok iki birleştirme yapılır ve her biri yaklaşık `INGEST_UPLOAD_MAX_MB` kadar bellek kullanır.
+
+### Performans izlerinin yeri
+
+Diskin büyük bölümünü bütün isteklerin iki gün saklanan adımları kaplar. Sıkışmadan önce veritabanı boyutunu izleyin ve gerekirse sırayla:
+
+1. `TRACE_DAYS` değerini 1'e indirin; hatalı ve yavaş istekler yine 30 gün kalır.
+2. En çok adım gönderen projede dakikalık sınırı düşürün ya da SDK'nın örnekleme oranını azaltın.
+3. `DB_MAX_CONNS` ve veritabanı disk hızını artırın; `izci_trace_items_dropped_total{reason="overloaded"}` artıyorsa yazma yetişemiyordur.
 
 ## İzleme
 
@@ -253,7 +264,13 @@ scrape_configs:
 | `izci_ingest_queue_depth`, `izci_ingest_queue_capacity` | gösterge | Kuyruktaki olaylar ve toplam kuyruk kapasitesi. |
 | `izci_ingest_queue_full_total` | sayaç | Kuyruk dolu olduğu için geri çevrilen gönderimler. |
 | `izci_issues_created_total`, `izci_issues_regressed_total` | sayaç | Yeni açılan ve geri dönen hatalar. |
-| `izci_sentry_items_dropped_total{type}` | sayaç | İşlenmeden atılan Sentry öğeleri (`transaction`, `span`, `profile`, `replay_event`, …). |
+| `izci_sentry_items_dropped_total{type}` | sayaç | İşlenmeden atılan Sentry öğeleri (`profile`, `replay_event`, `trace_metric`, …). |
+| `izci_trace_items_total{kind}` | sayaç | Alınan [performans adımları ve loglar](izleme.md): `span`, `log`. |
+| `izci_trace_items_dropped_total{reason}` | sayaç | Saklanmayan adımlar ve loglar: `disabled` (proje kapatmış), `filtered` (düşük düzey, yok sayılan ortam), `limited` (sınır ya da kota), `overloaded` (kuyruk dolu), `failed` (yazılamadı). |
+| `izci_trace_batches_total`, `izci_trace_batch_duration_seconds` | sayaç, histogram | Adım ve logların toplu yazmaları ve süreleri. |
+| `izci_trace_queue_bytes` | gösterge | Yazılmayı bekleyen adım ve logların boyutu (`TRACE_QUEUE_MB` ile sınırlı). |
+| `izci_traces_kept_total` | sayaç | Uzun süreli saklamaya kopyalanan akışlar. |
+| `izci_otlp_metric_exports_dropped_total` | sayaç | Kabul edilip saklanmayan OpenTelemetry metrik gönderimleri. |
 | `izci_sentry_items_invalid_total{type}` | sayaç | Okunamadığı için atlanan Sentry öğeleri (`event`, `session`, `check_in`, …). Zarfın kalan öğeleri işlenir. |
 | `izci_sentry_attachments_total{outcome}`, `izci_sentry_attachment_bytes_total` | sayaç | Olay ekleri: `stored`, `discarded` (proje ayarı ya da kabul edilmeyen olay), `too_large`; saklanan bayt. |
 | `izci_sentry_feedback_total{outcome}` | sayaç | Kullanıcı geri bildirimleri: `stored`, `duplicate`, `rejected`. |

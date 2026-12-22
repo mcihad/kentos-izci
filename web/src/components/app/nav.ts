@@ -5,6 +5,7 @@ import {
   BugIcon,
   Building2Icon,
   CompassIcon,
+  GaugeIcon,
   LayoutDashboardIcon,
   type LucideIcon,
   MessageSquareTextIcon,
@@ -22,6 +23,7 @@ export type NavItem = {
     | "/o/$org/feedback"
     | "/o/$org/customers"
     | "/o/$org/live"
+    | "/o/$org/performance"
     | "/o/$org/monitors"
     | "/o/$org/status"
     | "/o/$org/projects"
@@ -58,6 +60,13 @@ export const primaryNav: NavItem[] = [
     icon: RadioIcon,
     group: "İzleme",
     keywords: ["live", "olaylar"],
+  },
+  {
+    label: "Performans",
+    to: "/o/$org/performance",
+    icon: GaugeIcon,
+    group: "İzleme",
+    keywords: ["yavaş", "istek", "süre", "trace", "OpenTelemetry"],
   },
   {
     label: "Sistem durumu",

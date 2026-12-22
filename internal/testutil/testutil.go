@@ -102,7 +102,7 @@ func NewDB(t testing.TB) *db.DB {
 		cctx, ccancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer ccancel()
 		if conn, err := pgx.Connect(cctx, url); err == nil {
-			_, _ = conn.Exec(cctx, "DROP SCHEMA IF EXISTS "+schema+" CASCADE")
+			dropSchema(cctx, conn, schema)
 			_ = conn.Close(cctx)
 		}
 	})
@@ -110,6 +110,26 @@ func NewDB(t testing.TB) *db.DB {
 		t.Fatalf("migrate test schema: %v", err)
 	}
 	return database
+}
+
+// dropSchema removes a test schema, its tables a few at a time: dropping
+// everything in one transaction takes a lock per table, index and TOAST
+// table, and many tests ending together would fill the server's lock table.
+func dropSchema(ctx context.Context, conn *pgx.Conn, schema string) {
+	_, _ = conn.Exec(ctx, "SET synchronous_commit = off")
+	_, _ = conn.Exec(ctx, `
+		DO $$
+		DECLARE r record; n integer := 0;
+		BEGIN
+		  FOR r IN SELECT c.oid::regclass AS name FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace
+		           WHERE s.nspname = '`+schema+`' AND c.relkind IN ('r', 'p') ORDER BY c.relkind DESC, c.oid DESC
+		  LOOP
+		    EXECUTE format('DROP TABLE IF EXISTS %s CASCADE', r.name);
+		    n := n + 1;
+		    IF n % 10 = 0 THEN COMMIT; END IF;
+		  END LOOP;
+		END $$`)
+	_, _ = conn.Exec(ctx, "DROP SCHEMA IF EXISTS "+schema+" CASCADE")
 }
 
 // searchPathSuffix returns the query fragment that points search_path at the

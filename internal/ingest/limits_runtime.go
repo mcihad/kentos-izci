@@ -89,13 +89,40 @@ func (r *RateLimiter) Allow(rk *store.ResolvedKey, n int) (bool, time.Duration) 
 	return true, 0
 }
 
-// QuotaTracker enforces the monthly event quota of organizations. It
-// refreshes the month total from usage_daily at most once a minute and
-// counts locally in between.
+// Take consumes n tokens of a project's limit for something other than
+// events, such as trace steps. An n larger than the burst counts as the
+// burst, so that a big request is not refused forever.
+func (r *RateLimiter) Take(project uuid.UUID, perMinute, n int) (bool, time.Duration) {
+	if perMinute <= 0 {
+		perMinute = r.defaultPerMinute
+	}
+	lim, now := r.limiter(r.projects, project, perMinute), time.Now()
+	res := lim.ReserveN(now, min(n, lim.Burst()))
+	if d := res.DelayFrom(now); d > 0 {
+		res.CancelAt(now)
+		return false, d
+	}
+	return true, 0
+}
+
+// QuotaMetric is a column of usage_daily with a monthly quota.
+type QuotaMetric string
+
+// Metrics with a quota.
+const (
+	QuotaEvents QuotaMetric = "accepted"
+	QuotaSpans  QuotaMetric = "spans"
+	QuotaLogs   QuotaMetric = "logs"
+)
+
+// QuotaTracker enforces a monthly quota of organizations. It refreshes the
+// month total from usage_daily at most once a minute and counts locally in
+// between.
 type QuotaTracker struct {
-	db  *db.DB
-	mu  sync.Mutex
-	org map[uuid.UUID]*orgQuota
+	db     *db.DB
+	metric QuotaMetric
+	mu     sync.Mutex
+	org    map[uuid.UUID]*orgQuota
 }
 
 type orgQuota struct {
@@ -105,9 +132,14 @@ type orgQuota struct {
 	loadedAt time.Time
 }
 
-// NewQuotaTracker creates a tracker.
+// NewQuotaTracker creates a tracker of the monthly event quota.
 func NewQuotaTracker(database *db.DB) *QuotaTracker {
-	return &QuotaTracker{db: database, org: map[uuid.UUID]*orgQuota{}}
+	return NewQuotaTrackerFor(database, QuotaEvents)
+}
+
+// NewQuotaTrackerFor creates a tracker of another monthly quota.
+func NewQuotaTrackerFor(database *db.DB, metric QuotaMetric) *QuotaTracker {
+	return &QuotaTracker{db: database, metric: metric, org: map[uuid.UUID]*orgQuota{}}
 }
 
 // Allow reports whether n more events fit into the organization's monthly
@@ -126,7 +158,7 @@ func (q *QuotaTracker) Allow(ctx context.Context, org uuid.UUID, limit uint64, n
 		var total int64
 		err := q.db.InOrg(ctx, org, func(tx pgx.Tx) error {
 			return tx.QueryRow(ctx, `
-				SELECT coalesce(sum(accepted), 0) FROM usage_daily
+				SELECT coalesce(sum(`+string(q.metric)+`), 0) FROM usage_daily
 				WHERE org_id = $1 AND day >= date_trunc('month', now() AT TIME ZONE 'UTC')::date`, org).Scan(&total)
 		})
 		if err == nil {

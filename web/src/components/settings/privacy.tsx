@@ -130,6 +130,7 @@ export function PrivacyRequests() {
     setProgress(0);
     try {
       let deleted = 0n;
+      let requests = 0n;
       for (;;) {
         const res = await transport.unary(
           PrivacyService.method.deleteSubjectData,
@@ -141,11 +142,16 @@ export function PrivacyRequests() {
           },
         );
         deleted += res.message.events;
-        setProgress(Number(deleted));
+        requests += res.message.requests;
+        setProgress(Number(deleted + requests));
         if (res.message.done) break;
       }
       setConfirming(false);
-      toast.success(`${formatNumber(deleted)} olay ve bağlı veriler silindi`);
+      toast.success(
+        requests > 0n
+          ? `${formatNumber(deleted)} olay, ${formatNumber(requests)} istek ve bağlı veriler silindi`
+          : `${formatNumber(deleted)} olay ve bağlı veriler silindi`,
+      );
       await find(subject);
     } catch (err) {
       setBusy(undefined);
@@ -219,7 +225,7 @@ export function PrivacyRequests() {
               label="Müşteri anahtarı"
               htmlFor="dsr-customer"
               span="full"
-              hint="Olaylardaki customer.id, örneğin sivas-belediyesi. Müşterinin bütün olayları kapsanır."
+              hint="Olaylardaki customer.id, örneğin sivas-belediyesi. Müşterinin olayları, istekleri ve logları kapsanır."
             >
               <Input
                 id="dsr-customer"
@@ -269,6 +275,8 @@ export function PrivacyRequests() {
               { label: "Hata", value: formatNumber(found.issues) },
               { label: "Ek", value: formatNumber(found.attachments) },
               { label: "Geri bildirim", value: formatNumber(found.feedback) },
+              // Requests are only known for a customer.
+              ...(subject?.customer ? [{ label: "İstek", value: formatNumber(found.requests) }] : []),
             ]}
           />
           {found.latest.length > 0 ? (
@@ -296,7 +304,7 @@ export function PrivacyRequests() {
               ))}
             </RecordList>
           ) : null}
-          {found.events > 0n || found.feedback > 0n ? (
+          {found.events > 0n || found.feedback > 0n || found.requests > 0n ? (
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
@@ -359,12 +367,15 @@ function DeleteSubjectDialog({
       description={
         <>
           {formatNumber(found.events)} olay, ekleri ve {formatNumber(found.feedback)} geri bildirim silinir;
-          hatalardaki etkilenen kullanıcı ve etiket kayıtları da kaldırılır. Hatalar ve sayaçları kalır. Bu
-          işlem geri alınamaz.
+          hatalardaki etkilenen kullanıcı ve etiket kayıtları da kaldırılır.
+          {found.requests > 0n
+            ? ` Müşterinin ${formatNumber(found.requests)} isteği, bu isteklerin adımları ve loglar da silinir.`
+            : ""}{" "}
+          Hatalar ve sayaçları kalır. Bu işlem geri alınamaz.
         </>
       }
       confirmLabel="Kalıcı olarak sil"
-      pendingLabel={`Siliniyor… ${formatNumber(progress)} olay`}
+      pendingLabel={`Siliniyor… ${formatNumber(progress)} kayıt`}
       confirmDisabled={!sure}
       onConfirm={onConfirm}
     >

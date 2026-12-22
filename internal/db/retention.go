@@ -60,6 +60,9 @@ func (d *DB) ApplyRetention(ctx context.Context, cutoff time.Time) (RetentionRes
 		// Lost events stay for the usage page, which goes back a year.
 		{"project_rejected_hourly", `DELETE FROM project_rejected_hourly WHERE hour < least($1, now() - interval '400 days')`},
 		{"usage_alerts", `DELETE FROM usage_alerts WHERE created_at < least($1, now() - interval '400 days')`},
+		// Traces, requests and log lines themselves: ApplyTraceRetention.
+		{"trace_hourly", `DELETE FROM trace_hourly WHERE hour < $1`},
+		{"trace_endpoints", `DELETE FROM trace_endpoints WHERE last_seen < $1`},
 		{"project_filtered_daily", `DELETE FROM project_filtered_daily WHERE day < least($1::timestamptz, now() - interval '31 days')::date`},
 		// Sign-ins and failed sign-ins stay two years (or RETENTION_DAYS
 		// when longer); other audit entries are kept.
@@ -97,6 +100,55 @@ func (d *DB) ApplyRetention(ctx context.Context, cutoff time.Time) (RetentionRes
 			return res, fmt.Errorf("retention %s: %w", name, err)
 		}
 		res.Rows[name] = tag.RowsAffected()
+	}
+	return res, nil
+}
+
+// TraceRetention is how many days each kind of trace data is kept.
+type TraceRetention struct {
+	// Days of every trace and of log lines below warning.
+	Days int
+	// KeptDays of the traces of errors, failed, slow and sampled requests.
+	KeptDays int
+	// RequestDays of the list of single requests.
+	RequestDays int
+	// LogDays of log lines from warning up.
+	LogDays int
+}
+
+// ApplyTraceRetention removes traces, requests and log lines older than
+// their retention.
+func (d *DB) ApplyTraceRetention(ctx context.Context, now time.Time, r TraceRetention) (RetentionResult, error) {
+	res := RetentionResult{Rows: map[string]int64{}}
+	for _, t := range []struct {
+		table PartitionedTable
+		days  int
+	}{
+		{TraceSpansTable, r.Days}, {RecentLogsTable, r.Days}, {KeptSpansTable, r.KeptDays},
+		{TraceRequestsTable, r.RequestDays}, {LogsTable, r.LogDays},
+	} {
+		cutoff := now.AddDate(0, 0, -t.days)
+		dropped, err := d.DropPartitionsBefore(ctx, t.table, cutoff)
+		res.Partitions = append(res.Partitions, dropped...)
+		if err != nil {
+			return res, err
+		}
+		// The default partition holds rows only if maintenance fell behind.
+		err = d.InSystem(ctx, func(tx pgx.Tx) error {
+			_, err := tx.Exec(ctx, "DELETE FROM "+pgx.Identifier{t.table.Name + "_default"}.Sanitize()+" WHERE received_at < $1", cutoff)
+			return err
+		})
+		if err != nil {
+			return res, fmt.Errorf("retention %s: %w", t.table.Name, err)
+		}
+	}
+	err := d.InSystem(ctx, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `DELETE FROM trace_marks WHERE created_at < $1`, now.AddDate(0, 0, -max(r.KeptDays, r.Days)))
+		res.Rows["trace_marks"] = tag.RowsAffected()
+		return err
+	})
+	if err != nil {
+		return res, fmt.Errorf("retention trace_marks: %w", err)
 	}
 	return res, nil
 }
@@ -140,6 +192,12 @@ func (d *DB) PurgeDeletedProjects(ctx context.Context, limit int) ([]string, err
 				`DELETE FROM notification_threads t USING issues i WHERE i.id = t.issue_id AND i.project_id = $1`,
 				`DELETE FROM deleted_issues WHERE project_id = $1`,
 				`DELETE FROM issue_moves WHERE project_id = $1`,
+				`DELETE FROM trace_hourly WHERE project_id = $1`,
+				`DELETE FROM trace_requests WHERE project_id = $1`,
+				`DELETE FROM trace_spans WHERE project_id = $1`,
+				`DELETE FROM trace_spans_kept WHERE project_id = $1`,
+				`DELETE FROM logs WHERE project_id = $1`,
+				`DELETE FROM logs_recent WHERE project_id = $1`,
 				`DELETE FROM projects WHERE id = $1`,
 			} {
 				if _, err := tx.Exec(ctx, sql, v.id); err != nil {
@@ -251,6 +309,7 @@ func (d *DB) PurgeDeletedOrganizations(ctx context.Context, limit int) ([]uuid.U
 				`DELETE FROM owner_aliases WHERE org_id = $1`,
 				`DELETE FROM deleted_issues WHERE org_id = $1`,
 				`DELETE FROM issue_moves WHERE org_id = $1`,
+				`DELETE FROM trace_marks WHERE org_id = $1`,
 				`DELETE FROM organizations WHERE id = $1`,
 			} {
 				if _, err := tx.Exec(ctx, sql, id); err != nil {
@@ -317,6 +376,12 @@ func (d *DB) ApplyProjectRetention(ctx context.Context, projectID uuid.UUID, cut
 			`DELETE FROM issues WHERE project_id = $1 AND last_seen < $2`,
 			`DELETE FROM release_sessions WHERE project_id = $1 AND hour < $2`,
 			`DELETE FROM release_session_users WHERE project_id = $1 AND day < $2::date`,
+			`DELETE FROM trace_hourly WHERE project_id = $1 AND hour < $2`,
+			`DELETE FROM trace_requests WHERE project_id = $1 AND received_at < $2`,
+			`DELETE FROM trace_spans WHERE project_id = $1 AND received_at < $2`,
+			`DELETE FROM trace_spans_kept WHERE project_id = $1 AND received_at < $2`,
+			`DELETE FROM logs WHERE project_id = $1 AND received_at < $2`,
+			`DELETE FROM logs_recent WHERE project_id = $1 AND received_at < $2`,
 			`DELETE FROM monitor_checkins c USING monitors m
 			  WHERE m.id = c.monitor_id AND m.project_id = $1 AND c.created_at < $2 AND c.status <> 'in_progress'`,
 		} {

@@ -35,6 +35,9 @@ const (
 	// subjectDeleteBatch is how many events one transaction of a subject
 	// deletion removes.
 	subjectDeleteBatch = 1000
+	// subjectTraceBatch is how many traces one transaction of a subject
+	// deletion removes.
+	subjectTraceBatch = 2000
 	// subjectDeleteBudget bounds one DeleteSubjectData call; the client
 	// calls again while done is false.
 	subjectDeleteBudget = 20 * time.Second
@@ -153,7 +156,7 @@ func (s *PrivacyServer) FindSubjectData(ctx context.Context, req *connect.Reques
 			return err
 		}
 		out.Events, out.Issues = uint64(sum.Events), uint64(sum.Issues)
-		out.Attachments, out.Feedback = uint64(sum.Attachments), uint64(sum.Feedback)
+		out.Attachments, out.Feedback, out.Requests = uint64(sum.Attachments), uint64(sum.Feedback), uint64(sum.Requests)
 		for _, e := range sum.Latest {
 			out.Latest = append(out.Latest, &apiv1.SubjectEvent{Id: e.ID.String(), Project: e.ProjectSlug,
 				IssueShortId: ingest.ShortID(e.ProjectSlug, e.IssueSeq), Title: e.Title, UserLabel: e.UserLabel, ReceivedAt: ts(e.ReceivedAt)})
@@ -302,6 +305,22 @@ func (s *PrivacyServer) DeleteSubjectData(ctx context.Context, req *connect.Requ
 			break
 		}
 	}
+	// The traces and log lines of a customer follow its events.
+	for more := out.Done && subj.Customer != ""; more; {
+		if time.Now().After(deadline) {
+			out.Done = false
+			break
+		}
+		err := s.db.InOrg(ctx, t.OrgID(), func(tx pgx.Tx) error {
+			n, done, err := store.DeleteCustomerTraces(ctx, tx, t.OrgID(), subj, subjectTraceBatch)
+			out.Requests += uint64(n)
+			more = !done
+			return err
+		})
+		if err != nil {
+			return nil, internal(ctx, s.log, "delete subject data", err)
+		}
+	}
 	err = s.db.InOrg(ctx, t.OrgID(), func(tx pgx.Tx) error {
 		if out.Done {
 			feedback, err := store.DeleteSubjectRecords(ctx, tx, t.OrgID(), subj)
@@ -319,6 +338,9 @@ func (s *PrivacyServer) DeleteSubjectData(ctx context.Context, req *connect.Requ
 		meta["events"] = strconv.FormatUint(out.Events, 10)
 		meta["attachments"] = strconv.FormatUint(out.Attachments, 10)
 		meta["feedback"] = strconv.FormatUint(out.Feedback, 10)
+		if subj.Customer != "" {
+			meta["requests"] = strconv.FormatUint(out.Requests, 10)
+		}
 		meta["done"] = strconv.FormatBool(out.Done)
 		return s.audit(ctx, tx, "privacy.delete", "subject", "", subjectName(meta), meta)
 	})

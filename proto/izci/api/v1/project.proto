@@ -165,6 +165,42 @@ message ProjectSettings {
 
   // Fingerprint and stack trace rules that change how new events group.
   GroupingSettings grouping = 7;
+
+  // Traces and log lines (docs/izleme.md).
+  TraceSettings traces = 8;
+}
+
+// TraceSettings say which traces and log lines of a project are kept. They
+// never affect errors.
+message TraceSettings {
+  // Traces and log lines are answered like stored ones and dropped.
+  bool disabled = 1;
+
+  // Requests that take at least this many milliseconds count as slow; their
+  // traces are kept longer. 0 means 1000.
+  uint32 slow_threshold_ms = 2 [(buf.validate.field).uint32.lte = 600000];
+
+  // Lowest level of the log lines that are stored; unspecified means
+  // LEVEL_WARNING. Lines below warning stay as briefly as ordinary traces,
+  // unless their trace is kept.
+  izci.ingest.v1.Level min_log_level = 3 [(buf.validate.field).enum.defined_only = true];
+
+  // Log lines are dropped whatever their level.
+  bool discard_logs = 4;
+
+  // Steps (spans) accepted per minute; 0 means the instance default
+  // (TRACE_SPANS_PER_MINUTE).
+  uint32 spans_per_minute = 5 [(buf.validate.field).uint32.lte = 10000000];
+
+  // Log lines accepted per minute; 0 means the instance default
+  // (TRACE_LOGS_PER_MINUTE).
+  uint32 logs_per_minute = 6 [(buf.validate.field).uint32.lte = 10000000];
+
+  // Exceptions recorded with OpenTelemetry (sent to /v1/traces and
+  // /v1/logs) do not become events. Set it when the application also
+  // reports its errors with a Sentry or izci SDK. Requests to the Sentry
+  // endpoints never create events from exceptions.
+  bool ignore_otlp_exceptions = 7;
 }
 
 // GroupingSettings are a project's grouping rules (docs/gruplama.md). They

@@ -68,13 +68,13 @@ var (
 // else is counted as "other" so clients cannot create new series.
 var sentryItemTypes = []string{
 	"transaction", "session", "sessions", "attachment", "client_report", "log", "profile",
-	"profile_chunk", "replay_event", "replay_recording", "replay_video", "span", "statsd", "user_report", "feedback",
+	"profile_chunk", "replay_event", "replay_recording", "replay_video", "span", "statsd", "trace_metric", "user_report", "feedback",
 }
 
 var sentryDropped = sentryItemCounters("izci_sentry_items_dropped_total", sentryItemTypes)
 
 // sentryProcessedTypes are the item types izci processes.
-var sentryProcessedTypes = []string{"event", "feedback", "user_report", "session", "sessions", "check_in"}
+var sentryProcessedTypes = []string{"event", "feedback", "user_report", "session", "sessions", "check_in", "transaction", "span", "log", "otel_log"}
 
 var sentryInvalid = sentryItemCounters("izci_sentry_items_invalid_total", sentryProcessedTypes)
 
@@ -104,6 +104,48 @@ func SentryItemDropped(itemType string) {
 		c = sentryDropped["other"]
 	}
 	c.Inc()
+}
+
+// Traces and log lines: items taken by kind, items not stored by reason,
+// and rows the writer could not store.
+var (
+	traceAccepted = map[string]*vm.Counter{}
+	traceDropped  = map[string]*vm.Counter{}
+	// TraceBatches counts committed batches of traces and log lines.
+	TraceBatches = shared.NewCounter("izci_trace_batches_total")
+	// TraceBatchDuration is the time to store one batch, retries included.
+	TraceBatchDuration = shared.NewPrometheusHistogramExt("izci_trace_batch_duration_seconds",
+		[]float64{.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10, 30})
+	// TracesKept counts traces copied to the long-lived store.
+	TracesKept = shared.NewCounter("izci_traces_kept_total")
+	// OTLPMetricsDropped counts metric exports that were accepted and
+	// dropped: izci does not store metrics.
+	OTLPMetricsDropped = shared.NewCounter("izci_otlp_metric_exports_dropped_total")
+)
+
+func init() {
+	for _, k := range []string{"span", "log"} {
+		traceAccepted[k] = shared.NewCounter(fmt.Sprintf("izci_trace_items_total{kind=%q}", k))
+	}
+	for _, r := range []string{"disabled", "filtered", "limited", "overloaded", "failed"} {
+		traceDropped[r] = shared.NewCounter(fmt.Sprintf("izci_trace_items_dropped_total{reason=%q}", r))
+	}
+}
+
+// TraceAccepted counts stored spans ("span") or log lines ("log").
+func TraceAccepted(kind string, n int) {
+	if c := traceAccepted[kind]; c != nil && n > 0 {
+		c.Add(n)
+	}
+}
+
+// TraceDropped counts spans and log lines that were not stored: the project
+// turned them "disabled", "filtered" them, was "limited", izci was
+// "overloaded", or writing "failed".
+func TraceDropped(reason string, n int) {
+	if c := traceDropped[reason]; c != nil && n > 0 {
+		c.Add(n)
+	}
 }
 
 // Cron monitoring: check-ins by outcome, runs izci records itself, and the

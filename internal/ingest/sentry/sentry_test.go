@@ -25,13 +25,17 @@ import (
 )
 
 func newEnv(t *testing.T, rate int32) *ingesttest.Env {
-	return ingesttest.New(t, ingesttest.Options{
+	var h *sentry.Handler
+	e := ingesttest.New(t, ingesttest.Options{
 		KeyRateLimit:   rate,
 		AllowedOrigins: []string{"https://kalem.example.com"},
 		Mount: func(mux *http.ServeMux, svc *ingest.Service) {
-			sentry.NewHandler(svc, slog.New(slog.DiscardHandler)).Register(mux.Handle)
+			h = sentry.NewHandler(svc, slog.New(slog.DiscardHandler))
+			h.Register(mux.Handle)
 		},
 	})
+	h.SetTraces(e.Traces)
+	return e
 }
 
 func (s storedEvent) String() string { return fmt.Sprintf("%+v", map[string]any(s)) }

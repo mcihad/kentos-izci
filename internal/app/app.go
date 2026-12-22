@@ -34,6 +34,7 @@ import (
 	"github.com/mcihad/kentos-izci/internal/github"
 	"github.com/mcihad/kentos-izci/internal/inbox"
 	"github.com/mcihad/kentos-izci/internal/ingest"
+	"github.com/mcihad/kentos-izci/internal/ingest/otlp"
 	"github.com/mcihad/kentos-izci/internal/ingest/sentry"
 	"github.com/mcihad/kentos-izci/internal/jobs"
 	"github.com/mcihad/kentos-izci/internal/mcp"
@@ -48,6 +49,7 @@ import (
 	"github.com/mcihad/kentos-izci/internal/store"
 	"github.com/mcihad/kentos-izci/internal/symbols"
 	"github.com/mcihad/kentos-izci/internal/telegram"
+	"github.com/mcihad/kentos-izci/internal/trace"
 	"github.com/mcihad/kentos-izci/internal/uptime"
 	"github.com/mcihad/kentos-izci/internal/usage"
 	"github.com/mcihad/kentos-izci/internal/version"
@@ -90,6 +92,8 @@ type App struct {
 	// Ownership assigns new issues to their owners and finds suspect
 	// commits.
 	Ownership *ownership.Service
+	// Traces stores the steps and log lines of requests.
+	Traces *trace.Service
 
 	jobs  *jobs.Runner
 	usage *ingest.UsageRecorder
@@ -240,13 +244,22 @@ func New(cfg *config.Config, log *slog.Logger, database *db.DB, opts Options) (*
 		MaxFileBytes: int64(cfg.Ingest.UploadMaxMB) << 20, TempDir: filepath.Join(cfg.DataDir, "tmp")})
 	a.Ingest.SetSymbolicator(a.Symbols)
 
+	// Traces and log lines have a queue and limits of their own, so that
+	// they never hold up errors.
+	keep := traceRetention(cfg)
+	a.Traces = trace.NewService(database, log, trace.Options{Days: keep.Days, SamplePercent: cfg.Trace.SamplePercent,
+		SpansPerMinute: cfg.Trace.SpansPerMinute, LogsPerMinute: cfg.Trace.LogsPerMinute, QueueBytes: int64(cfg.Trace.QueueMB) << 20})
+
 	a.Server = server.New(server.Options{Config: cfg, Logger: log, DB: database, UI: opts.UI})
 	path, handler := ingestv1connect.NewIngestServiceHandler(a.Ingest,
 		connect.WithReadMaxBytes(8<<20),
 		connect.WithCompressMinBytes(1024),
 	)
 	a.Server.Handle(path, ingest.CORS(handler))
-	sentry.NewHandler(a.Ingest, log).Register(a.Server.Handle)
+	sentryHandler := sentry.NewHandler(a.Ingest, log)
+	sentryHandler.SetTraces(a.Traces)
+	sentryHandler.Register(a.Server.Handle)
+	otlp.NewHandler(a.Ingest, a.Traces, log).Register(a.Server.Handle)
 	// Server reflection lets grpcurl and buf curl call izci without proto
 	// files; the standard health service serves load balancer checks.
 	reflector := grpcreflect.NewStaticReflector(append([]string{ingestv1connect.IngestServiceName}, api.ServiceNames...)...)
@@ -257,6 +270,7 @@ func New(cfg *config.Config, log *slog.Logger, database *db.DB, opts Options) (*
 		m := metrics.NewInstance()
 		m.Gauge("izci_ingest_queue_depth", func() float64 { return float64(a.Pipeline.QueueDepth()) })
 		m.Gauge("izci_ingest_queue_capacity", func() float64 { return float64(a.Pipeline.QueueCapacity()) })
+		m.Gauge("izci_trace_queue_bytes", func() float64 { return float64(a.Traces.QueueBytes()) })
 		m.Gauge("izci_live_subscribers", func() float64 { return float64(a.Hub.Subscribers()) })
 		m.Gauge("izci_ai_runs_running", func() float64 { return float64(a.AI.Running()) })
 		m.Gauge("izci_symbol_cache_bytes", func() float64 { return float64(a.Symbols.CacheBytes()) })
@@ -312,7 +326,7 @@ func New(cfg *config.Config, log *slog.Logger, database *db.DB, opts Options) (*
 			a.usage.Flush(ctx, database, log)
 			a.keys.FlushUsage(ctx, log)
 			a.Ingest.SessionRecorder().Flush(ctx, database, log)
-			return nil
+			return a.Traces.FlushUsage(ctx)
 		}},
 		jobs.Task{Name: "usage-alerts", Interval: time.Minute, Run: usage.NewChecker(database, log).Run},
 		jobs.Task{Name: "monitor-sweep", Interval: 30 * time.Second, Run: a.Monitors.Sweep},
@@ -323,11 +337,12 @@ func New(cfg *config.Config, log *slog.Logger, database *db.DB, opts Options) (*
 				return err
 			})
 		}},
+		jobs.Task{Name: "trace-keep", Interval: time.Minute, Run: a.Traces.Keep},
 		jobs.Task{Name: "event-partitions", Interval: time.Hour, Run: func(ctx context.Context) error {
 			now := time.Now()
-			created, err := database.EnsureEventPartitions(ctx, now.AddDate(0, 0, -1), now.AddDate(0, 0, cfg.Retention.PremakeDays))
+			created, err := database.EnsureAllPartitions(ctx, now.AddDate(0, 0, -1), now.AddDate(0, 0, cfg.Retention.PremakeDays))
 			if len(created) > 0 {
-				log.Info("event partitions created", slog.Int("count", len(created)))
+				log.Info("partitions created", slog.Int("count", len(created)))
 			}
 			return err
 		}},
@@ -365,6 +380,13 @@ func New(cfg *config.Config, log *slog.Logger, database *db.DB, opts Options) (*
 			if err != nil {
 				return err
 			}
+			traces, err := database.ApplyTraceRetention(ctx, time.Now(), traceRetention(cfg))
+			if len(traces.Partitions) > 0 {
+				log.Info("retention dropped trace partitions", slog.Any("partitions", traces.Partitions))
+			}
+			if err != nil {
+				return err
+			}
 			// Organizations and projects may keep their data for less time.
 			short, err := database.ShortRetentionProjects(ctx, cfg.Retention.Days)
 			if err != nil {
@@ -383,6 +405,13 @@ func New(cfg *config.Config, log *slog.Logger, database *db.DB, opts Options) (*
 		}},
 	)
 	return a, nil
+}
+
+// traceRetention bounds the trace settings by RETENTION_DAYS.
+func traceRetention(cfg *config.Config) db.TraceRetention {
+	limit := cfg.Retention.Days
+	return db.TraceRetention{Days: min(cfg.Trace.Days, limit), KeptDays: min(max(cfg.Trace.KeptDays, cfg.Trace.Days), limit),
+		RequestDays: min(cfg.Trace.RequestDays, limit), LogDays: min(max(cfg.Trace.LogDays, cfg.Trace.Days), limit)}
 }
 
 // APIHandler mounts izci.api.v1 on a new handler for in-process clients such
@@ -463,12 +492,12 @@ func Prepare(ctx context.Context, cfg *config.Config, log *slog.Logger, database
 		}
 	}
 	now := time.Now()
-	created, err := database.EnsureEventPartitions(ctx, now.AddDate(0, 0, -1), now.AddDate(0, 0, cfg.Retention.PremakeDays))
+	created, err := database.EnsureAllPartitions(ctx, now.AddDate(0, 0, -1), now.AddDate(0, 0, cfg.Retention.PremakeDays))
 	if err != nil {
 		return err
 	}
 	if len(created) > 0 {
-		log.Info("event partitions created", slog.Int("count", len(created)))
+		log.Info("partitions created", slog.Int("count", len(created)))
 	}
 	return nil
 }
@@ -484,6 +513,7 @@ func (a *App) Run(ctx context.Context) error {
 			slog.String("setup_url", strings.TrimRight(a.Config.PublicURL, "/")+"/setup"), slog.String("setup_code", a.Auth.SetupToken()))
 	}
 	a.Pipeline.Start()
+	a.Traces.Start()
 	jobCtx, stopJobs := context.WithCancel(context.Background())
 	a.jobs.Start(jobCtx)
 	var bot sync.WaitGroup
@@ -508,6 +538,9 @@ func (a *App) Run(ctx context.Context) error {
 	if err := a.Pipeline.Close(drainCtx); err != nil {
 		a.Log.Error("ingest queue not fully drained", slog.Any("err", err), slog.Int("left", a.Pipeline.QueueDepth()))
 	}
+	if err := a.Traces.Close(drainCtx); err != nil {
+		a.Log.Warn("trace queue not fully drained", slog.Any("err", err), slog.Int64("bytes_left", a.Traces.QueueBytes()))
+	}
 	stopJobs()
 	a.jobs.Wait()
 	bot.Wait()
@@ -515,6 +548,9 @@ func (a *App) Run(ctx context.Context) error {
 	a.usage.Flush(drainCtx, a.DB, a.Log)
 	a.keys.FlushUsage(drainCtx, a.Log)
 	a.Ingest.SessionRecorder().Flush(drainCtx, a.DB, a.Log)
+	if err := a.Traces.FlushUsage(drainCtx); err != nil {
+		a.Log.Warn("write trace usage", slog.Any("err", err))
+	}
 	if serveErr != nil && !errors.Is(serveErr, context.Canceled) {
 		return serveErr
 	}

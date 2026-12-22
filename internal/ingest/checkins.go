@@ -73,7 +73,7 @@ func CheckInError(err error) error {
 	case errors.Is(err, monitor.ErrUnknownMonitor):
 		return connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, ErrRateLimited):
-		return retryError(connect.CodeResourceExhausted, err.Error(), time.Minute)
+		return RetryError(connect.CodeResourceExhausted, err.Error(), time.Minute)
 	case errors.Is(err, ErrMonitoringOff):
 		return connect.NewError(connect.CodeUnimplemented, err)
 	}
