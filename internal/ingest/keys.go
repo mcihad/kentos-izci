@@ -22,6 +22,11 @@ import (
 // ErrUnknownKey means the key is malformed, unknown, revoked or disabled.
 var ErrUnknownKey = errors.New("unknown, revoked or disabled API key")
 
+// ErrWrongProject means the key works, but the DSN names another project than
+// the key's. Whoever sees it holds the key, so it tells them nothing new.
+var ErrWrongProject = errors.New("the project number in the DSN does not match the project of its key; " +
+	"copy the whole DSN again from the project's setup page")
+
 // KeyResolver resolves API keys with a positive cache (so ingest does not
 // hit the database per event) and a short negative cache (so garbage keys
 // cannot hammer it either).
@@ -69,7 +74,7 @@ func (r *KeyResolver) Resolve(ctx context.Context, token string) (*store.Resolve
 }
 
 // ResolveForProject is Resolve restricted to a project's numeric public id
-// (Sentry DSNs carry both).
+// (Sentry DSNs carry both); ErrWrongProject when the key is another project's.
 func (r *KeyResolver) ResolveForProject(ctx context.Context, token string, publicID int64) (*store.ResolvedKey, error) {
 	return r.resolve(ctx, token, publicID)
 }
@@ -81,7 +86,7 @@ func (r *KeyResolver) resolve(ctx context.Context, token string, publicID int64)
 	cacheKey := hex.EncodeToString(secret.Hash(token))
 	if rk, ok := r.positive.Get(cacheKey); ok {
 		if publicID != 0 && rk.ProjectPublicID != publicID {
-			return nil, ErrUnknownKey
+			return nil, ErrWrongProject
 		}
 		r.touch(rk.Key.ID)
 		return rk, nil
@@ -107,7 +112,7 @@ func (r *KeyResolver) resolve(ctx context.Context, token string, publicID int64)
 	}
 	r.positive.Add(cacheKey, rk)
 	if publicID != 0 && rk.ProjectPublicID != publicID {
-		return nil, ErrUnknownKey
+		return nil, ErrWrongProject
 	}
 	r.touch(rk.Key.ID)
 	return rk, nil

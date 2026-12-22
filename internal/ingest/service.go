@@ -133,7 +133,7 @@ const ErrKeyExposed = "this API key was used by a browser application, so it can
 func (s *Service) authenticate(ctx context.Context, token string, resolve func() (*store.ResolvedKey, error), scope apiv1.ApiKeyScope, header http.Header, peer string) (*Caller, error) {
 	rk, err := resolve()
 	if err != nil {
-		if errors.Is(err, ErrUnknownKey) {
+		if errors.Is(err, ErrUnknownKey) || errors.Is(err, ErrWrongProject) {
 			return nil, connect.NewError(connect.CodeUnauthenticated, err)
 		}
 		s.log.Error("resolve api key", slog.Any("err", err))

@@ -342,9 +342,10 @@ func TestAuthAndRateLimits(t *testing.T) {
 	}
 	wrong := fmt.Sprintf("%s/api/%d/store/", e.Server.URL, e.Project.PublicID+100)
 	res = post(t, wrong, "application/json", "", []byte(event), map[string]string{"X-Sentry-Auth": "Sentry sentry_key=" + e.Key})
+	body, _ := io.ReadAll(res.Body)
 	res.Body.Close()
-	if res.StatusCode != http.StatusUnauthorized {
-		t.Errorf("key used with another project id: %d", res.StatusCode)
+	if res.StatusCode != http.StatusUnauthorized || !strings.Contains(string(body), "project number") {
+		t.Errorf("key used with another project id: %d %s", res.StatusCode, body)
 	}
 
 	var limited *http.Response

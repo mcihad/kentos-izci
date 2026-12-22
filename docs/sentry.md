@@ -29,7 +29,7 @@ https://izk_…@izci.example.com/<proje-numarası>
 - Kullanıcı adı yerine projenin ingest anahtarı (`izk_…`) yazılır.
 - Yol, projenin sayısal numarasıdır (Sentry SDK'ları sayı bekler).
 
-Hazır DSN, **Projeler › proje › Kurulum** sayfasında gösterilir.
+Hazır DSN, **Projeler › proje › Kurulum** sayfasında gösterilir. Numara anahtarın projesine ait değilse İzci `401` döner ve yanıtta DSN'deki proje numarasının uyuşmadığını yazar; DSN'i Kurulum sayfasından yeniden bütün olarak kopyalayın.
 
 ## Platformlara göre
 
