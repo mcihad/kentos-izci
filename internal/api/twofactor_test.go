@@ -138,7 +138,8 @@ func TestTwoFactorAuthentication(t *testing.T) {
 	if _, err := verify(browser, app.wrong()); reason(err) != apiv1.ErrorReason_ERROR_REASON_INVALID_TWO_FACTOR_CODE {
 		t.Fatalf("wrong code: %v", err)
 	}
-	if s, err := verify(browser, app.code(0)); err != nil || s.GetUser().GetEmail() != "ayse@example.com" {
+	used := app.code(0)
+	if s, err := verify(browser, used); err != nil || s.GetUser().GetEmail() != "ayse@example.com" {
 		t.Fatalf("second step: %v %v", s, err)
 	}
 	if _, err := browser.org.GetOrganization(ctx, req(&apiv1.GetOrganizationRequest{})); err != nil {
@@ -148,9 +149,10 @@ func TestTwoFactorAuthentication(t *testing.T) {
 		t.Fatalf("challenge reused: %v", err)
 	}
 
-	// A code works once; a recovery code too.
+	// A code works once; a recovery code too. The code is kept: computing it
+	// again could give the next one.
 	browser = login()
-	if _, err := verify(browser, app.code(0)); reason(err) != apiv1.ErrorReason_ERROR_REASON_INVALID_TWO_FACTOR_CODE {
+	if _, err := verify(browser, used); reason(err) != apiv1.ErrorReason_ERROR_REASON_INVALID_TWO_FACTOR_CODE {
 		t.Fatalf("replayed code: %v", err)
 	}
 	if _, err := verify(browser, strings.ToUpper(recovery[0])); err != nil {
