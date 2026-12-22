@@ -166,6 +166,7 @@ message GetCustomerResponse {
   repeated CustomerProjectBreakdown projects = 2;
 
   // Unresolved issues affecting the customer, most events first (max 20).
+  // Their counts, users, times and series are those of this customer only.
   repeated IssueSummary top_issues = 3;
 }
 

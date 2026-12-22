@@ -314,6 +314,7 @@ export type GetCustomerResponse = Message<"izci.api.v1.GetCustomerResponse"> & {
 
   /**
    * Unresolved issues affecting the customer, most events first (max 20).
+   * Their counts, users, times and series are those of this customer only.
    *
    * @generated from field: repeated izci.api.v1.IssueSummary top_issues = 3;
    */

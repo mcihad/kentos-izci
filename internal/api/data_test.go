@@ -498,6 +498,25 @@ func TestCustomersAndDashboard(t *testing.T) {
 	if total != one.Msg.GetSummary().GetPeriodEvents() {
 		t.Fatalf("breakdown total %d != customer total %d", total, one.Msg.GetSummary().GetPeriodEvents())
 	}
+	// The counts of the issues are the customer's own, not those of everyone the issue affects.
+	var ofIssues uint64
+	for n, i := range one.Msg.GetTopIssues() {
+		ofIssues += i.GetPeriodCount()
+		if n > 0 && i.GetPeriodCount() > one.Msg.GetTopIssues()[n-1].GetPeriodCount() {
+			t.Fatal("issues of a customer not sorted by events")
+		}
+		var series uint64
+		for _, c := range i.GetSeries().GetCounts() {
+			series += c
+		}
+		if i.GetPeriodCount() == 0 || i.GetPeriodCount() > i.GetTimesSeen() || i.GetUsersCount() == 0 ||
+			uint64(i.GetUsersCount()) > i.GetPeriodCount() || series != i.GetPeriodCount() {
+			t.Fatalf("issue of a customer: %v", i)
+		}
+	}
+	if ofIssues > total {
+		t.Fatalf("events of the issues %d > customer total %d", ofIssues, total)
+	}
 	upd, err := owner.customer.UpdateCustomer(ctx, req(&apiv1.UpdateCustomerRequest{Key: "sivas-belediyesi", Name: ptr(" Sivas Bld. "), Notes: ptr("Destek: 0346")}))
 	if err != nil || upd.Msg.GetCustomer().GetName() != "Sivas Bld." || upd.Msg.GetCustomer().GetNotes() != "Destek: 0346" {
 		t.Fatalf("update customer: %v %v", upd, err)

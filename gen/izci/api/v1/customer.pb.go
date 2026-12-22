@@ -614,6 +614,7 @@ type GetCustomerResponse struct {
 	// Per-project breakdown, most events first.
 	Projects []*CustomerProjectBreakdown `protobuf:"bytes,2,rep,name=projects,proto3" json:"projects,omitempty"`
 	// Unresolved issues affecting the customer, most events first (max 20).
+	// Their counts, users, times and series are those of this customer only.
 	TopIssues     []*IssueSummary `protobuf:"bytes,3,rep,name=top_issues,json=topIssues,proto3" json:"top_issues,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

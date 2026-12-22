@@ -1,8 +1,10 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -263,12 +265,91 @@ func (s *CustomerServer) GetCustomer(ctx context.Context, req *connect.Request[a
 			JOIN issue_tags ct ON ct.issue_id = i.id AND ct.key = 'customer' AND ct.value = $2
 			WHERE i.org_id = $1 AND i.status = 1 AND p.deleted_at IS NULL
 			ORDER BY ct.count DESC, i.last_seen DESC LIMIT 20`, t.OrgID(), key)
-		return err
+		if err != nil {
+			return err
+		}
+		return restrictToCustomer(ctx, tx, w, t.OrgID(), key, out.TopIssues)
 	})
 	if err != nil {
 		return nil, internal(ctx, s.log, "get customer", err)
 	}
 	return connect.NewResponse(out), nil
+}
+
+// restrictToCustomer replaces the statistics of issues, which cover every
+// customer, with those of one: a customer's page and the report sent to them
+// must not count what happened to others.
+func restrictToCustomer(ctx context.Context, tx pgx.Tx, w window, orgID uuid.UUID, key string, issues []*apiv1.IssueSummary) error {
+	if len(issues) == 0 {
+		return nil
+	}
+	ids := make([]uuid.UUID, len(issues))
+	byID := make(map[uuid.UUID]*apiv1.IssueSummary, len(issues))
+	counts := make(map[uuid.UUID][]uint64, len(issues))
+	for i, issue := range issues {
+		id, err := uuid.Parse(issue.GetId())
+		if err != nil {
+			return err
+		}
+		ids[i], byID[id], counts[id] = id, issue, make([]uint64, w.buckets)
+		issue.UsersCount = 0
+	}
+
+	rows, err := tx.Query(ctx, `
+		SELECT issue_id, count, first_seen, last_seen FROM issue_tags
+		WHERE issue_id = ANY($1) AND key = 'customer' AND value = $2`, ids, key)
+	if err != nil {
+		return err
+	}
+	var (
+		id          uuid.UUID
+		n           int64
+		first, last time.Time
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&id, &n, &first, &last}, func() error {
+		byID[id].TimesSeen, byID[id].FirstSeen, byID[id].LastSeen = uint64(n), ts(first), ts(last)
+		return nil
+	}); err != nil {
+		return err
+	}
+
+	// No hourly table is keyed by issue and customer, so the events are counted. The rows without a bucket
+	// are the totals of the period, which hold the distinct users.
+	unit := "hour"
+	if w.minutes {
+		unit = "minute"
+	}
+	rows, err = tx.Query(ctx, `
+		SELECT issue_id, date_trunc($5, occurred_at) AS bucket, count(*),
+		       CASE WHEN GROUPING(date_trunc($5, occurred_at)) = 1 THEN count(DISTINCT nullif(user_label, '')) ELSE 0 END
+		FROM events
+		WHERE org_id = $1 AND customer_key = $2 AND issue_id = ANY($3)
+		  AND received_at >= $4::timestamptz - interval '5 minutes' AND occurred_at >= $4 AND occurred_at < $6
+		GROUP BY GROUPING SETS ((issue_id, date_trunc($5, occurred_at)), (issue_id))`,
+		orgID, key, ids, w.start, unit, w.end())
+	if err != nil {
+		return err
+	}
+	var (
+		at    *time.Time
+		users int64
+	)
+	if _, err := pgx.ForEachRow(rows, []any{&id, &at, &n, &users}, func() error {
+		if at == nil {
+			byID[id].UsersCount = uint32(users)
+		} else if i := w.bucketIndex(*at); i >= 0 {
+			counts[id][i] += uint64(n)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	for id, issue := range byID {
+		issue.Series, issue.PeriodCount = w.series(counts[id]), sum(counts[id])
+	}
+	// Chosen by the events of all time, shown by those of the period.
+	slices.SortStableFunc(issues, func(a, b *apiv1.IssueSummary) int { return cmp.Compare(b.PeriodCount, a.PeriodCount) })
+	return nil
 }
 
 func sortBreakdown(list []*apiv1.CustomerProjectBreakdown) {

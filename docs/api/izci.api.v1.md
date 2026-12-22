@@ -3423,7 +3423,7 @@ GetCustomerResponse returns the customer.
 |---|---|---|
 | `summary` | [CustomerSummary](#izci-api-v1-customersummary) | Customer with statistics. |
 | `projects` | repeated [CustomerProjectBreakdown](#izci-api-v1-customerprojectbreakdown) | Per-project breakdown, most events first. |
-| `top_issues` | repeated [IssueSummary](#izci-api-v1-issuesummary) | Unresolved issues affecting the customer, most events first (max 20). |
+| `top_issues` | repeated [IssueSummary](#izci-api-v1-issuesummary) | Unresolved issues affecting the customer, most events first (max 20). Their counts, users, times and series are those of this customer only. |
 
 <a id="izci-api-v1-getdashboardrequest"></a>
 

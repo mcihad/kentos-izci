@@ -181,7 +181,7 @@ API: `UserService.ListNotifications`, `MarkNotificationsRead`, `GetNotificationS
 
 ## Müşteri sağlık raporu
 
-Müşteri sayfasındaki **Sağlık raporu**, bir müşterinin (ör. bir belediyenin) seçilen dönemdeki durumunu yazdırılabilir tek bir sayfada toplar: sağlık durumu, olay, yeni ve açık hata sayıları, etkilenen projeler, olayların dağılımı ve müşteriyi en çok etkileyen açık hatalar. **Yazdır ya da PDF** sayfayı menüsüz yazdırır (tarayıcının "PDF olarak kaydet" seçeneğiyle müşteriye gönderilebilir); **CSV** hata tablosunu Excel'in Türkçe ayarlarıyla açılan noktalı virgüllü bir dosyaya indirir.
+Müşteri sayfasındaki **Sağlık raporu**, bir müşterinin (ör. bir belediyenin) seçilen dönemdeki durumunu yazdırılabilir tek bir sayfada toplar: sağlık durumu, olay, yeni ve açık hata sayıları, etkilenen projeler, olayların dağılımı ve müşteriyi en çok etkileyen açık hatalar. Hataların olay ve kullanıcı sayıları yalnız bu müşterininkidir; aynı hatayı yaşayan başka müşteriler rapora karışmaz. **Yazdır ya da PDF** sayfayı menüsüz yazdırır (tarayıcının "PDF olarak kaydet" seçeneğiyle müşteriye gönderilebilir); **CSV** hata tablosunu Excel'in Türkçe ayarlarıyla açılan noktalı virgüllü bir dosyaya indirir.
 
 ## Gönderim ve hatalar
 
