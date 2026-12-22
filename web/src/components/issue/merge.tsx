@@ -69,6 +69,7 @@ export function MergedIssues({ issue, writable }: { issue: Issue; writable: bool
                   variant="ghost"
                   size="xs"
                   disabled={unmerge.isPending}
+                  loading={unmerge.isPending && unmerge.variables?.fingerprint === m.fingerprint}
                   onClick={() =>
                     unmerge.mutate({ issueId: issue.summary?.id ?? "", fingerprint: m.fingerprint })
                   }
@@ -164,7 +165,9 @@ export function MergeDialog({
             Vazgeç
           </Button>
           <Button
-            disabled={projects.size > 1 || !chosen || merge.isPending}
+            disabled={projects.size > 1 || !chosen}
+            loading={merge.isPending}
+            loadingText="Birleştiriliyor…"
             onClick={() =>
               merge.mutate({
                 targetIssueId: chosen,

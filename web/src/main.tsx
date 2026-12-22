@@ -55,7 +55,7 @@ setUnauthenticatedHandler(() => {
   redirecting = true;
   const here = router.state.location.href;
   queryClient.clear();
-  void router.navigate({ to: "/login", search: { redirect: here } }).finally(() => {
+  void router.navigate({ to: "/login", search: { redirect: here }, ignoreBlocker: true }).finally(() => {
     redirecting = false;
   });
 });

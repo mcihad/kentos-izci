@@ -125,6 +125,7 @@ function PreferencesForm({
             rows={kinds}
             getRowId={(k) => k.key}
             itemLabel="bildirim"
+            exportable={false}
             columns={[
               {
                 id: "kind",

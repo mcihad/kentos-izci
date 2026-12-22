@@ -114,7 +114,7 @@ export function IssueAside({
             <dd className="text-right text-sm">
               {issue.snooze.until ? (
                 <span className="block">
-                  <RelativeTime value={issue.snooze.until} /> bitiyor
+                  <RelativeTime value={issue.snooze.until} upcoming /> bitiyor
                 </span>
               ) : null}
               {issue.snooze.untilCount > 0n ? (

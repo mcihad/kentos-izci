@@ -126,10 +126,10 @@ export function IssueOwners({ issue, writable }: { issue: Issue; writable: boole
               className="size-7 text-muted-foreground"
               aria-label="Yeniden ara"
               title="Yeniden ara"
-              disabled={find.isPending}
+              loading={find.isPending}
               onClick={() => find.mutate({ issueId })}
             >
-              <RefreshCwIcon className={find.isPending ? "size-3.5 animate-spin" : "size-3.5"} />
+              <RefreshCwIcon className="size-3.5" />
             </Button>
           ) : null}
         </div>

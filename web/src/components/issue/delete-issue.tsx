@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { EventService } from "@/gen/izci/api/v1/event_pb";
 import { type Issue, IssueService } from "@/gen/izci/api/v1/issue_pb";
 import { failWith } from "@/lib/errors";
+import { formatNumber } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 
 /** Deletes an issue with its events, after a confirmation (administrators). */
@@ -44,7 +45,7 @@ export function DeleteIssueButton({ issue }: { issue: Issue }) {
         tone="danger"
         icon={Trash2Icon}
         title={`${s.shortId} silinsin mi?`}
-        description={`Hatanın ${s.timesSeen.toLocaleString("tr-TR")} olayı, ekleri, yorumları, geri bildirimleri ve sayaçları kalıcı olarak silinir. Aynı hata yeniden görülürse yeni bir kayıt açılır; yalnız bildirimleri durdurmak istiyorsanız silmek yerine yoksayın.`}
+        description={`Hatanın ${formatNumber(s.timesSeen)} olayı, ekleri, yorumları, geri bildirimleri ve sayaçları kalıcı olarak silinir. Aynı hata yeniden görülürse yeni bir kayıt açılır; yalnız bildirimleri durdurmak istiyorsanız silmek yerine yoksayın.`}
         confirmLabel="Kalıcı olarak sil"
         pendingLabel="Siliniyor…"
         onConfirm={() => del.mutateAsync({ issueIds: [s.id] }).catch(failWith)}

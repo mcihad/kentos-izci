@@ -52,14 +52,15 @@ const projectColumns: DataColumn<CustomerProjectBreakdown>[] = [
     header: "Olay",
     hideable: false,
     align: "end",
-    value: (p) => formatCompact(p.periodEvents),
+    value: (p) => p.periodEvents,
+    cell: (p) => formatCompact(p.periodEvents),
   },
   {
     id: "open",
     header: "Açık",
     hideable: false,
     align: "end",
-    value: (p) => formatNumber(p.unresolvedIssues),
+    value: (p) => p.unresolvedIssues,
   },
 ];
 
@@ -188,7 +189,7 @@ function CustomerPage() {
               ]}
             />
           </Section>
-          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
             <Section
               title="Açık hatalar"
               description="Bu müşteriden en çok olay gelen çözülmemiş hatalar"
@@ -212,6 +213,7 @@ function CustomerPage() {
                   columns={projectColumns}
                   rows={d.projects}
                   getRowId={(p) => p.project?.id ?? ""}
+                  exportable={false}
                 />
               </Section>
               {c.notes ? (
@@ -276,7 +278,7 @@ function EditCustomer({
           </DialogDescription>
         </DialogHeader>
         <form
-          className="grid gap-4"
+          className="grid gap-(--form-gap)"
           onSubmit={(e) => {
             e.preventDefault();
             update.mutate({ key: customer.key, name, notes });
@@ -301,7 +303,7 @@ function EditCustomer({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Vazgeç
             </Button>
-            <Button type="submit" disabled={update.isPending}>
+            <Button type="submit" loading={update.isPending} loadingText="Kaydediliyor…">
               Kaydet
             </Button>
           </DialogFooter>

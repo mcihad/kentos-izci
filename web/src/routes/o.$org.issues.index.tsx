@@ -23,12 +23,13 @@ import { TabStrip, tabActiveOptions } from "@/components/common/tab-nav";
 import { IssuePreview } from "@/components/issue/issue-preview";
 import { IssueRow } from "@/components/issue/issue-row";
 import { MergeDialog } from "@/components/issue/merge";
-import { ExportCsvButton, SavedSearchMenu } from "@/components/issue/saved-searches";
+import { IssueExport, SavedSearchMenu } from "@/components/issue/saved-searches";
 import { SearchBar, type SearchBarHandle } from "@/components/issue/search-bar";
 import { ErrorReason } from "@/gen/izci/api/v1/common_pb";
 import { IssueService, IssueSort } from "@/gen/izci/api/v1/issue_pb";
 import { ProjectService } from "@/gen/izci/api/v1/project_pb";
 import { errorReason } from "@/lib/errors";
+import { maxExportRows } from "@/lib/export";
 import { formatNumber } from "@/lib/format";
 import { periodKey } from "@/lib/labels";
 import { useOrg } from "@/lib/org";
@@ -246,7 +247,11 @@ function IssuesPage() {
                   });
                 }}
               />
-              <ExportCsvButton current={{ query, sort: sorts[sort].value, period: period.value, projects }} />
+              <IssueExport
+                current={{ query, sort: sorts[sort].value, period: period.value, projects }}
+                // The estimate stops at 10.000: past it the export finds out by itself.
+                count={issues.isPending || total >= maxExportRows ? undefined : total}
+              />
             </div>
           </div>
 

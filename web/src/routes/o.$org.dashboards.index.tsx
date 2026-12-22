@@ -121,7 +121,7 @@ function NewDashboardDialog({
           <DialogDescription>Oluşturduktan sonra bileşen ekleyin.</DialogDescription>
         </DialogHeader>
         <form
-          className="grid gap-4"
+          className="grid gap-(--form-gap)"
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate({ dashboard: { name, shared } });
@@ -149,7 +149,12 @@ function NewDashboardDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Vazgeç
             </Button>
-            <Button type="submit" disabled={save.isPending || !name.trim()}>
+            <Button
+              type="submit"
+              disabled={!name.trim()}
+              loading={save.isPending}
+              loadingText="Oluşturuluyor…"
+            >
               Oluştur
             </Button>
           </DialogFooter>

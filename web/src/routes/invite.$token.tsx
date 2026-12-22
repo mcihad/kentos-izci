@@ -102,7 +102,7 @@ function InvitePage() {
           </div>
         ) : (
           <form
-            className="grid gap-4"
+            className="grid gap-(--form-gap)"
             onSubmit={(e) => {
               e.preventDefault();
               accept.mutate({ token, name, password });

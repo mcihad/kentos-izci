@@ -22,7 +22,7 @@ import {
   SymbolService,
 } from "@/gen/izci/api/v1/symbol_pb";
 import { failWith } from "@/lib/errors";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, toDate } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import { canAdmin } from "@/lib/session";
 import { SnippetTabs } from "./snippet-tabs";
@@ -322,6 +322,7 @@ function fileColumns(onDelete?: (file: DebugFile) => void): DataColumn<DebugFile
       id: "name",
       header: "Dosya",
       hideable: false,
+      value: (f) => (f.arch ? `${f.name} (${f.arch})` : f.name),
       cell: (f) => (
         <span className="block font-mono text-sm [overflow-wrap:anywhere]">
           {f.name}
@@ -334,7 +335,7 @@ function fileColumns(onDelete?: (file: DebugFile) => void): DataColumn<DebugFile
       header: "Tür",
       hideable: false,
       mobile: "subtitle",
-      cell: (f) => debugKindLabels[f.kind],
+      value: (f) => debugKindLabels[f.kind],
     },
     {
       id: "debug-id",
@@ -348,6 +349,7 @@ function fileColumns(onDelete?: (file: DebugFile) => void): DataColumn<DebugFile
       header: "Boyut",
       hideable: false,
       align: "end",
+      value: (f) => f.sizeBytes,
       cell: (f) => formatBytes(f.sizeBytes),
     },
     {
@@ -355,6 +357,7 @@ function fileColumns(onDelete?: (file: DebugFile) => void): DataColumn<DebugFile
       header: "Yüklendi",
       hideable: false,
       align: "end",
+      value: (f) => toDate(f.createdAt),
       cell: (f) => <RelativeTime value={f.createdAt} className="text-muted-foreground" />,
     },
     {
@@ -362,6 +365,7 @@ function fileColumns(onDelete?: (file: DebugFile) => void): DataColumn<DebugFile
       header: "Son kullanım",
       hideable: false,
       align: "end",
+      value: (f) => toDate(f.lastUsedAt),
       cell: (f) => (
         <span className="text-muted-foreground">
           {f.lastUsedAt ? <RelativeTime value={f.lastUsedAt} /> : "henüz yok"}

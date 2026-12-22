@@ -42,15 +42,22 @@ const projectColumns: DataColumn<ProjectHealth>[] = [
     mobile: "hidden",
     cell: (p) => <Sparkline series={p.series} className="h-5 w-24" />,
   },
-  { id: "events", header: "Olay", hideable: false, align: "end", value: (p) => formatCompact(p.events) },
+  {
+    id: "events",
+    header: "Olay",
+    hideable: false,
+    align: "end",
+    value: (p) => p.events,
+    cell: (p) => formatCompact(p.events),
+  },
   {
     id: "open",
     header: "Açık",
     hideable: false,
     align: "end",
-    value: (p) => formatNumber(p.unresolvedIssues),
+    value: (p) => p.unresolvedIssues,
   },
-  { id: "new", header: "Yeni", hideable: false, align: "end", value: (p) => formatNumber(p.newIssues) },
+  { id: "new", header: "Yeni", hideable: false, align: "end", value: (p) => p.newIssues },
 ];
 
 const customerColumns: DataColumn<CustomerSummary>[] = [
@@ -81,14 +88,15 @@ const customerColumns: DataColumn<CustomerSummary>[] = [
     header: "Olay",
     hideable: false,
     align: "end",
-    value: (c) => formatCompact(c.periodEvents),
+    value: (c) => c.periodEvents,
+    cell: (c) => formatCompact(c.periodEvents),
   },
   {
     id: "open",
     header: "Açık",
     hideable: false,
     align: "end",
-    value: (c) => formatNumber(c.unresolvedIssues),
+    value: (c) => c.unresolvedIssues,
   },
 ];
 
@@ -222,6 +230,7 @@ function OverviewPage() {
                     columns={projectColumns}
                     rows={d.projects}
                     getRowId={(p) => p.project?.id ?? ""}
+                    exportable={false}
                     renderLink={(p, props) => (
                       <Link
                         to="/o/$org/issues"
@@ -262,6 +271,7 @@ function OverviewPage() {
                     columns={customerColumns}
                     rows={d.customers}
                     getRowId={(c) => c.customer?.id ?? ""}
+                    exportable={false}
                     empty={
                       <EmptyState title="Müşteri bilgisi gelmedi" className="py-10">
                         Uygulamalarınız olaylarla birlikte müşteri bilgisini gönderdiğinde burada görünür.

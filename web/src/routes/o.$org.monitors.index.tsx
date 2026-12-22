@@ -144,22 +144,25 @@ function MonitorRow({ monitor: m }: { monitor: Monitor }) {
       </div>
       <div className="min-w-0 text-sm">
         <p className="truncate">{describeSchedule(m.schedule)}</p>
-        <p className="truncate text-muted-foreground">
-          {cron ? <span className="font-mono">{cron}</span> : null}
-          {cron ? " " : null}
-          {m.timezone}
+        <p className="flex flex-wrap gap-x-2.5 text-muted-foreground">
+          {cron ? <span className="whitespace-nowrap font-mono">{cron}</span> : null}
+          <span className="min-w-0 truncate">{m.timezone}</span>
         </p>
       </div>
       <RunStrip runs={m.recentCheckIns} slots={24} />
       <div className="grid gap-0.5 text-sm md:text-right">
-        <p>
-          <span className="text-muted-foreground">Son </span>
-          {env?.lastCheckInAt ? <RelativeTime value={env.lastCheckInAt} /> : "henüz yok"}
-        </p>
+        {env?.lastCheckInAt ? (
+          <p>
+            <span className="text-muted-foreground">Son </span>
+            <RelativeTime value={env.lastCheckInAt} />
+          </p>
+        ) : (
+          <p className="text-muted-foreground">Henüz çalışmadı</p>
+        )}
         {env?.nextCheckInAt && !m.paused ? (
           <p className="text-muted-foreground">
             {(toDate(env.nextCheckInAt)?.getTime() ?? 0) < Date.now() ? "Beklenen" : "Sonraki"}{" "}
-            <RelativeTime value={env.nextCheckInAt} />
+            <RelativeTime value={env.nextCheckInAt} upcoming />
           </p>
         ) : null}
       </div>

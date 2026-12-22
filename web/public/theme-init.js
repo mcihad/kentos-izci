@@ -27,6 +27,7 @@
   const scopes = [
     ["font", pick(a.font, ["jakarta", "inter", "plex"], "jakarta"), "jakarta"],
     ["mono", pick(a.mono, ["jetbrains", "fira", "plex", "system"], "jetbrains"), "jetbrains"],
+    ["textsize", pick(a.textSize, ["small", "standard", "large", "larger"], "standard"), "standard"],
     ["density", pick(a.density, ["compact", "standard", "roomy"], "standard"), "standard"],
     ["radius", pick(a.radius, ["square", "tight", "moderate", "soft"], "moderate"), "moderate"],
     ["accent", pick(a.accent, ["navy", "teal", "violet", "green", "amber", "neutral"], "navy"), "navy"],

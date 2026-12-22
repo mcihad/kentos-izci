@@ -88,7 +88,7 @@ export function NewProjectDialog({
               </DialogDescription>
             </DialogHeader>
             <form
-              className="grid gap-4"
+              className="grid gap-(--form-gap)"
               onSubmit={(e) => {
                 e.preventDefault();
                 create.mutate({ name, slug, platform: platform === "other" ? "" : platform });
@@ -144,7 +144,7 @@ export function NewProjectDialog({
                 <Button type="button" variant="ghost" onClick={() => close(false)}>
                   Vazgeç
                 </Button>
-                <Button type="submit" disabled={create.isPending}>
+                <Button type="submit" loading={create.isPending} loadingText="Oluşturuluyor…">
                   Projeyi oluştur
                 </Button>
               </DialogFooter>

@@ -359,7 +359,7 @@ function DeleteOrganizationDialog({
     onSuccess: async () => {
       toast.success(`${name} silindi`);
       await qc.invalidateQueries({ queryKey: sessionQuery.queryKey });
-      void navigate({ to: "/" });
+      void navigate({ to: "/", ignoreBlocker: true });
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -470,6 +470,7 @@ export function Usage() {
 }
 
 export function AuditLog() {
+  const { transport } = useOrg();
   const q = useInfiniteQuery(
     OrganizationService.method.listAuditLog,
     { pageSize: 50, pageToken: "" },
@@ -485,6 +486,14 @@ export function AuditLog() {
       onRetry={() => void q.refetch()}
       onMore={q.hasNextPage ? () => void q.fetchNextPage() : undefined}
       loadingMore={q.isFetchingNextPage}
+      loadPage={async (pageToken, signal) =>
+        (
+          await transport.unary(OrganizationService.method.listAuditLog, signal, undefined, undefined, {
+            pageSize: 100,
+            pageToken,
+          })
+        ).message
+      }
       empty="Üyeler, projeler ve anahtarlar değiştikçe kimin neyi ne zaman yaptığı burada görünür."
     />
   );

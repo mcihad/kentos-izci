@@ -183,7 +183,7 @@ export function Members() {
                 title={i.email}
                 description={
                   <>
-                    {roleLabels[i.role]}, <RelativeTime value={i.expiresAt} /> sona eriyor
+                    {roleLabels[i.role]}, <RelativeTime value={i.expiresAt} upcoming /> sona eriyor
                   </>
                 }
                 actions={
@@ -191,6 +191,7 @@ export function Members() {
                     variant="ghost"
                     size="sm"
                     disabled={revoke.isPending}
+                    loading={revoke.isPending && revoke.variables?.invitationId === i.id}
                     onClick={() => revoke.mutate({ invitationId: i.id })}
                   >
                     Geri al
@@ -262,7 +263,7 @@ function InviteDialog({
                   : sendEmail
                     ? `E-posta gönderilemedi (sunucuda e-posta ayarlı değil ya da bu adrese kısa sürede çok davet gitti); bağlantıyı ${created.email} ile paylaşın.`
                     : `Bağlantıyı ${created.email} ile paylaşın.`}{" "}
-                Bağlantı <RelativeTime value={created.expiresAt} /> geçersiz olur.
+                Bağlantı <RelativeTime value={created.expiresAt} upcoming /> geçersiz olur.
               </DialogDescription>
             </DialogHeader>
             <SecretValue value={created.url} />
@@ -279,7 +280,7 @@ function InviteDialog({
               </DialogDescription>
             </DialogHeader>
             <form
-              className="grid gap-4"
+              className="grid gap-(--form-gap)"
               onSubmit={(e) => {
                 e.preventDefault();
                 invite.mutate({ email, role, sendEmail });
@@ -326,7 +327,7 @@ function InviteDialog({
                 <Button type="button" variant="ghost" onClick={() => close(false)}>
                   Vazgeç
                 </Button>
-                <Button type="submit" disabled={invite.isPending}>
+                <Button type="submit" loading={invite.isPending} loadingText="Oluşturuluyor…">
                   Davet oluştur
                 </Button>
               </DialogFooter>

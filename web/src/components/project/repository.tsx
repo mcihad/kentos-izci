@@ -141,7 +141,7 @@ export function ProjectRepository({ project }: { project: Project }) {
                     variant="ghost"
                     size="sm"
                     className="text-destructive"
-                    disabled={unlink.isPending}
+                    loading={unlink.isPending}
                     onClick={() => unlink.mutate({ project: project.slug })}
                   >
                     Bağlantıyı kaldır

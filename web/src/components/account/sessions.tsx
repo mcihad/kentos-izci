@@ -41,6 +41,7 @@ export function Sessions() {
               variant="outline"
               size="sm"
               disabled={revoke.isPending}
+              loading={revoke.isPending && revoke.variables?.allOthers === true}
               onClick={() => revoke.mutate({ allOthers: true })}
             >
               Diğer oturumları kapat
@@ -66,6 +67,7 @@ export function Sessions() {
                     variant="ghost"
                     size="sm"
                     disabled={revoke.isPending}
+                    loading={revoke.isPending && revoke.variables?.id === s.id}
                     onClick={() => revoke.mutate({ id: s.id })}
                   >
                     Kapat

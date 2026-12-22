@@ -5,7 +5,6 @@ import { type DataColumn, DataTable } from "@kentos/components/common/data-table
 import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field } from "@kentos/components/common/field";
-import { SearchInput } from "@kentos/components/common/input-group";
 import { StatStrip } from "@kentos/components/common/stat-strip";
 import { UserAvatar } from "@kentos/components/common/user-avatar";
 import { Badge } from "@kentos/components/ui/badge";
@@ -33,6 +32,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ListSearch } from "@/components/app/filters";
 import { gutter, Page } from "@/components/app/page";
 import { SettingsBody, SettingsSection, TabHeader } from "@/components/app/settings";
 import { AuditEntries } from "@/components/common/audit-entries";
@@ -43,7 +43,7 @@ import { type AdminOrganization, AdminService, type AdminUser } from "@/gen/izci
 import { OrganizationLimitsSchema } from "@/gen/izci/api/v1/organization_pb";
 import { baseTransport } from "@/lib/api";
 import { errorMessage, failWith } from "@/lib/errors";
-import { formatCompact, formatDateTime, formatNumber } from "@/lib/format";
+import { formatCompact, formatDateTime, formatNumber, toDate } from "@/lib/format";
 import { useSensitiveMutation } from "@/lib/reauth";
 import { useSession } from "@/lib/session";
 
@@ -173,6 +173,7 @@ function organizationColumns(onPlan: (org: AdminOrganization) => void): DataColu
       id: "name",
       header: "Organizasyon",
       hideable: false,
+      value: (o) => o.organization?.name,
       cell: (o) => (
         <>
           {o.organization?.name}
@@ -188,20 +189,21 @@ function organizationColumns(onPlan: (org: AdminOrganization) => void): DataColu
       header: "Proje",
       hideable: false,
       align: "end",
-      cell: (o) => formatNumber(o.organization?.projectCount ?? 0),
+      value: (o) => o.organization?.projectCount ?? 0,
     },
     {
       id: "members",
       header: "Üye",
       hideable: false,
       align: "end",
-      cell: (o) => formatNumber(o.organization?.memberCount ?? 0),
+      value: (o) => o.organization?.memberCount ?? 0,
     },
     {
       id: "events",
       header: "Bu ay olay",
       hideable: false,
       align: "end",
+      value: (o) => o.monthEvents,
       cell: (o) => formatCompact(o.monthEvents),
     },
     {
@@ -209,6 +211,7 @@ function organizationColumns(onPlan: (org: AdminOrganization) => void): DataColu
       header: "Son olay",
       hideable: false,
       align: "end",
+      value: (o) => toDate(o.lastEventAt),
       cell: (o) => <RelativeTime value={o.lastEventAt} className="text-muted-foreground" />,
     },
     {
@@ -249,12 +252,11 @@ function Organizations() {
         error={q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : undefined}
         empty={<EmptyState title="Organizasyon bulunamadı">Aramayı değiştirin.</EmptyState>}
         toolbar={
-          <SearchInput
+          <ListSearch
             value={query}
-            onValueChange={setQuery}
+            onChange={setQuery}
             placeholder="Ad ya da kısa ad"
-            aria-label="Organizasyon ara"
-            className="w-full sm:w-72"
+            label="Organizasyon ara"
           />
         }
       />
@@ -297,7 +299,7 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
           <DialogDescription>Boş ya da 0 bırakılan sınırlar uygulanmaz.</DialogDescription>
         </DialogHeader>
         <form
-          className="grid gap-4"
+          className="grid gap-(--form-gap)"
           onSubmit={(e) => {
             e.preventDefault();
             update.mutate({
@@ -367,7 +369,7 @@ function PlanDialog({ org, onClose }: { org: AdminOrganization; onClose: () => v
             <Button type="button" variant="ghost" onClick={onClose}>
               Vazgeç
             </Button>
-            <Button type="submit" disabled={update.isPending}>
+            <Button type="submit" loading={update.isPending} loadingText="Kaydediliyor…">
               Kaydet
             </Button>
           </DialogFooter>
@@ -436,6 +438,7 @@ function Users() {
       id: "user",
       header: "Kullanıcı",
       hideable: false,
+      value: (u) => u.user?.email,
       cell: (u) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <UserAvatar name={u.user?.name || u.user?.email || ""} src={u.user?.avatarUrl} />
@@ -450,6 +453,14 @@ function Users() {
       id: "state",
       header: "Durum",
       hideable: false,
+      exportValue: (u) =>
+        [
+          u.disabled ? "Devre dışı" : "Etkin",
+          u.user?.superadmin && "Sunucu yöneticisi",
+          u.user?.twoFactorEnabled && "İki adımlı doğrulama",
+        ]
+          .filter(Boolean)
+          .join(", "),
       cell: (u) => (
         <span className="flex flex-wrap gap-1.5">
           {u.disabled ? <Badge variant="danger">Devre dışı</Badge> : null}
@@ -466,13 +477,14 @@ function Users() {
       header: "Organizasyon",
       hideable: false,
       align: "end",
-      cell: (u) => formatNumber(u.organizationCount),
+      value: (u) => u.organizationCount,
     },
     {
       id: "login",
       header: "Son giriş",
       hideable: false,
       align: "end",
+      value: (u) => toDate(u.lastLoginAt),
       cell: (u) => (
         <span className="text-muted-foreground">
           {u.lastLoginAt ? <RelativeTime value={u.lastLoginAt} /> : "hiç"}
@@ -547,12 +559,11 @@ function Users() {
         error={q.error ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : undefined}
         empty={<EmptyState title="Kullanıcı bulunamadı">Aramayı değiştirin.</EmptyState>}
         toolbar={
-          <SearchInput
+          <ListSearch
             value={query}
-            onValueChange={setQuery}
+            onChange={setQuery}
             placeholder="E-posta ya da ad"
-            aria-label="Kullanıcı ara"
-            className="w-full sm:w-72"
+            label="Kullanıcı ara"
           />
         }
       />
@@ -605,6 +616,14 @@ function InstanceAudit() {
       onRetry={() => void q.refetch()}
       onMore={q.hasNextPage ? () => void q.fetchNextPage() : undefined}
       loadingMore={q.isFetchingNextPage}
+      loadPage={async (pageToken, signal) =>
+        (
+          await baseTransport.unary(AdminService.method.listInstanceAuditLog, signal, undefined, undefined, {
+            pageSize: 100,
+            pageToken,
+          })
+        ).message
+      }
       empty="Girişler, başarısız giriş denemeleri, hesap güvenliği değişiklikleri, sunucu yönetimi ve komut satırı işlemleri burada görünür."
     />
   );

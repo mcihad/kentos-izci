@@ -1,31 +1,106 @@
 import { useQuery } from "@connectrpc/connect-query";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
 import { PageAction } from "@kentos/components/layout/page";
-import { cn } from "@kentos/components/lib/utils";
+import { filterRows } from "@kentos/components/lib/foreign-key";
 import { Button } from "@kentos/components/ui/button";
-import { Skeleton } from "@kentos/components/ui/skeleton";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BoxesIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
+import { ListSearch } from "@/components/app/filters";
 import { gutter, Page } from "@/components/app/page";
 import { Sparkline } from "@/components/charts/sparkline";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
 import { NewProjectDialog } from "@/components/project/new-project";
-import { ProjectService } from "@/gen/izci/api/v1/project_pb";
-import { formatCompact, formatNumber } from "@/lib/format";
+import { type Project, ProjectService } from "@/gen/izci/api/v1/project_pb";
+import { formatCompact, toDate } from "@/lib/format";
 import { platformLabel } from "@/lib/labels";
 import { useOrg } from "@/lib/org";
 import { canAdmin } from "@/lib/session";
 
 export const Route = createFileRoute("/o/$org/projects/")({
+  validateSearch: (s: Record<string, unknown>): { q?: string } => ({
+    q: typeof s.q === "string" && s.q ? s.q : undefined,
+  }),
   component: ProjectsPage,
 });
 
+const repositoryOf = (p: Project) => (p.repository ? `${p.repository.owner}/${p.repository.name}` : "");
+
+const columns: DataColumn<Project>[] = [
+  {
+    id: "name",
+    header: "Proje",
+    hideable: false,
+    sortable: true,
+    value: (p) => p.name,
+    cell: (p) => (
+      <>
+        <span className="block truncate">{p.name}</span>
+        <span className="block truncate font-mono font-normal text-muted-foreground text-xs">{p.slug}</span>
+      </>
+    ),
+  },
+  {
+    id: "platform",
+    header: "Platform",
+    sortable: true,
+    mobile: "trailing",
+    className: "text-muted-foreground",
+    value: (p) => platformLabel(p.platform),
+  },
+  {
+    id: "repository",
+    header: "Depo",
+    sortable: true,
+    className: "font-mono text-muted-foreground",
+    value: repositoryOf,
+  },
+  {
+    id: "trend",
+    header: "Son 24 saat",
+    mobile: "hidden",
+    cell: (p) => <Sparkline series={p.stats?.series24h} className="h-5 w-24" />,
+  },
+  {
+    id: "events",
+    header: "Olay (24 sa)",
+    sortable: true,
+    align: "end",
+    value: (p) => p.stats?.events24h ?? 0n,
+    cell: (p) => formatCompact(p.stats?.events24h ?? 0n),
+  },
+  {
+    id: "open",
+    header: "Açık hata",
+    sortable: true,
+    align: "end",
+    value: (p) => p.stats?.unresolvedIssues ?? 0,
+  },
+  {
+    id: "last",
+    header: "Son olay",
+    sortable: true,
+    align: "end",
+    value: (p) => toDate(p.stats?.lastEventAt),
+    cell: (p) => (
+      <span className="text-muted-foreground">
+        {p.stats?.lastEventAt ? <RelativeTime value={p.stats.lastEventAt} /> : "henüz yok"}
+      </span>
+    ),
+  },
+];
+
 function ProjectsPage() {
   const org = useOrg();
+  const { q = "" } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const projects = useQuery(ProjectService.method.listProjects, {});
   const [creating, setCreating] = useState(false);
-  const list = projects.data?.projects ?? [];
+  const all = projects.data?.projects ?? [];
+  const rows = filterRows(all, q, (p) =>
+    [p.name, p.slug, platformLabel(p.platform), repositoryOf(p)].join(" "),
+  );
 
   return (
     <Page
@@ -44,81 +119,57 @@ function ProjectsPage() {
         ) : null
       }
     >
-      {projects.isPending ? (
-        <div className={cn("space-y-2", gutter)}>
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-        </div>
-      ) : projects.error ? (
-        <ErrorState error={projects.error} onRetry={() => void projects.refetch()} />
-      ) : list.length === 0 ? (
-        <EmptyState
-          icon={BoxesIcon}
-          className="card mx-4 md:mx-(--gutter)"
-          title="Henüz proje yok"
-          action={
-            canAdmin(org.role) ? (
-              <Button size="sm" onClick={() => setCreating(true)}>
-                İlk projeyi oluştur
-              </Button>
-            ) : null
+      <div className={gutter}>
+        <DataTable
+          caption="Projeler"
+          className="max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0"
+          columns={columns}
+          rows={rows}
+          getRowId={(p) => p.id}
+          itemLabel="proje"
+          mobileSkipEmpty
+          loading={projects.isPending}
+          error={
+            projects.error ? (
+              <ErrorState error={projects.error} onRetry={() => void projects.refetch()} />
+            ) : undefined
           }
-        >
-          Hata göndermek istediğiniz her uygulama için bir proje oluşturun.
-        </EmptyState>
-      ) : (
-        <div className={gutter}>
-          <ul className="card divide-y overflow-hidden max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
-            {list.map((p) => (
-              <li
-                key={p.id}
-                className="relative transition-colors duration-(--duration-fast) hover:bg-(--table-row-hover)"
+          empty={
+            q ? (
+              <EmptyState title="Eşleşen proje yok">
+                Farklı bir ad, kısa ad ya da platform deneyin.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                icon={BoxesIcon}
+                title="Henüz proje yok"
+                action={
+                  canAdmin(org.role) ? (
+                    <Button size="sm" onClick={() => setCreating(true)}>
+                      İlk projeyi oluştur
+                    </Button>
+                  ) : null
+                }
               >
-                <div className="flex items-center gap-4 px-(--card-p) py-3.5">
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      to="/o/$org/projects/$slug"
-                      params={{ org: org.slug, slug: p.slug }}
-                      className="font-medium text-md after:absolute after:inset-0"
-                    >
-                      {p.name}
-                    </Link>
-                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-                      <span className="font-mono">{p.slug}</span>
-                      <span>{platformLabel(p.platform)}</span>
-                      <span>
-                        {p.stats?.lastEventAt ? (
-                          <>
-                            Son olay <RelativeTime value={p.stats.lastEventAt} />
-                          </>
-                        ) : (
-                          "Henüz olay gelmedi"
-                        )}
-                      </span>
-                      {p.repository ? (
-                        <span className="font-mono">
-                          {p.repository.owner}/{p.repository.name}
-                        </span>
-                      ) : null}
-                    </p>
-                  </div>
-                  <Sparkline series={p.stats?.series24h} className="hidden h-6 w-28 sm:block" />
-                  <div className="w-16 text-right">
-                    <p className="font-medium text-md tabular">{formatCompact(p.stats?.events24h ?? 0n)}</p>
-                    <p className="text-xs text-muted-foreground">olay, 24 sa</p>
-                  </div>
-                  <div className="w-16 text-right">
-                    <p className="font-medium text-md tabular">
-                      {formatNumber(p.stats?.unresolvedIssues ?? 0)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">açık hata</p>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+                Hata göndermek istediğiniz her uygulama için bir proje oluşturun.
+              </EmptyState>
+            )
+          }
+          renderLink={(p, props) => (
+            <Link to="/o/$org/projects/$slug" params={{ org: org.slug, slug: p.slug }} {...props} />
+          )}
+          toolbar={
+            all.length > 0 ? (
+              <ListSearch
+                value={q}
+                onChange={(v) => void navigate({ search: { q: v || undefined }, replace: true })}
+                placeholder="Ad, kısa ad ya da platform"
+                label="Proje ara"
+              />
+            ) : undefined
+          }
+        />
+      </div>
       <NewProjectDialog open={creating} onOpenChange={setCreating} />
     </Page>
   );

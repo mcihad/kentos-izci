@@ -1,3 +1,4 @@
+import { ConnectionBanner } from "@kentos/components/common/connection-banner";
 import {
   AppShellActions,
   AppShellBrand,
@@ -38,6 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <Shell sidebarStorageKey="izci-sidebar">
       <AppSidebar />
+      <ConnectionBanner />
       <AppShellHeader>
         <AppShellMenuButton />
         <AppShellBrand logo={<Logo className="size-6" />} title={org.name} asChild>

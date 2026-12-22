@@ -23,7 +23,7 @@ import { Link } from "@tanstack/react-router";
 import { TriangleAlertIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { SettingsBody, SettingsForm, SettingsSection } from "@/components/app/settings";
+import { LeaveGuard, SettingsBody, SettingsForm, SettingsSection } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
 import { OrganizationService } from "@/gen/izci/api/v1/organization_pb";
 import {
@@ -234,6 +234,7 @@ function OwnershipForm({ project, ownership }: { project: Project; ownership: Ow
               >
                 Kuralları kaydet
               </Button>
+              <LeaveGuard when={rules !== ownership.rules} />
             </div>
           ) : null}
         </SettingsSection>

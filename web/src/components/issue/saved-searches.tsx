@@ -2,6 +2,8 @@ import { createConnectQueryKey, useMutation, useQuery, useTransport } from "@con
 import { ActionMenu, type MenuEntry } from "@kentos/components/common/action-menu";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field } from "@kentos/components/common/field";
+import { TableExport } from "@kentos/components/common/table-export";
+import type { TableFileValue } from "@kentos/components/lib/table-file";
 import { Button } from "@kentos/components/ui/button";
 import { Checkbox } from "@kentos/components/ui/checkbox";
 import {
@@ -15,15 +17,15 @@ import {
 import { Input } from "@kentos/components/ui/input";
 import { Label } from "@kentos/components/ui/label";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookmarkIcon, DownloadIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
+import { BookmarkIcon, PlusIcon, Trash2Icon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { IssueStatus, type StatsPeriod } from "@/gen/izci/api/v1/common_pb";
-import { IssueService, type IssueSort } from "@/gen/izci/api/v1/issue_pb";
+import { IssueService, type IssueSort, type IssueSummary } from "@/gen/izci/api/v1/issue_pb";
 import { type SavedSearch, ViewService } from "@/gen/izci/api/v1/view_pb";
-import { downloadText, toCsv } from "@/lib/csv";
 import { errorMessage, failWith } from "@/lib/errors";
-import { formatDateTime } from "@/lib/format";
+import { loadEveryPage, maxExportRows } from "@/lib/export";
+import { toDate } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 import { canWrite } from "@/lib/session";
 
@@ -150,7 +152,7 @@ function SaveSearchDialog({
           </DialogDescription>
         </DialogHeader>
         <form
-          className="grid gap-4"
+          className="grid gap-(--form-gap)"
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate({
@@ -195,7 +197,12 @@ function SaveSearchDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Vazgeç
             </Button>
-            <Button type="submit" disabled={save.isPending || !name.trim()}>
+            <Button
+              type="submit"
+              disabled={!name.trim()}
+              loading={save.isPending}
+              loadingText="Kaydediliyor…"
+            >
               Kaydet
             </Button>
           </DialogFooter>
@@ -211,76 +218,61 @@ const statusText: Record<number, string> = {
   [IssueStatus.IGNORED]: "Yoksayıldı",
 };
 
-/** Downloads up to 1000 issues of the search as CSV. */
-export function ExportCsvButton({ current }: { current: CurrentSearch }) {
+const statusWord = (s: IssueStatus) => statusText[s] ?? "";
+
+/** The columns of the exported issue list. */
+const exportColumns: [header: string, value: (i: IssueSummary) => TableFileValue][] = [
+  ["Kısa kimlik", (i) => i.shortId],
+  ["Başlık", (i) => i.title],
+  ["Proje", (i) => i.project?.name],
+  ["Durum", (i) => statusWord(i.status)],
+  ["Dönemdeki olay", (i) => i.periodCount],
+  ["Toplam olay", (i) => i.timesSeen],
+  ["Kullanıcı", (i) => i.usersCount],
+  ["Müşteri", (i) => i.customersCount],
+  ["Atanan", (i) => i.assignee?.email],
+  ["İlk görülme", (i) => toDate(i.firstSeen)],
+  ["Son görülme", (i) => toDate(i.lastSeen)],
+  ["Bağlantı", (i) => i.permalink],
+];
+
+/** Saves every issue of the search on screen as a file. */
+export function IssueExport({ current, count }: { current: CurrentSearch; count?: number }) {
   const transport = useTransport();
-  const [busy, setBusy] = useState(false);
-  const run = async () => {
-    setBusy(true);
-    try {
-      const rows: (string | number | bigint)[][] = [];
-      let pageToken = "";
-      do {
-        const res = await transport.unary(IssueService.method.listIssues, undefined, undefined, undefined, {
-          query: current.query,
-          sort: current.sort,
-          statsPeriod: current.period,
-          projects: current.projects,
-          pageSize: 100,
-          pageToken,
-        });
-        for (const i of res.message.issues) {
-          rows.push([
-            i.shortId,
-            i.title,
-            i.project?.name ?? "",
-            statusText[i.status] ?? "",
-            i.periodCount,
-            i.timesSeen,
-            i.usersCount,
-            i.customersCount,
-            i.assignee?.email ?? "",
-            formatDateTime(i.firstSeen),
-            formatDateTime(i.lastSeen),
-            i.permalink,
-          ]);
-        }
-        pageToken = res.message.nextPageToken;
-      } while (pageToken && rows.length < 1000);
-      const head = [
-        "Kısa kimlik",
-        "Başlık",
-        "Proje",
-        "Durum",
-        "Dönemdeki olay",
-        "Toplam olay",
-        "Kullanıcı",
-        "Müşteri",
-        "Atanan",
-        "İlk görülme",
-        "Son görülme",
-        "Bağlantı",
-      ];
-      downloadText(
-        `izci-hatalar-${new Date().toISOString().slice(0, 10)}.csv`,
-        toCsv(head, rows.slice(0, 1000)),
-      );
-    } catch (err) {
-      toast.error(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
-    <Button
-      size="sm"
-      variant="outline"
-      disabled={busy}
-      onClick={() => void run()}
-      aria-label="CSV olarak indir"
-    >
-      <DownloadIcon className="size-4" />
-      CSV
-    </Button>
+    <TableExport
+      title="Hatalar"
+      fileName="izci-hatalar"
+      columns={exportColumns.map(([header]) => header)}
+      disabled={count === 0}
+      scopes={[
+        {
+          id: "all",
+          label: "Tüm sonuçlar",
+          count,
+          limit: maxExportRows,
+          rows: async (load) => {
+            const issues = await loadEveryPage(load, async (pageToken, signal) => {
+              const { message } = await transport.unary(
+                IssueService.method.listIssues,
+                signal,
+                undefined,
+                undefined,
+                {
+                  query: current.query,
+                  sort: current.sort,
+                  statsPeriod: current.period,
+                  projects: current.projects,
+                  pageSize: 100,
+                  pageToken,
+                },
+              );
+              return { rows: message.issues, next: message.nextPageToken };
+            });
+            return issues.map((i) => exportColumns.map(([, value]) => value(i)));
+          },
+        },
+      ]}
+    />
   );
 }

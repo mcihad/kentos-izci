@@ -142,7 +142,7 @@ function DeleteProjectDialog({
     onSuccess: () => {
       toast.success(`${project.name} silindi`);
       void invalidate();
-      void navigate({ to: "/o/$org/projects", params: { org: org.slug } });
+      void navigate({ to: "/o/$org/projects", params: { org: org.slug }, ignoreBlocker: true });
     },
     onError: (err) => toast.error(errorMessage(err)),
   });

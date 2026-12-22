@@ -115,6 +115,8 @@ Bileşenler bir arama ifadesiyle ya da bir kayıtlı aramadan doldurulur, yukar�
 
 Grafiğin sayıları `IssueService.GetQueryStats` ile, kayıtlı aramalar ve panolar `ViewService` ile [Yönetim API'sinden](api/izci.api.v1.md) de okunup yazılabilir.
 
-## CSV olarak dışa aktarma
+## Dışa aktarma
 
-Hata listesindeki **CSV**, o anki aramanın (projeler, sıralama ve dönemle) en çok 1000 hatasını indirir: kısa kimlik, başlık, proje, durum, dönemdeki ve toplam olay, kullanıcı ve müşteri sayısı, atanan kişi, ilk ve son görülme, bağlantı. Dosya noktalı virgülle ayrılır ve Excel'in Türkçe ayarlarıyla doğrudan açılır.
+Hata listesindeki **Dışa aktar**, o anki aramanın (projeler, sıralama ve dönemle) en çok 10.000 hatasını Excel, OpenDocument (ODS), CSV ya da düz metin dosyası olarak indirir: kısa kimlik, başlık, proje, durum, dönemdeki ve toplam olay, kullanıcı ve müşteri sayısı, atanan kişi, ilk ve son görülme, bağlantı. CSV noktalı virgülle ayrılır ve Excel'in Türkçe ayarlarıyla doğrudan açılır.
+
+Projeler, müşteriler, hatanın olayları, izleyici çalışmaları, sürümler ve denetim kaydı tablolarının altında da aynı düğme vardır. Uzun listelerde ekranda yüklenmemiş satırlar da dosyaya girer (en çok 10.000).

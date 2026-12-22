@@ -144,7 +144,13 @@ export function FeedbackList({
         ))}
       </ul>
       {list.hasNextPage ? (
-        <Button variant="ghost" size="sm" className="mt-2" onClick={() => void list.fetchNextPage()}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="my-3"
+          loading={list.isFetchingNextPage}
+          onClick={() => void list.fetchNextPage()}
+        >
           Daha eski geri bildirimler
         </Button>
       ) : null}

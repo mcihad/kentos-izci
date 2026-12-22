@@ -114,7 +114,7 @@ export function StartRunDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Vazgeç
             </Button>
-            <Button type="submit" disabled={start.isPending}>
+            <Button type="submit" loading={start.isPending} loadingText="Başlatılıyor…">
               Analizi başlat
             </Button>
           </DialogFooter>

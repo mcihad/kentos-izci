@@ -7,6 +7,8 @@ import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
 import type { EventSummary } from "@/gen/izci/api/v1/event_pb";
 import { IssueService } from "@/gen/izci/api/v1/issue_pb";
+import { loadEveryPage, maxExportRows } from "@/lib/export";
+import { toDate } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 
 const columns: DataColumn<EventSummary>[] = [
@@ -14,6 +16,7 @@ const columns: DataColumn<EventSummary>[] = [
     id: "time",
     header: "Zaman",
     hideable: false,
+    value: (ev) => toDate(ev.receivedAt),
     cell: (ev) => <RelativeTime value={ev.receivedAt} className="whitespace-nowrap" />,
   },
   { id: "customer", header: "Müşteri", value: (ev) => ev.customer?.name || ev.customer?.key },
@@ -62,6 +65,21 @@ export function IssueEvents({ issueId, shortId }: { issueId: string; shortId: st
         onLoadMore={events.hasNextPage ? () => void events.fetchNextPage() : undefined}
         loadingMore={events.isFetchingNextPage}
         mobileSkipEmpty
+        exportable={{
+          fileName: `${shortId} olayları`,
+          loadAll: (load) =>
+            loadEveryPage(load, async (pageToken, signal) => {
+              const { message } = await org.transport.unary(
+                IssueService.method.listIssueEvents,
+                signal,
+                undefined,
+                undefined,
+                { issueId, query, pageSize: 100, pageToken },
+              );
+              return { rows: message.events, next: message.nextPageToken };
+            }),
+          maxRows: maxExportRows,
+        }}
         toolbar={
           <form
             onSubmit={(e) => {

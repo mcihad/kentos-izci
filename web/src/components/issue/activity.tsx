@@ -193,7 +193,13 @@ export function Activity({ issueId, writable }: { issueId: string; writable: boo
             <p className="text-muted-foreground text-xs">
               Bir üyeyi anmak için @ yazın; anılan üye bildirim alır ve hatayı takip eder.
             </p>
-            <Button type="submit" size="sm" disabled={!text.trim() || comment.isPending}>
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!text.trim()}
+              loading={comment.isPending}
+              loadingText="Ekleniyor…"
+            >
               Yorum ekle
             </Button>
           </div>

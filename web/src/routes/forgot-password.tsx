@@ -49,7 +49,7 @@ function ForgotPasswordPage() {
           </p>
         </div>
         <form
-          className="grid gap-4"
+          className="grid gap-(--form-gap)"
           onSubmit={(e) => {
             e.preventDefault();
             request.mutate({ email: email.trim() });

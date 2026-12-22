@@ -7,7 +7,7 @@ import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
 import { StatsPeriod } from "@/gen/izci/api/v1/common_pb";
 import { type Environment, type Project, ProjectService, type Release } from "@/gen/izci/api/v1/project_pb";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, toDate } from "@/lib/format";
 
 const periods = [
   { value: StatsPeriod.LAST_24_HOURS, label: "Son 24 saat" },
@@ -43,6 +43,7 @@ const columns: DataColumn<Release>[] = [
     id: "version",
     header: "Sürüm",
     hideable: false,
+    value: (r) => r.version,
     cell: (r) => (
       <span className="block font-mono text-sm [overflow-wrap:anywhere]">
         {r.version}
@@ -65,21 +66,22 @@ const columns: DataColumn<Release>[] = [
     header: "Yeni hata",
     hideable: false,
     align: "end",
-    cell: (r) => formatNumber(r.newIssues),
+    value: (r) => r.newIssues,
   },
   {
     id: "sessions",
     header: "Oturum",
     hideable: false,
     align: "end",
-    value: (r) => r.health && formatNumber(r.health.sessions),
+    value: (r) => r.health?.sessions,
   },
   {
     id: "adoption",
     header: "Benimsenme",
     hideable: false,
     align: "end",
-    value: (r) => r.health && `%${Math.round(r.health.adoption).toLocaleString("tr-TR")}`,
+    value: (r) => r.health && Math.round(r.health.adoption),
+    cell: (r) => (r.health ? `%${Math.round(r.health.adoption)}` : none),
   },
   {
     id: "crash-free-sessions",
@@ -128,6 +130,7 @@ const columns: DataColumn<Release>[] = [
     hideable: false,
     align: "end",
     mobile: "trailing",
+    value: (r) => toDate(r.firstSeen),
     cell: (r) => <RelativeTime value={r.firstSeen} className="text-muted-foreground" />,
   },
 ];
@@ -137,6 +140,7 @@ const environmentColumns: DataColumn<Environment>[] = [
     id: "name",
     header: "Ortam",
     hideable: false,
+    value: (e) => e.name,
     cell: (e) => <span className="font-mono text-sm">{e.name}</span>,
   },
   {
@@ -145,6 +149,7 @@ const environmentColumns: DataColumn<Environment>[] = [
     hideable: false,
     align: "end",
     mobile: "trailing",
+    value: (e) => toDate(e.lastSeen),
     cell: (e) => <RelativeTime value={e.lastSeen} className="text-muted-foreground" />,
   },
 ];
@@ -210,6 +215,7 @@ export function ProjectReleases({ project }: { project: Project }) {
           rows={envs.data?.environments ?? []}
           getRowId={(e) => e.name}
           itemLabel="ortam"
+          exportable={false}
           loading={envs.isPending}
           empty={<EmptyState title="Henüz ortam görülmedi" />}
         />

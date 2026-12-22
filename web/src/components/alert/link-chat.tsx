@@ -106,11 +106,11 @@ export function LinkChatDialog({
               >
                 botla özel sohbet
               </a>{" "}
-              açmanız yeterli. Kod <RelativeTime value={code.expiresAt} /> geçersiz olur.
+              açmanız yeterli. Kod <RelativeTime value={code.expiresAt} upcoming /> geçersiz olur.
             </li>
           </ol>
         ) : (
-          <div className="grid gap-4">
+          <div className="grid gap-(--form-gap)">
             <Field label="Bildirilecek projeler" htmlFor="link-project">
               <Select value={project} onValueChange={setProject}>
                 <SelectTrigger id="link-project" className="w-full">
@@ -138,7 +138,8 @@ export function LinkChatDialog({
                 Vazgeç
               </Button>
               <Button
-                disabled={create.isPending}
+                loading={create.isPending}
+                loadingText="Oluşturuluyor…"
                 onClick={() => create.mutate({ project: project === "*" ? "" : project })}
               >
                 Bağlantı kodu oluştur

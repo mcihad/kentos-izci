@@ -128,7 +128,7 @@ export function Tokens() {
                     )}
                     {t.expiresAt ? (
                       <>
-                        , <RelativeTime value={t.expiresAt} /> sona eriyor
+                        , <RelativeTime value={t.expiresAt} upcoming /> sona eriyor
                       </>
                     ) : null}
                   </>
@@ -211,7 +211,7 @@ function CreateTokenDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                 Anahtar yalnızca şimdi gösterilir. MCP istemcinize eklemek için komutu kullanabilirsiniz.
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-4">
+            <div className="grid gap-(--form-gap)">
               <SecretValue value={created.secret} />
               <div className="grid gap-1.5">
                 <p className="font-medium text-sm">Claude Code</p>
@@ -275,7 +275,7 @@ function CreateTokenDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               <DialogDescription>Anahtara yalnızca ihtiyaç duyduğu yetkileri verin.</DialogDescription>
             </DialogHeader>
             <form
-              className="grid gap-4"
+              className="grid gap-(--form-gap)"
               onSubmit={(e) => {
                 e.preventDefault();
                 const scopes = [TokenScope.READ];
@@ -362,7 +362,7 @@ function CreateTokenDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                 <Button type="button" variant="ghost" onClick={() => close(false)}>
                   Vazgeç
                 </Button>
-                <Button type="submit" disabled={createToken.isPending}>
+                <Button type="submit" loading={createToken.isPending} loadingText="Oluşturuluyor…">
                   Anahtarı oluştur
                 </Button>
               </DialogFooter>

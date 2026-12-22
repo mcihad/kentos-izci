@@ -1,6 +1,8 @@
 import { FormActions, FormLayout, FormSection } from "@kentos/components/common/form-layout";
+import { UnsavedChangesDialog, useUnsavedChanges } from "@kentos/components/common/unsaved-changes";
 import { cn } from "@kentos/components/lib/utils";
 import { Button } from "@kentos/components/ui/button";
+import { useBlocker } from "@tanstack/react-router";
 import {
   type ComponentProps,
   createContext,
@@ -57,9 +59,22 @@ export function SettingsSection(props: Omit<ComponentProps<typeof FormSection>, 
   return <FormSection heading="start" showState={false} {...props} />;
 }
 
+/** While `when`, asks before the tab or the page is left with what was not saved. */
+export function LeaveGuard({ when }: { when: boolean }) {
+  const { confirmLeave, dialogProps } = useUnsavedChanges(when);
+  // The kit's guard has its own prompt for closing the browser tab.
+  useBlocker({
+    disabled: !when,
+    enableBeforeUnload: false,
+    shouldBlockFn: async () => !(await confirmLeave()),
+  });
+  return <UnsavedChangesDialog {...dialogProps} />;
+}
+
 /**
  * The save button of a `SettingsForm`: at its end, and once something has
- * changed a bar that stays in sight while a long form scrolls.
+ * changed a bar that stays in sight while a long form scrolls. Leaving the
+ * tab or the page then asks first.
  */
 export function SettingsSave({
   mutation: { isPending, isSuccess, submittedAt },
@@ -89,6 +104,7 @@ export function SettingsSave({
       <Button type="submit" loading={isPending} loadingText="Kaydediliyor…">
         {children}
       </Button>
+      <LeaveGuard when={changed} />
     </FormActions>
   );
 }

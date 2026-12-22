@@ -161,7 +161,7 @@ function SetupPage() {
           ))}
         </ol>
 
-        <form className="grid gap-4" onSubmit={next}>
+        <form className="grid gap-(--form-gap)" onSubmit={next}>
           {step === 0 ? (
             <>
               <Field

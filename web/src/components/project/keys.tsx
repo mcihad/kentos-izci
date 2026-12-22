@@ -254,7 +254,7 @@ function CreateKeyDialog({
               <DialogDescription>{project.name} projesine olay göndermek için.</DialogDescription>
             </DialogHeader>
             <form
-              className="grid gap-4"
+              className="grid gap-(--form-gap)"
               onSubmit={(e) => {
                 e.preventDefault();
                 create.mutate({
@@ -327,7 +327,7 @@ function CreateKeyDialog({
                 <Button type="button" variant="ghost" onClick={() => close(false)}>
                   Vazgeç
                 </Button>
-                <Button type="submit" disabled={create.isPending}>
+                <Button type="submit" loading={create.isPending} loadingText="Oluşturuluyor…">
                   Anahtarı oluştur
                 </Button>
               </DialogFooter>

@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@connectrpc/connect-query";
+import { AiDisclosure } from "@kentos/components/common/ai-disclosure";
 import { SplitButton } from "@kentos/components/common/button-group";
 import { cn } from "@kentos/components/lib/utils";
 import { Alert, AlertDescription, AlertTitle } from "@kentos/components/ui/alert";
@@ -150,6 +151,7 @@ function ResultSummary({ run }: { run: AiRun }) {
           <p className="text-md leading-relaxed [overflow-wrap:anywhere]">{r.rootCause}</p>
         </div>
       ) : null}
+      <AiDisclosure variant="note" />
     </div>
   );
 }
@@ -363,7 +365,8 @@ export function RunView({
           <Button
             variant="outline"
             size="sm"
-            disabled={cancel.isPending}
+            loading={cancel.isPending}
+            loadingText="Durduruluyor…"
             onClick={() => cancel.mutate({ id: run.id })}
           >
             <CircleStopIcon className="size-4" />

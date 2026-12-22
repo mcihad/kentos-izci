@@ -32,7 +32,7 @@ export function CreateOrganizationForm({ onDone }: { onDone?: () => void }) {
 
   return (
     <form
-      className="grid gap-4"
+      className="grid gap-(--form-gap)"
       onSubmit={(e) => {
         e.preventDefault();
         create.mutate({ name, slug });

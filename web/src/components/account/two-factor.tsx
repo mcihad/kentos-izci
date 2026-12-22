@@ -98,7 +98,7 @@ export function TwoFactorSetup({ onEnabled }: { onEnabled: (codes: string[]) => 
   if (!begin.data) {
     return (
       <div>
-        <Button onClick={() => begin.mutate({})} disabled={begin.isPending}>
+        <Button onClick={() => begin.mutate({})} loading={begin.isPending}>
           İki adımlı doğrulamayı aç
         </Button>
       </div>
@@ -176,7 +176,7 @@ export function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () =
     URL.revokeObjectURL(url);
   };
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-(--form-gap)">
       <div>
         <h3 className="font-semibold text-md">Kurtarma kodlarınızı saklayın</h3>
         <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">
@@ -360,7 +360,7 @@ function ConfirmDialog({
           </DialogDescription>
         </DialogHeader>
         <form
-          className="grid gap-4"
+          className="grid gap-(--form-gap)"
           onSubmit={(e) => {
             e.preventDefault();
             const m = { code: code.trim() };

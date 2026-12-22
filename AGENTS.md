@@ -224,14 +224,20 @@ A change is done when:
   the same on every page. Rows people compare, sort or page through are a
   `DataTable` (`manual` + `onLoadMore` for cursor lists, `renderLink` when a
   row opens a page, `flush` inside a `Section bleed`). A few records that need
-  no columns (keys, members, rules, sessions) are a `RecordList`. The fields
+  no columns (keys, members, rules, sessions) are a `RecordList`. Tables can
+  be exported: give a column whose cell is not plain text an `exportValue`,
+  a cursor list `exportable={{ loadAll, maxRows }}` built on `loadEveryPage`
+  (`lib/export.ts`), and a small summary table `exportable={false}`. A list
+  with only a search box uses `ListSearch` (`components/app/filters.tsx`). The fields
   of one record are a `DescriptionList`. Figures are a `StatStrip`. A warning
   or an error in the page is an `Alert`. Issue rows, monitor rows and the
   trail are izci's own.
 - **Settings tabs:** built from `components/app/settings.tsx`. A form is a
   `SettingsForm` of `SettingsSection`s (title and help at the start, fields
   beside them) that ends in `SettingsSave mutation={…}`: the bar floats only
-  while there are unsaved changes. A tab with a table starts with `TabHeader`.
+  while there are unsaved changes, and leaving the tab then asks first. A form
+  with its own save button renders `LeaveGuard`; a redirect that must not ask
+  (the record is gone) passes `ignoreBlocker`. A tab with a table starts with `TabHeader`.
 - **Menus:** `ActionMenu` (or `SplitButton`) from the kit, never the raw
   dropdown: it opens as a bottom sheet on phones. Pass `renderLink` for
   entries that go to a page, `media` for an avatar, `checked` for the current

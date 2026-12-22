@@ -85,7 +85,7 @@ function ReauthForm({ onClose }: { onClose: (ok: boolean) => void }) {
         </DialogDescription>
       </DialogHeader>
       <form
-        className="grid gap-4"
+        className="grid gap-(--form-gap)"
         onSubmit={(e) => {
           e.preventDefault();
           reauth.mutate(method === "password" ? { password } : { code: code.trim() });

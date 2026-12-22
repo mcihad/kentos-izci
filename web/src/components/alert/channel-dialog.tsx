@@ -29,11 +29,7 @@ import { errorMessage, integrationMessage } from "@/lib/errors";
 
 /** Channel kinds created with a form (Telegram chats are linked instead). */
 export type FormKind =
-  | ChannelKind.EMAIL
-  | ChannelKind.SLACK
-  | ChannelKind.TEAMS
-  | ChannelKind.WEBHOOK
-  | ChannelKind.JIRA;
+  ChannelKind.EMAIL | ChannelKind.SLACK | ChannelKind.TEAMS | ChannelKind.WEBHOOK | ChannelKind.JIRA;
 
 const copy: Record<FormKind, { title: string; description: string; name: string }> = {
   [ChannelKind.EMAIL]: {
@@ -234,7 +230,7 @@ export function ChannelDialog({
               <DialogDescription>{c.description}</DialogDescription>
             </DialogHeader>
             <form
-              className="grid gap-4"
+              className="grid gap-(--form-gap)"
               onSubmit={(e) => {
                 e.preventDefault();
                 submit();

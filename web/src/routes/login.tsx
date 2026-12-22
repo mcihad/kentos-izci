@@ -126,7 +126,7 @@ function LoginPage() {
 
         {passwordLogin ? (
           <form
-            className="grid gap-4"
+            className="grid gap-(--form-gap)"
             onSubmit={(e) => {
               e.preventDefault();
               login.mutate({ email, password });
@@ -218,7 +218,7 @@ function SecondStep({
         </p>
       </div>
       <form
-        className="grid gap-4"
+        className="grid gap-(--form-gap)"
         onSubmit={(e) => {
           e.preventDefault();
           submit(code);

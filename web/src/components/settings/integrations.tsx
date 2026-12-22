@@ -302,7 +302,7 @@ function ConnectTokenDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Vazgeç
             </Button>
-            <Button type="submit" disabled={connect.isPending}>
+            <Button type="submit" loading={connect.isPending} loadingText="Doğrulanıyor…">
               Doğrula ve bağla
             </Button>
           </DialogFooter>

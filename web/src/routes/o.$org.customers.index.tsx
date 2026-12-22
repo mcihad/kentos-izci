@@ -1,18 +1,17 @@
 import { useInfiniteQuery } from "@connectrpc/connect-query";
 import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
-import { SearchInput } from "@kentos/components/common/input-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kentos/components/ui/select";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDownWideNarrowIcon, Building2Icon } from "lucide-react";
-import { useEffect, useState } from "react";
-import { PeriodSelect, parsePeriod } from "@/components/app/filters";
+import { ListSearch, PeriodSelect, parsePeriod } from "@/components/app/filters";
 import { gutter, Page } from "@/components/app/page";
 import { Sparkline } from "@/components/charts/sparkline";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
-import { HealthLabel } from "@/components/customer/health";
+import { HealthLabel, healthLabels } from "@/components/customer/health";
 import { CustomerService, CustomerSort, type CustomerSummary } from "@/gen/izci/api/v1/customer_pb";
-import { formatCompact, formatNumber } from "@/lib/format";
+import { loadEveryPage, maxExportRows } from "@/lib/export";
+import { formatCompact, toDate } from "@/lib/format";
 import { useOrg } from "@/lib/org";
 
 // Plain keys for URL validation: route definitions stay in the entry chunk,
@@ -42,6 +41,7 @@ const columns: DataColumn<CustomerSummary>[] = [
     id: "name",
     header: "Müşteri",
     hideable: false,
+    value: (c) => c.customer?.name || c.customer?.key,
     cell: (c) => (
       <>
         <span className="block truncate">{c.customer?.name || c.customer?.key}</span>
@@ -55,6 +55,7 @@ const columns: DataColumn<CustomerSummary>[] = [
     id: "health",
     header: "Durum",
     mobile: "trailing",
+    exportValue: (c) => healthLabels[c.health].label,
     cell: (c) => <HealthLabel health={c.health} />,
   },
   {
@@ -63,14 +64,21 @@ const columns: DataColumn<CustomerSummary>[] = [
     mobile: "hidden",
     cell: (c) => <Sparkline series={c.series} className="h-5 w-24" />,
   },
-  { id: "events", header: "Olay", align: "end", value: (c) => formatCompact(c.periodEvents) },
-  { id: "open", header: "Açık hata", align: "end", value: (c) => formatNumber(c.unresolvedIssues) },
-  { id: "new", header: "Yeni", align: "end", value: (c) => formatNumber(c.newIssues) },
-  { id: "projects", header: "Proje", align: "end", value: (c) => formatNumber(c.affectedProjects) },
+  {
+    id: "events",
+    header: "Olay",
+    align: "end",
+    value: (c) => c.periodEvents,
+    cell: (c) => formatCompact(c.periodEvents),
+  },
+  { id: "open", header: "Açık hata", align: "end", value: (c) => c.unresolvedIssues },
+  { id: "new", header: "Yeni", align: "end", value: (c) => c.newIssues },
+  { id: "projects", header: "Proje", align: "end", value: (c) => c.affectedProjects },
   {
     id: "seen",
     header: "Son görülme",
     align: "end",
+    value: (c) => toDate(c.customer?.lastSeen),
     cell: (c) => <RelativeTime value={c.customer?.lastSeen} className="text-muted-foreground" />,
   },
 ];
@@ -81,11 +89,10 @@ function CustomersPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const period = parsePeriod(search.period, "7d");
   const sort = search.sort ?? "events";
-  const [text, setText] = useState(search.query ?? "");
-  useEffect(() => setText(search.query ?? ""), [search.query]);
+  const filter = { query: search.query ?? "", period: period.value, sort: sorts[sort].value };
   const list = useInfiniteQuery(
     CustomerService.method.listCustomers,
-    { query: search.query ?? "", period: period.value, sort: sorts[sort].value, pageSize: 50, pageToken: "" },
+    { ...filter, pageSize: 50, pageToken: "" },
     { pageParamKey: "pageToken", getNextPageParam: (last) => last.nextPageToken || undefined },
   );
   const rows = list.data?.pages.flatMap((p) => p.customers) ?? [];
@@ -123,6 +130,20 @@ function CustomersPage() {
           }
           onLoadMore={list.hasNextPage ? () => void list.fetchNextPage() : undefined}
           loadingMore={list.isFetchingNextPage}
+          exportable={{
+            loadAll: (load) =>
+              loadEveryPage(load, async (pageToken, signal) => {
+                const { message } = await org.transport.unary(
+                  CustomerService.method.listCustomers,
+                  signal,
+                  undefined,
+                  undefined,
+                  { ...filter, pageSize: 100, pageToken },
+                );
+                return { rows: message.customers, next: message.nextPageToken };
+              }),
+            maxRows: maxExportRows,
+          }}
           renderLink={(c, props) => (
             <Link
               to="/o/$org/customers/$key"
@@ -131,25 +152,12 @@ function CustomersPage() {
             />
           )}
           toolbar={
-            <div className="flex flex-wrap items-center gap-2">
-              <form
-                className="min-w-0 max-sm:w-full sm:max-w-md sm:flex-1"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setSearch({ query: text.trim() || undefined });
-                }}
-              >
-                <SearchInput
-                  value={text}
-                  onValueChange={(v) => {
-                    setText(v);
-                    if (v === "") setSearch({ query: undefined });
-                  }}
-                  onBlur={() => setSearch({ query: text.trim() || undefined })}
-                  placeholder="Müşteri adı ya da anahtarı"
-                  aria-label="Müşteri ara"
-                />
-              </form>
+            <ListSearch
+              value={search.query ?? ""}
+              onChange={(q) => setSearch({ query: q || undefined })}
+              placeholder="Müşteri adı ya da anahtarı"
+              label="Müşteri ara"
+            >
               <Select
                 value={sort}
                 onValueChange={(v) => setSearch({ sort: v === "events" ? undefined : (v as SortKey) })}
@@ -170,7 +178,7 @@ function CustomersPage() {
                 value={period.key}
                 onChange={(k) => setSearch({ period: k === "7d" ? undefined : k })}
               />
-            </div>
+            </ListSearch>
           }
         />
       </div>

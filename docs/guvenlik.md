@@ -104,7 +104,7 @@ Güvenliği etkileyen her işlem kimin, ne zaman, hangi adresten yaptığıyla k
 - **Organizasyonun kaydı** (**Organizasyon ayarları › Denetim kaydı**, yöneticiler): anahtarlar, üyeler, roller, kanallar, kurallar, projeler, entegrasyonlar, ayarlar, birleştirme ve silmeler, kişisel veri talepleri; üyelerin hesap güvenliği değişiklikleri (parola değişikliği ve sıfırlaması, iki adımlı doğrulama, erişim anahtarları, hesap silme); sunucu yöneticisinin **üyesi olmadığı** organizasyona girmesi (aynı kişi için saatte bir kayıt).
 - **Sunucunun güvenlik kaydı** (**Sunucu yönetimi › Güvenlik kaydı**, sunucu yöneticileri): girişler (yöntem ve cihazla), başarısız girişler ve nedenleri (hatalı parola, devre dışı hesap, çok fazla deneme, hatalı doğrulama kodu), çıkışlar, parola sıfırlama istekleri, hesap güvenliği değişiklikleri, kullanıcı yönetimi ve komut satırı işlemleri. `izci user create`, `reset-password`, `reset-2fa`, `superadmin` ve `izci secrets rotate` kayda komutu çalıştıran işletim sistemi kullanıcısı ve makine adıyla yazılır; hesap güvenliğini değiştirenler kişinin organizasyonlarının kaydına da düşer.
 
-Girişler ve başarısız girişler iki yıl (ya da daha uzunsa `RETENTION_DAYS`) tutulur; diğer kayıtlar organizasyonla birlikte silinene kadar kalır.
+Girişler ve başarısız girişler iki yıl (ya da daha uzunsa `RETENTION_DAYS`) tutulur; diğer kayıtlar organizasyonla birlikte silinene kadar kalır. İki kaydın tablosu da **Dışa aktar** ile dosyaya indirilebilir (en çok 10.000 satır).
 
 ### SIEM aktarımı
 

@@ -18,9 +18,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@kentos/components/ui/skeleton";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IssueRow } from "@/components/issue/issue-row";
-import { StatsPeriod } from "@/gen/izci/api/v1/common_pb";
+import { type Series, StatsPeriod } from "@/gen/izci/api/v1/common_pb";
 import { IssueService, IssueSort } from "@/gen/izci/api/v1/issue_pb";
 import {
   type DashboardWidget,
@@ -105,7 +105,7 @@ export function Widget({
           </div>
         ) : null}
       </header>
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
         {widget.kind === DashboardWidgetKind.CHART ? (
           <ChartBody widget={widget} period={period} />
         ) : (
@@ -140,7 +140,7 @@ function ChartBody({ widget, period }: { widget: DashboardWidget; period: StatsP
   if (q.error) return <p className="px-4 py-6 text-destructive text-sm">{errorMessage(q.error)}</p>;
   const s = q.data;
   return (
-    <div className="grid gap-3 px-4 py-4">
+    <div className="flex flex-1 flex-col gap-3 px-4 py-4">
       <dl className="flex gap-8">
         <div>
           <dt className="text-muted-foreground text-xs">Hata</dt>
@@ -154,11 +154,35 @@ function ChartBody({ widget, period }: { widget: DashboardWidget; period: StatsP
           <dd className="font-semibold text-2xl tabular">{formatCompact(s.events)}</dd>
         </div>
       </dl>
-      <StackedBars
-        height={120}
-        step={seriesStep(s.series)}
-        layers={[{ key: "events", label: "Olay", color: "var(--primary)", points: seriesPoints(s.series) }]}
-      />
+      <FillingBars series={s.series} />
+    </div>
+  );
+}
+
+const minChartHeight = 120;
+
+/** The bars as tall as the card: beside a list the chart takes the row's height instead of leaving it empty. */
+function FillingBars({ series }: { series: Series | undefined }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setHeight(Math.floor(entry?.contentRect.height ?? 0)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    // The chart lies over the box, so its own height never holds the box open.
+    <div ref={box} className="relative flex-1" style={{ minHeight: minChartHeight }}>
+      {height > 0 ? (
+        <StackedBars
+          className="absolute inset-x-0 top-0"
+          height={Math.max(minChartHeight, height)}
+          step={seriesStep(series)}
+          layers={[{ key: "events", label: "Olay", color: "var(--primary)", points: seriesPoints(series) }]}
+        />
+      ) : null}
     </div>
   );
 }
@@ -211,7 +235,7 @@ export function AddWidgetDialog({
           <DialogDescription>Bir aramayı grafik ya da hata listesi olarak gösterin.</DialogDescription>
         </DialogHeader>
         <form
-          className="grid gap-4"
+          className="grid gap-(--form-gap)"
           onSubmit={(e) => {
             e.preventDefault();
             onAdd(

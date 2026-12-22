@@ -4,6 +4,8 @@ import { TabHeader } from "@/components/app/settings";
 import { RelativeTime } from "@/components/common/relative-time";
 import { EmptyState, ErrorState } from "@/components/common/states";
 import type { AuditLogEntry } from "@/gen/izci/api/v1/organization_pb";
+import { loadEveryPage, maxExportRows } from "@/lib/export";
+import { toDate } from "@/lib/format";
 
 const actionLabels: Record<string, string> = {
   "alert_rule.create": "Uyarı kuralı oluşturdu",
@@ -106,6 +108,7 @@ const columns: DataColumn<AuditLogEntry>[] = [
     id: "action",
     header: "İşlem",
     hideable: false,
+    value: (e) => [actionLabels[e.action] ?? e.action, details(e)].filter(Boolean).join(": "),
     cell: (e) => (
       <>
         {actionLabels[e.action] ?? e.action}
@@ -144,6 +147,7 @@ const columns: DataColumn<AuditLogEntry>[] = [
     hideable: false,
     align: "end",
     mobile: "trailing",
+    value: (e) => toDate(e.createdAt),
     cell: (e) => <RelativeTime value={e.createdAt} className="text-muted-foreground" />,
   },
 ];
@@ -158,6 +162,7 @@ export function AuditEntries({
   onRetry,
   onMore,
   loadingMore,
+  loadPage,
   empty,
 }: {
   title: string;
@@ -169,6 +174,11 @@ export function AuditEntries({
   /** Loads older entries; missing on the last page. */
   onMore?: () => void;
   loadingMore: boolean;
+  /** Reads one page of the whole log, for the exported file. */
+  loadPage: (
+    pageToken: string,
+    signal: AbortSignal,
+  ) => Promise<{ entries: AuditLogEntry[]; nextPageToken: string }>;
   empty: ReactNode;
 }) {
   return (
@@ -186,6 +196,14 @@ export function AuditEntries({
         empty={<EmptyState title="Henüz kayıt yok">{empty}</EmptyState>}
         onLoadMore={onMore}
         loadingMore={loadingMore}
+        exportable={{
+          loadAll: (load) =>
+            loadEveryPage(load, async (pageToken, signal) => {
+              const page = await loadPage(pageToken, signal);
+              return { rows: page.entries, next: page.nextPageToken };
+            }),
+          maxRows: maxExportRows,
+        }}
       />
     </div>
   );

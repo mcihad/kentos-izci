@@ -1,8 +1,6 @@
-import { SearchInput } from "@kentos/components/common/input-group";
 import { createFileRoute } from "@tanstack/react-router";
 import { MessageSquareTextIcon } from "lucide-react";
-import { useState } from "react";
-import { ProjectSelect } from "@/components/app/filters";
+import { ListSearch, ProjectSelect } from "@/components/app/filters";
 import { gutter, Page } from "@/components/app/page";
 import { FeedbackList } from "@/components/feedback/feedback-list";
 
@@ -19,7 +17,6 @@ export const Route = createFileRoute("/o/$org/feedback")({
 function FeedbackPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [draft, setDraft] = useState(search.q ?? "");
   return (
     <Page
       icon={MessageSquareTextIcon}
@@ -34,23 +31,14 @@ function FeedbackPage() {
     >
       <div className={gutter}>
         <div className="card overflow-hidden max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0">
-          <form
-            className="border-b px-4 py-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void navigate({ search: (p) => ({ ...p, q: draft.trim() || undefined }) });
-            }}
-          >
-            <SearchInput
-              value={draft}
-              onValueChange={(v) => {
-                setDraft(v);
-                if (v === "") void navigate({ search: (p) => ({ ...p, q: undefined }) });
-              }}
+          <div className="border-b px-(--card-p) py-3">
+            <ListSearch
+              value={search.q ?? ""}
+              onChange={(q) => void navigate({ search: (p) => ({ ...p, q: q || undefined }), replace: true })}
               placeholder="Mesajda, adda ya da e-postada ara"
-              aria-label="Geri bildirimlerde ara"
+              label="Geri bildirimlerde ara"
             />
-          </form>
+          </div>
           <div className="px-(--card-p)">
             <FeedbackList project={search.project} query={search.q} />
           </div>

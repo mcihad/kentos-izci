@@ -49,7 +49,7 @@ export function Telegram() {
                   variant="ghost"
                   size="sm"
                   className="text-destructive"
-                  disabled={unlink.isPending}
+                  loading={unlink.isPending}
                   onClick={() => unlink.mutate({})}
                 >
                   Bağlantıyı kaldır
@@ -61,7 +61,7 @@ export function Telegram() {
           <div className="grid gap-3">
             <p className="text-sm leading-relaxed">
               Telegram'da <span className="font-medium">@{code.data.botUsername}</span> botuna aşağıdaki
-              komutu gönderin. Kod <RelativeTime value={code.data.expiresAt} /> geçersiz olur.
+              komutu gönderin. Kod <RelativeTime value={code.data.expiresAt} upcoming /> geçersiz olur.
             </p>
             <SecretValue value={`/ben ${code.data.code}`} />
             {code.data.link ? (

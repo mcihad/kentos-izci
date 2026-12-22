@@ -82,7 +82,7 @@ function SignupPage() {
           </p>
         </div>
         <form
-          className="grid gap-4"
+          className="grid gap-(--form-gap)"
           onSubmit={(e) => {
             e.preventDefault();
             signup.mutate({

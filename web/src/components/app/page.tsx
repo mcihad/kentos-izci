@@ -64,7 +64,9 @@ export function Section({
     <section className={cn("card min-w-0 overflow-hidden", className)}>
       <div
         className={cn(
-          "flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-(--card-p) pt-4 pb-3.5  sm:pt-(--card-p)",
+          "flex flex-wrap justify-between gap-x-4 gap-y-2 px-(--card-p) pt-4 pb-3.5 sm:pt-(--card-p)",
+          // One line of title sits level with its actions; with a description they start together.
+          description ? "items-start" : "items-center",
           bleed && "border-b",
         )}
       >
@@ -74,7 +76,7 @@ export function Section({
         </div>
         {actions}
       </div>
-      <div className={bleed ? undefined : "px-(--card-p) pb-4  sm:pb-(--card-p)"}>{children}</div>
+      <div className={bleed ? undefined : "px-(--card-p) pb-4 sm:pb-(--card-p)"}>{children}</div>
     </section>
   );
 }

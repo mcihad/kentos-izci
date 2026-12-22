@@ -19,6 +19,7 @@ import { MonitorDialog } from "@/components/monitor/monitor-dialog";
 import { MonitorSetup } from "@/components/monitor/setup";
 import {
   CheckInBadge,
+  checkInStatus,
   durationMs,
   headlineEnv,
   MonitorBadge,
@@ -164,7 +165,7 @@ function MonitorView({ monitor: m, orgSlug }: { monitor: Monitor; orgSlug: strin
               value: m.paused ? (
                 "Duraklatıldı"
               ) : env?.nextCheckInAt ? (
-                <RelativeTime value={env.nextCheckInAt} />
+                <RelativeTime value={env.nextCheckInAt} upcoming />
               ) : (
                 "İlk çalışmadan sonra"
               ),
@@ -291,12 +292,19 @@ function Delay({ run: r }: { run: CheckIn }) {
 
 function runColumns(multiEnv: boolean): DataColumn<CheckIn>[] {
   const columns: DataColumn<CheckIn>[] = [
-    { id: "status", header: "Durum", hideable: false, cell: (r) => <CheckInBadge status={r.status} /> },
+    {
+      id: "status",
+      header: "Durum",
+      hideable: false,
+      exportValue: (r) => checkInStatus[r.status].label,
+      cell: (r) => <CheckInBadge status={r.status} />,
+    },
     {
       id: "started",
       header: "Başladı",
       hideable: false,
       mobile: "trailing",
+      value: (r) => toDate(r.startedAt),
       cell: (r) => (
         <span className="whitespace-nowrap">
           <span className="max-md:hidden">{shortDateTime(r.startedAt)}, </span>
@@ -304,7 +312,13 @@ function runColumns(multiEnv: boolean): DataColumn<CheckIn>[] {
         </span>
       ),
     },
-    { id: "expected", header: "Beklenen", hideable: false, cell: (r) => <Delay run={r} /> },
+    {
+      id: "expected",
+      header: "Beklenen",
+      hideable: false,
+      value: (r) => toDate(r.expectedAt),
+      cell: (r) => <Delay run={r} />,
+    },
     {
       id: "duration",
       header: "Süre",
