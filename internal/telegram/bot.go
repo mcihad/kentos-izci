@@ -165,7 +165,7 @@ func sleep(ctx context.Context, d time.Duration) bool {
 
 // Send delivers a notification to a Telegram chat (notify.Sender).
 // Repeated triggers of an issue edit the message posted before; a
-// regression is news and gets a new message.
+// regression and a recovery are news and get a new message.
 func (b *Bot) Send(ctx context.Context, n *notify.Notification) (*notify.Receipt, error) {
 	if b.Username() == "" {
 		return nil, &notify.RetryError{After: 30 * time.Second, Reason: ErrNotReady.Error()}
@@ -174,10 +174,13 @@ func (b *Bot) Send(ctx context.Context, n *notify.Notification) (*notify.Receipt
 	if n.Test() {
 		return nil, b.classify(ctx, ch, b.send(ctx, ch, RenderTest(ch.Name, n.OrgName), nil, nil))
 	}
+	if n.Notice != nil {
+		return nil, b.classify(ctx, ch, b.send(ctx, ch, RenderNotice(n), nil, nil))
+	}
 	view := *n.Issue
 	text := RenderIssue(n.Item.Kind, n.Item.Payload, view, n.Link)
 	kb := Keyboard(view, n.Link, b.sign, b.Analyze != nil)
-	if t := n.Thread; t != nil && n.Item.Kind != store.NotifyRegression && time.Since(t.LastSentAt) < editWindow {
+	if t := n.Thread; t != nil && n.Item.Kind != store.NotifyRegression && !n.Recovered() && time.Since(t.LastSentAt) < editWindow {
 		err := b.client.EditMessageText(ctx, ch.Telegram.ChatID, t.MessageID, text, kb)
 		if err == nil {
 			t.LastSentAt, t.LastCount, t.Kind, t.Payload = time.Now(), view.TimesSeen, n.Item.Kind, n.Item.Payload

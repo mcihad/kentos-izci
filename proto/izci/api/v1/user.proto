@@ -106,6 +106,10 @@ enum UserNotificationKind {
   USER_NOTIFICATION_KIND_REGRESSED = 3;
   // Someone commented on an issue the member follows.
   USER_NOTIFICATION_KIND_COMMENTED = 4;
+  // The organization's monthly event quota is nearly or fully used, or a
+  // project loses events to its rate limit. Owners and administrators
+  // receive these; they have no issue.
+  USER_NOTIFICATION_KIND_USAGE = 5;
 }
 
 // UserNotification is an entry of a member's notification inbox.
@@ -119,7 +123,7 @@ message UserNotification {
   // Organization of the issue.
   OrganizationRef organization = 3;
 
-  // The issue.
+  // The issue; unset for USER_NOTIFICATION_KIND_USAGE.
   IssueRef issue = 4;
 
   // Who caused the notification; unset when izci did (ownership rules,
@@ -127,7 +131,7 @@ message UserNotification {
   UserRef actor = 5;
 
   // The comment (shortened) for mentions and comments; the reason of an
-  // automatic assignment.
+  // automatic assignment; what happened (Turkish) for usage notices.
   string text = 6;
 
   // When it happened.
@@ -135,6 +139,10 @@ message UserNotification {
 
   // The member has seen it.
   bool read = 8;
+
+  // Headline (Turkish) of notifications that are not about an issue, e.g.
+  // "Aylık olay kotası doldu".
+  string title = 9;
 }
 
 // ListNotificationsRequest pages through the caller's notifications.
@@ -209,6 +217,10 @@ message NotificationSettings {
   // How often a summary of the member's organizations comes by e-mail:
   // new, regressed and fastest growing issues. Unset means never.
   DigestFrequency digest = 5;
+
+  // Quota and lost event notices of the organizations the member runs as
+  // owner or administrator.
+  NotificationChannels usage = 6;
 }
 
 // GetNotificationSettingsRequest has no fields.

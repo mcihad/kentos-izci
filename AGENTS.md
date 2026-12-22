@@ -71,6 +71,9 @@ commit message and the phase table in `docs/mimari.md` (once written).
 | `internal/alert` | alert rules evaluated inside the ingest transaction (savepoint) → transactional notification outbox |
 | `internal/ownership` | issue ownership: Sentry-syntax rules and CODEOWNERS (`rules.go`, last match wins, CODEOWNERS first), owner aliases, automatic assignment of new issues inside the ingest transaction (savepoint, before alerts) or by suspect commit in a background worker, suspect commits by GitHub GraphQL blame of the innermost in-app frames (`suspect.go`) |
 | `internal/monitor` | cron monitoring: schedules (crontab/interval in a time zone), check-in processing (`Process`), the `monitor-sweep` job that records missed and timed-out runs; incidents are synthetic events pushed through the ingest pipeline (`ingest.NewIncidentEmitter`), so grouping, alert rules and Telegram apply unchanged |
+| `internal/uptime` | uptime checks: due checks are claimed with SKIP LOCKED and a lease, requested outside any transaction (`probe.go`) and applied to the state in one (`service.go`); outages and expiring certificates become synthetic events like cron incidents, recoveries go to the channels that heard about the issue (`store.EnqueueRecovery`); `reference.go` tells izci's own connection problems from outages |
+| `internal/netguard` | dial control that keeps outgoing requests to user-chosen addresses out of private networks, checked after DNS resolution; used by `notify` and `uptime` — every new feature that calls an address a user typed must go through it |
+| `internal/usage` | the `usage-alerts` job: notices about a filling or full monthly quota and about projects losing events to rate limits, to the inbox of owners and admins and to `USAGE` alert rules; `project_rejected_hourly` holds the losses |
 | `internal/symbols` | stack trace resolution before grouping: source maps (`sourcemap/`, VLQ, index maps, UTF-16 columns) and DWARF of ELF/Mach-O debug files (`native/`, Flutter/Dart AOT, inlined frames, Dart obfuscation maps); size-bounded caches; assembly of chunked uploads (artifact bundles, debug files) |
 | `internal/sentryapi` | the subset of Sentry's web API that sentry-cli, the bundler plugins and sentry_dart_plugin use (`/api/0/…`: chunk upload, artifact bundle and debug file assembly, releases, deploys); authenticated by ingest keys with the releases scope or PATs with write scope — verify changes with the real tools (see `docs/kaynak-eslemeleri.md`) |
 | `internal/notify` | notification delivery: the `Dispatcher` claims outbox rows (SKIP LOCKED) and routes them by channel kind to a `Sender` (Telegram bot, e-mail/SMTP, Slack, Teams, signed webhooks, Jira); senders report `RetryError`/`PermanentError`; channel secrets are sealed per channel id; outgoing HTTP refuses private networks unless `NOTIFY_ALLOW_PRIVATE_NETWORKS` |
@@ -81,7 +84,7 @@ commit message and the phase table in `docs/mimari.md` (once written).
 | `internal/ingest` | inbound filters (`filters.go`, before limits) → normalize → scrub → in-app → grouping → group-commit writer; `IngestService`; attachments, user feedback and release-health sessions (`items.go`, `sessions.go`); cron check-ins (`checkins.go`) |
 | `internal/ingest/sentry` | Sentry envelope/store endpoints and the Sentry → izci mapping; `testdata/sdk` holds envelopes recorded from real Sentry SDKs — when changing the mapping, re-run them (`go test ./internal/ingest/sentry`) rather than hand-writing payloads |
 | `internal/clientip`, `internal/secret`, `internal/slug` | client address, tokens/AES-GCM/HMAC, slugs |
-| `internal/jobs` | periodic background tasks (usage flush, partitions, retention, project purge, monitor sweep) |
+| `internal/jobs` | periodic background tasks (usage flush, usage alerts, partitions, retention, project purge, monitor sweep) |
 | `internal/sample` | realistic sample events (demo, bench, test events) |
 | `internal/testutil` | per-test PostgreSQL schemas (`NewDB`) |
 | `internal/metrics` | Prometheus metrics (VictoriaMetrics/metrics): process-wide counters updated on hot paths, per-instance gauges (queue, pool, live streams), `/metrics` with its access rule; labels never carry tenant data |
@@ -188,10 +191,10 @@ A change is done when:
 - **Layout of `web/src`:** `routes/` (TanStack Router, file based, English
   paths: `/o/$org/issues/$issueId`), `lib/` (transports, errors, formatting,
   labels, session, triage, source languages), `components/` by area (`app`,
-  `issue`, `event`, `customer`, `project`, `settings`, `account`, `charts`,
-  `common`, `brand`). `components/common/states.tsx` and
-  `components/charts/sparkline.tsx` wrap kit components for API types (errors,
-  `Series`).
+  `issue`, `event`, `customer`, `project`, `uptime`, `monitor`, `alert`,
+  `dashboard`, `settings`, `account`, `charts`, `common`, `brand`).
+  `components/common/states.tsx` and `components/charts/sparkline.tsx` wrap
+  kit components for API types (errors, `Series`).
 - **Data:** Connect-Query hooks only. Organization-scoped calls use the
   transport of `useOrg()` (it sends `Izci-Org`); each organization has its own
   transport, so caches never mix tenants. Invalidate with

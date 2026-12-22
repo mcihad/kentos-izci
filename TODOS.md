@@ -43,8 +43,9 @@
 - [x] **Hata birleştirme, ayırma ve gruplama kuralları.** Yanlış gruplanan hatalar birleştirilip ayrılabilsin; parmak izi ve yığın izi kuralları için bir düzenleyici olsun.
 - [ ] **Commit ve PR ile hata çözme.** Bir GitHub webhook'u, "fixes KALEM-12" içeren bir PR birleşince hatayı "sonraki sürümde çözüldü" olarak işaretlesin. Sürümlerin commit listesi ve dağıtım bildirimleri de eklensin. Şüpheli commit bunun ilk adımı.
 - [x] **Özet e-postaları ve müşteri raporları.** Yeni, geri dönen ve en çok artan hataları içeren günlük ya da haftalık özet e-postaları; belediye veya müşteri bazında sağlık raporu.
-- [ ] **Uptime izleme.** HTTP kontrolleri (durum kodu, yanıt süresi, içerik, sertifikanın bitiş tarihi) cron izlemenin yanına eklensin ve aynı uyarı kurallarıyla kanalları kullansın.
-- [ ] **Metrik uyarıları ve kota koruması.** Hata oranı, olay hacmi ve çökme içermeyen oturum oranı için eşik uyarıları; ani artış koruması; kotanın %80'i ve %100'ü dolduğunda bildirim. Şu an kota dolunca olaylar sessizce düşüyor.
+- [x] **Uptime izleme.** HTTP kontrolleri (durum kodu, yanıt süresi, içerik, sertifikanın bitiş tarihi) cron izlemenin yanına eklensin ve aynı uyarı kurallarıyla kanalları kullansın.
+- [x] **Kota koruması.** Kotanın %80'i ve %100'ü dolduğunda, bir proje hız sınırı yüzünden olay kaybettiğinde bildirim gitsin; kaybın projesi ve nedeni görünsün.
+- [ ] **Metrik uyarıları.** Hata oranı, olay hacmi ve çökme içermeyen oturum oranı için eşik uyarıları; ani artış koruması.
 - [x] **Kayıtlı aramalar ve panolar.** Paylaşılabilir arama görünümleri, özel panolar ve CSV dışa aktarma.
 - [ ] **Nesne depolama.** Ekler, kaynak eşlemeleri ve sembol dosyaları şu an PostgreSQL'de `bytea` olarak tutuluyor; bunlar S3 veya MinIO'ya taşınabilsin ve eski olay bölümleri arşivlenebilsin.
 - [ ] **Daha güçlü kimlik doğrulama ve kurumsal SSO.** İkinci adım olarak passkey ve WebAuthn; organizasyonda OIDC ile giriş zorunluluğu; otomatik katılım alan adları için alan adı doğrulaması; SCIM.

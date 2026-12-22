@@ -17,9 +17,14 @@ type line struct {
 	Title    string
 	Quote    string
 	Link     string
+	// Action is what the link says.
+	Action string
 }
 
 func (s *Service) link(e *store.InboxEntry) string {
+	if e.Kind == store.NotifyUsageNotice {
+		return s.publicURL + e.Data["path"]
+	}
 	return s.publicURL + "/o/" + e.OrgSlug + "/issues/" + ingest.ShortID(e.ProjectSlug, e.IssueSeq)
 }
 
@@ -30,7 +35,7 @@ func describe(e *store.InboxEntry) line {
 	if actor == "" {
 		actor = e.ActorEmail
 	}
-	l := line{Title: e.IssueTitle}
+	l := line{Title: e.IssueTitle, Action: "Hatayı aç"}
 	switch e.Kind {
 	case store.NotifyAssigned:
 		switch {
@@ -52,6 +57,11 @@ func describe(e *store.InboxEntry) line {
 	case store.NotifyCommented:
 		l.Sentence = fmt.Sprintf("%s, takip ettiğiniz %s hatasına yorum yazdı.", actor, short)
 		l.Quote = e.Data["text"]
+	case store.NotifyUsageNotice:
+		l.Sentence, l.Title, l.Action = e.Data["headline"]+".", e.Data["text"], "Kullanımı aç"
+		if e.OrgName != "" {
+			l.Sentence = e.OrgName + ": " + l.Sentence
+		}
 	default:
 		l.Sentence = short
 	}
@@ -99,7 +109,7 @@ func (s *Service) renderTelegram(list []*store.InboxEntry) string {
 		if l.Quote != "" {
 			fmt.Fprintf(&b, "\n<i>%s</i>", html.EscapeString(l.Quote))
 		}
-		fmt.Fprintf(&b, "\n<a href=\"%s\">Hatayı aç</a>", html.EscapeString(s.link(e)))
+		fmt.Fprintf(&b, "\n<a href=\"%s\">%s</a>", html.EscapeString(s.link(e)), html.EscapeString(l.Action))
 	}
 	return b.String()
 }
@@ -111,7 +121,7 @@ var mailTemplate = template.Must(template.New("inbox").Parse(`<!doctype html>
 <p style="margin:0 0 4px;font-size:14px;line-height:1.5">{{.Sentence}}</p>
 <p style="margin:0 0 6px;font-size:15px;font-weight:600;line-height:1.4">{{.Title}}</p>
 {{if .Quote}}<p style="margin:0 0 6px;padding:6px 10px;border-left:3px solid #d0d7de;color:#59636e;font-size:13px;line-height:1.5">{{.Quote}}</p>{{end}}
-<a href="{{.Link}}" style="font-size:13px;color:#1d4ed8">Hatayı aç</a>
+<a href="{{.Link}}" style="font-size:13px;color:#1d4ed8">{{.Action}}</a>
 </div>{{end}}
 <p style="margin:16px 0 0;font-size:12px;color:#59636e">Hangi bildirimlerin e-postayla geleceğini <a href="{{.Settings}}" style="color:#59636e">bildirim tercihlerinizden</a> seçebilirsiniz.</p>
 </div></body></html>

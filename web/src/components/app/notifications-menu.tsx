@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import {
   AtSignIcon,
   type BellIcon,
+  GaugeIcon,
   MessageSquareIcon,
   RotateCcwIcon,
   UserRoundCheckIcon,
@@ -35,6 +36,8 @@ function sentence(n: UserNotification): string {
       return "Takip ettiğiniz hata geri döndü";
     case UserNotificationKind.COMMENTED:
       return `${actor} yorum yazdı`;
+    case UserNotificationKind.USAGE:
+      return n.title;
     default:
       return "Bildirim";
   }
@@ -42,9 +45,10 @@ function sentence(n: UserNotification): string {
 
 /** The issue, then what was written; the organization when it is another one. */
 function body(n: UserNotification, here: string): string {
+  const elsewhere = n.organization && n.organization.slug !== here ? `${n.organization.name}, ` : "";
+  if (n.kind === UserNotificationKind.USAGE) return `${elsewhere}${n.text}`;
   const issue = `${n.issue?.shortId}: ${n.issue?.title}`;
   const text = n.text && n.kind !== UserNotificationKind.ASSIGNED ? `“${n.text}”` : "";
-  const elsewhere = n.organization && n.organization.slug !== here ? `${n.organization.name}, ` : "";
   return `${elsewhere}${issue}${text ? `. ${text}` : ""}`;
 }
 
@@ -53,6 +57,7 @@ const icons = {
   [UserNotificationKind.MENTIONED]: AtSignIcon,
   [UserNotificationKind.REGRESSED]: RotateCcwIcon,
   [UserNotificationKind.COMMENTED]: MessageSquareIcon,
+  [UserNotificationKind.USAGE]: GaugeIcon,
 } as Record<UserNotificationKind, typeof BellIcon>;
 
 /** The bell of the top bar: the member's personal notifications. */
@@ -84,7 +89,10 @@ export function NotificationsMenu() {
         time: toDate(n.createdAt) ?? new Date(),
         read: n.read,
         icon: icons[n.kind],
-        tone: n.kind === UserNotificationKind.REGRESSED ? "warning" : "neutral",
+        tone:
+          n.kind === UserNotificationKind.REGRESSED || n.kind === UserNotificationKind.USAGE
+            ? "warning"
+            : "neutral",
       }))}
       onItemClick={(item) => {
         if (!item.read) markRead.mutate({ ids: [item.id] });
@@ -92,6 +100,16 @@ export function NotificationsMenu() {
       }}
       renderLink={(item, props) => {
         const n = items.find((x) => x.id === item.id);
+        if (n?.kind === UserNotificationKind.USAGE) {
+          return (
+            <Link
+              to="/o/$org/settings"
+              params={{ org: n.organization?.slug ?? org.slug }}
+              search={{ tab: "usage" }}
+              {...props}
+            />
+          );
+        }
         return (
           <Link
             to="/o/$org/issues/$issueId"
@@ -103,7 +121,7 @@ export function NotificationsMenu() {
       onMarkAllRead={() => markRead.mutate({ all: true })}
       listProps={{
         emptyDescription:
-          "Size atanan hatalar, anıldığınız yorumlar ve takip ettiğiniz hatalardaki gelişmeler burada görünür.",
+          "Size atanan hatalar, anıldığınız yorumlar ve takip ettiğiniz hatalardaki gelişmeler burada görünür. Yöneticiler olay kotası uyarılarını da burada görür.",
       }}
       footer={
         <Button variant="link" size="sm" asChild>

@@ -23,14 +23,19 @@ func RenderIssue(kind int16, payload map[string]any, v IssueView, issueURL strin
 	if mark == "" {
 		mark = "🔴"
 	}
+	recovered := kind == store.NotifyRecovered
+	if recovered {
+		mark = "✅"
+	}
 	fmt.Fprintf(&b, "%s <b>%s</b>  <a href=\"%s\">%s</a>\n", mark, e(notify.Headline(kind, payload)), e(issueURL), e(v.ShortID))
-	switch v.Status {
-	case store.IssueResolved:
+	switch {
+	case recovered:
+	case v.Status == store.IssueResolved:
 		b.WriteString("✅ <b>Çözüldü</b>")
-	case store.IssueIgnored:
+	case v.Status == store.IssueIgnored:
 		b.WriteString("🔕 <b>Yoksayıldı</b>")
 	}
-	if v.Status != store.IssueUnresolved {
+	if v.Status != store.IssueUnresolved && !recovered {
 		if v.StatusBy != "" {
 			b.WriteString(" (" + e(v.StatusBy) + ")")
 		}
@@ -82,6 +87,13 @@ func RenderIssue(kind int16, payload map[string]any, v IssueView, issueURL strin
 func RenderTest(channelName, orgName string) string {
 	return fmt.Sprintf("✅ <b>Test bildirimi</b>\n\nİzci, <b>%s</b> sohbetine %s organizasyonunun bildirimlerini gönderebiliyor.",
 		html.EscapeString(channelName), html.EscapeString(orgName))
+}
+
+// RenderNotice is the text of a notice that is not about an issue.
+func RenderNotice(n *notify.Notification) string {
+	e := html.EscapeString
+	return fmt.Sprintf("%s <b>%s</b>\n\n%s\n\n%s\n<a href=\"%s\">%s</a>", notify.Mark(n), e(n.Notice.Headline), e(n.Notice.Text),
+		e(n.OrgName), e(n.Link), e(n.Notice.LinkText))
 }
 
 // Keyboard returns the buttons under an issue notification. Link buttons

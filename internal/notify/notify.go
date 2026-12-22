@@ -68,16 +68,30 @@ type IssueView struct {
 	Assignee string
 }
 
+// Notice is what a notification that is not about an issue says (usage:
+// a full quota, lost events).
+type Notice struct {
+	// Event names the notice in webhook payloads, e.g.
+	// "usage.rate_limited".
+	Event    string
+	Headline string
+	Text     string
+	// LinkText is what the link of the notification opens.
+	LinkText string
+}
+
 // Notification is one delivery: an outbox row, its channel and, unless it
-// is a test, the issue it is about.
+// is a test, the issue or the notice it is about.
 type Notification struct {
 	Item    store.OutboxItem
 	Channel *store.Channel
 	// OrgName is the channel's organization.
 	OrgName string
-	// Issue is nil for test notifications.
+	// Issue is nil for test notifications and notices.
 	Issue *IssueView
-	// Link opens the issue in izci.
+	// Notice is set for notifications that are not about an issue.
+	Notice *Notice
+	// Link opens the issue, or what the notice is about, in izci.
 	Link string
 	// Thread is what an earlier delivery for the same issue recorded in
 	// this channel (a Telegram message, an e-mail id, a Jira ticket).
@@ -86,6 +100,9 @@ type Notification struct {
 
 // Test reports a test notification.
 func (n *Notification) Test() bool { return n.Item.Kind == store.NotifyTest }
+
+// Recovered reports that what the issue reported is over.
+func (n *Notification) Recovered() bool { return n.Item.Kind == store.NotifyRecovered }
 
 // Receipt is what a sender reports after a delivery.
 type Receipt struct {
@@ -307,7 +324,13 @@ func (d *Dispatcher) deliver(ctx context.Context, it store.OutboxItem) {
 		return
 	}
 	n := &Notification{Item: it, Channel: ch, OrgName: orgName}
-	if !n.Test() {
+	switch {
+	case n.Test():
+	case it.Kind == store.NotifyUsage:
+		text := func(key string) string { s, _ := it.Payload[key].(string); return s }
+		n.Notice = &Notice{Event: text("event"), Headline: text("headline"), Text: text("text"), LinkText: "Kullanımı aç"}
+		n.Link = d.publicURL + text("path")
+	default:
 		if it.IssueID == nil {
 			d.finish(ctx, it, nil, "no issue", nil)
 			return

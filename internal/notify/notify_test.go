@@ -397,6 +397,150 @@ func TestSlackTeamsWebhook(t *testing.T) {
 	}
 }
 
+// TestNoticesAndRecoveries: what channels say when nothing is about an
+// issue (usage) and when an issue is over.
+func TestNoticesAndRecoveries(t *testing.T) {
+	f := newFixture(t)
+	hooks := notify.NewWebhooks(f.box, notify.NewHTTPClient(true))
+	sink := newSMTPSink(t)
+	host, port, _ := net.SplitHostPort(sink.ln.Addr().String())
+	p, _ := strconv.Atoi(port)
+	email, err := notify.NewEmail(config.SMTPConfig{Host: host, Port: p, From: "izci@kentos.example", TLS: "none"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.dispatch.Register(store.ChannelEmail, email)
+	f.dispatch.Register(store.ChannelSlack, hooks.Slack())
+	f.dispatch.Register(store.ChannelTeams, hooks.Teams())
+	f.dispatch.Register(store.ChannelWebhook, hooks.Generic())
+	f.dispatch.Register(store.ChannelJira, notify.NewJira(f.box, notify.NewHTTPClient(true)))
+	var web captured
+	srv := httptest.NewServer(web.handler(200, nil))
+	defer srv.Close()
+	var channels []*store.Channel
+	channels = append(channels, f.channel(t, store.ChannelEmail, "Ekip", func(uuid.UUID) any {
+		return notify.EmailConfig{Recipients: []string{"ali@kentos.example"}}
+	}))
+	for kind, name := range map[int16]string{store.ChannelSlack: "slack", store.ChannelTeams: "teams", store.ChannelWebhook: "hook"} {
+		channels = append(channels, f.channel(t, kind, name, func(id uuid.UUID) any {
+			return notify.WebhookConfig{URLSealed: notify.Seal(f.box, id, srv.URL+"/"+name)}
+		}))
+	}
+	jira := f.channel(t, store.ChannelJira, "Jira", func(id uuid.UUID) any {
+		return notify.JiraConfig{BaseURL: srv.URL + "/jira", ProjectKey: "KNT", TokenSealed: notify.Seal(f.box, id, "x")}
+	})
+	send := func(channel *store.Channel, item store.OutboxItem) {
+		t.Helper()
+		ctx := context.Background()
+		item.OrgID, item.ChannelID = f.env.Org.ID, channel.ID
+		if err := f.env.DB.InOrg(ctx, f.env.Org.ID, func(tx pgx.Tx) error {
+			return store.EnqueueNotifications(ctx, tx, []store.OutboxItem{item})
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	posted := func(path string) map[string]any {
+		t.Helper()
+		for i, r := range web.reqs {
+			if r.URL.Path == path {
+				var out map[string]any
+				if err := json.Unmarshal(web.body[i], &out); err != nil {
+					t.Fatal(err)
+				}
+				out["header"] = r.Header.Get("X-Izci-Event")
+				return out
+			}
+		}
+		t.Fatalf("nothing was posted to %s", path)
+		return nil
+	}
+	text := func(v any) string { b, _ := json.Marshal(v); return string(b) }
+
+	usage := map[string]any{"event": "usage.rate_limited", "headline": "KALEM projesi olay kaybediyor",
+		"text": "En az 1.234 olay <kaydedilmedi>.", "path": "/o/kentos/settings?tab=usage", "count": "1234", "project": "kalem"}
+	for _, ch := range append(channels, jira) {
+		send(ch, store.OutboxItem{Kind: store.NotifyUsage, Payload: usage})
+	}
+	f.dispatchAll(t)
+	const link = "https://izci.example.com/o/kentos/settings?tab=usage"
+	if s := text(posted("/slack")["blocks"]); !strings.Contains(s, "KALEM projesi olay kaybediyor") || !strings.Contains(s, link) ||
+		strings.Contains(s, "<kaydedilmedi>") {
+		t.Fatalf("slack: %s", s)
+	}
+	if s := text(posted("/teams")); !strings.Contains(s, "KALEM projesi olay kaybediyor") || !strings.Contains(s, link) {
+		t.Fatalf("teams: %s", s)
+	}
+	hook := posted("/hook")
+	if hook["event"] != "usage.rate_limited" || hook["header"] != "usage.rate_limited" || hook["url"] != link || hook["issue"] != nil ||
+		hook["usage"].(map[string]any)["count"] != float64(1234) {
+		t.Fatalf("webhook: %v", hook)
+	}
+	msgs := sink.messages()
+	if len(msgs) != 1 || !strings.Contains(decodeQP(msgs[0].data), "KALEM projesi olay kaybediyor") ||
+		!strings.Contains(decodeQP(msgs[0].data), "&lt;kaydedilmedi&gt;") {
+		t.Fatalf("mail: %+v", msgs)
+	}
+	if e := f.lastError(t, jira); !strings.Contains(e, "issues") {
+		t.Fatalf("Jira took a notice: %q", e)
+	}
+
+	web.mu.Lock()
+	web.reqs, web.body = nil, nil
+	web.mu.Unlock()
+	for _, ch := range append(channels, jira) {
+		send(ch, store.OutboxItem{Kind: store.NotifyRecovered, IssueID: &f.issueID,
+			Payload: map[string]any{"source": store.SourceUptime, "duration_seconds": 725}})
+	}
+	f.dispatchAll(t)
+	const headline = "Site yeniden erişilebilir, kesinti 12 dakika sürdü"
+	if s := text(posted("/slack")["blocks"]); !strings.Contains(s, "✅ *"+headline+"*") {
+		t.Fatalf("slack: %s", s)
+	}
+	hook = posted("/hook")
+	if hook["event"] != "issue.recovered" || hook["source"] != "uptime" ||
+		hook["recovery"].(map[string]any)["duration_seconds"] != float64(725) {
+		t.Fatalf("webhook: %v", hook)
+	}
+	if msgs = sink.messages(); len(msgs) != 2 || !strings.Contains(msgs[1].data, "#16a34a") {
+		t.Fatalf("mails: %d", len(msgs))
+	}
+	// Without a ticket there is nothing to comment on, and none is opened.
+	for _, r := range web.reqs {
+		if strings.HasPrefix(r.URL.Path, "/jira") {
+			t.Fatalf("Jira was called: %s %s", r.Method, r.URL.Path)
+		}
+	}
+}
+
+func TestHeadlines(t *testing.T) {
+	for _, tc := range []struct {
+		kind    int16
+		payload map[string]any
+		want    string
+	}{
+		{store.NotifyNewIssue, nil, "Yeni hata"},
+		{store.NotifyRegression, nil, "Çözülmüş hata geri döndü"},
+		{store.NotifyNewIssue, map[string]any{"source": "uptime"}, "Siteye erişilemiyor"},
+		{store.NotifyRegression, map[string]any{"source": "uptime"}, "Siteye erişilemiyor"},
+		{store.NotifyNewIssue, map[string]any{"source": "cron"}, "Zamanlanmış görev başarısız"},
+		{store.NotifyRecovered, map[string]any{"source": "cron", "duration_seconds": 7500.0}, "Görev yeniden çalışıyor, sorun 2 saat 5 dakika sürdü"},
+		{store.NotifyRecovered, map[string]any{"source": "cron"}, "Görev yeniden çalışıyor"},
+		{store.NotifyRecovered, map[string]any{"source": "certificate", "duration_seconds": 90.0}, "Sertifika yenilendi"},
+	} {
+		if got := notify.Headline(tc.kind, tc.payload); got != tc.want {
+			t.Errorf("%d %v: %q, want %q", tc.kind, tc.payload, got, tc.want)
+		}
+	}
+	for d, want := range map[time.Duration]string{
+		0: "1 saniye", 45 * time.Second: "45 saniye", 61 * time.Second: "1 dakika", time.Hour: "1 saat", 26 * time.Hour: "1 gün 2 saat",
+		48*time.Hour + 5*time.Minute: "2 gün", 59*time.Minute + 45*time.Second: "1 saat",
+	} {
+		if got := notify.Lasted(d); got != want {
+			t.Errorf("%v: %q, want %q", d, got, want)
+		}
+	}
+}
+
 func TestPrivateNetworksBlocked(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
 	defer srv.Close()

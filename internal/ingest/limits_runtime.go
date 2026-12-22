@@ -157,6 +157,15 @@ type UsageRecorder struct {
 	// reasons counts filtered events per project, day and reason for the
 	// filter statistics.
 	reasons map[reasonKey]int64
+	// rejected counts events lost to limits per project, hour and reason:
+	// usage alerts and the usage page read them.
+	rejected map[rejectedKey]int64
+}
+
+type rejectedKey struct {
+	org, project uuid.UUID
+	hour         time.Time
+	reason       int16
 }
 
 type reasonKey struct {
@@ -177,7 +186,7 @@ type usageDelta struct {
 
 // NewUsageRecorder creates a recorder.
 func NewUsageRecorder() *UsageRecorder {
-	return &UsageRecorder{pending: map[usageKey]*usageDelta{}, reasons: map[reasonKey]int64{}}
+	return &UsageRecorder{pending: map[usageKey]*usageDelta{}, reasons: map[reasonKey]int64{}, rejected: map[rejectedKey]int64{}}
 }
 
 // FilteredBy counts an event an inbound filter dropped, for the
@@ -190,8 +199,15 @@ func (u *UsageRecorder) FilteredBy(org, project uuid.UUID, reason FilterReason) 
 	u.mu.Unlock()
 }
 
-// RateLimited counts events dropped by rate limits or quota.
-func (u *UsageRecorder) RateLimited(org uuid.UUID, n int) { u.add(org, n, 0) }
+// Rejected counts an event dropped by a rate limit or the monthly quota
+// (store.RejectedByRateLimit, store.RejectedByQuota).
+func (u *UsageRecorder) Rejected(org, project uuid.UUID, reason int16) {
+	u.add(org, 1, 0)
+	k := rejectedKey{org, project, time.Now().UTC().Truncate(time.Hour), reason}
+	u.mu.Lock()
+	u.rejected[k]++
+	u.mu.Unlock()
+}
 
 // Filtered counts events dropped by project filters.
 func (u *UsageRecorder) Filtered(org uuid.UUID, n int) { u.add(org, 0, n) }
@@ -212,10 +228,10 @@ func (u *UsageRecorder) add(org uuid.UUID, limited, filtered int) {
 // Flush writes accumulated counts.
 func (u *UsageRecorder) Flush(ctx context.Context, database *db.DB, log *slog.Logger) {
 	u.mu.Lock()
-	pending, reasons := u.pending, u.reasons
-	u.pending, u.reasons = map[usageKey]*usageDelta{}, map[reasonKey]int64{}
+	pending, reasons, rejected := u.pending, u.reasons, u.rejected
+	u.pending, u.reasons, u.rejected = map[usageKey]*usageDelta{}, map[reasonKey]int64{}, map[rejectedKey]int64{}
 	u.mu.Unlock()
-	if len(pending) == 0 && len(reasons) == 0 {
+	if len(pending) == 0 && len(reasons) == 0 && len(rejected) == 0 {
 		return
 	}
 	err := database.InSystem(ctx, func(tx pgx.Tx) error {
@@ -232,6 +248,11 @@ func (u *UsageRecorder) Flush(ctx context.Context, database *db.DB, log *slog.Lo
 				INSERT INTO project_filtered_daily AS f (org_id, project_id, day, reason, count) VALUES ($1, $2, $3::date, $4, $5)
 				ON CONFLICT (project_id, day, reason) DO UPDATE SET count = f.count + excluded.count`,
 				k.org, k.project, k.day, int16(k.reason), n); err != nil {
+				return err
+			}
+		}
+		for k, n := range rejected {
+			if err := store.AddRejected(ctx, tx, k.org, k.project, k.hour, k.reason, n); err != nil {
 				return err
 			}
 		}

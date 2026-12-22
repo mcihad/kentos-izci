@@ -2,6 +2,7 @@ import { clone, create } from "@bufbuild/protobuf";
 import { createConnectQueryKey, useInfiniteQuery, useQuery } from "@connectrpc/connect-query";
 import { StackedBars } from "@kentos/components/charts/stacked-bars";
 import { SwitchCard } from "@kentos/components/common/choice-card";
+import { type DataColumn, DataTable } from "@kentos/components/common/data-table";
 import { DescriptionItem, DescriptionList } from "@kentos/components/common/description-list";
 import { ConfirmDialog } from "@kentos/components/common/dialogs";
 import { Field } from "@kentos/components/common/field";
@@ -25,6 +26,7 @@ import {
   TabHeader,
 } from "@/components/app/settings";
 import { AuditEntries } from "@/components/common/audit-entries";
+import { RelativeTime } from "@/components/common/relative-time";
 import { AiService } from "@/gen/izci/api/v1/ai_pb";
 import { Role } from "@/gen/izci/api/v1/common_pb";
 import {
@@ -32,6 +34,8 @@ import {
   OrganizationService,
   type OrganizationSettings,
   OrganizationSettingsSchema,
+  type ProjectRejections,
+  RejectionReason,
 } from "@/gen/izci/api/v1/organization_pb";
 import { errorMessage, failWith } from "@/lib/errors";
 import { formatCompact, formatNumber } from "@/lib/format";
@@ -162,7 +166,7 @@ function GeneralForm({
           }
           columns={2}
         >
-          <Field label="Organizasyon adı" htmlFor="org-name">
+          <Field label="Organizasyon adı" htmlFor="org-name" hint="Menüde ve bildirimlerde görünür.">
             <Input id="org-name" required value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <Field label="Kısa ad" hint="Adreslerde görünür; değiştirilemez.">
@@ -170,6 +174,7 @@ function GeneralForm({
           </Field>
           <Field
             label="Saat dilimi"
+            span="full"
             htmlFor="org-tz"
             hint="Günlük grafikler ve bildirimler bu saate göre hesaplanır."
           >
@@ -205,7 +210,7 @@ function GeneralForm({
               placeholder="kentos.com.tr"
             />
           </Field>
-          <Field label="Katılanların rolü" htmlFor="org-role">
+          <Field label="Katılanların rolü" htmlFor="org-role" hint="Sonradan Üyeler sekmesinden değişir.">
             <Select value={String(role)} onValueChange={(v) => setRole(Number(v) as Role)}>
               <SelectTrigger id="org-role" className="w-full">
                 <SelectValue />
@@ -310,6 +315,7 @@ function GeneralForm({
         >
           <Field
             label="Saklama süresi (gün)"
+            span="full"
             htmlFor="org-retention"
             hint={`En çok ${maxRetentionDays} gün (sunucu ya da plan sınırı). 0: ${maxRetentionDays} gün. Kısaltırsanız eski veriler birkaç saat içinde silinir ve kimliğinizi yeniden doğrulamanız istenir.`}
           >
@@ -379,6 +385,51 @@ function DeleteOrganizationDialog({
   );
 }
 
+const rejectionReasons: Record<RejectionReason, string> = {
+  [RejectionReason.UNSPECIFIED]: "Bilinmiyor",
+  [RejectionReason.RATE_LIMIT]: "Dakikalık sınır aşıldı",
+  [RejectionReason.QUOTA]: "Aylık kota doldu",
+};
+
+const rejectionColumns: DataColumn<ProjectRejections>[] = [
+  {
+    id: "project",
+    header: "Proje",
+    hideable: false,
+    cell: (r) => <ProjectSettingsLink rejection={r} />,
+  },
+  { id: "reason", header: "Neden", hideable: false, value: (r) => rejectionReasons[r.reason] },
+  {
+    id: "count",
+    header: "Kaybolan olay",
+    hideable: false,
+    align: "end",
+    mobile: "trailing",
+    value: (r) => r.count,
+    cell: (r) => formatNumber(r.count),
+  },
+  {
+    id: "last",
+    header: "Son kayıp",
+    hideable: false,
+    align: "end",
+    cell: (r) => <RelativeTime value={r.lastAt} className="text-muted-foreground" />,
+  },
+];
+
+function ProjectSettingsLink({ rejection: r }: { rejection: ProjectRejections }) {
+  const org = useOrg();
+  return (
+    <Link
+      to="/o/$org/projects/$slug"
+      params={{ org: org.slug, slug: r.project?.slug ?? "" }}
+      className="font-medium text-link hover:underline"
+    >
+      {r.project?.name}
+    </Link>
+  );
+}
+
 export function Usage() {
   const q = useQuery(OrganizationService.method.getUsage, {});
   const u = q.data;
@@ -415,9 +466,17 @@ export function Usage() {
             value: formatCompact(u.eventsAccepted),
             note: limit > 0n ? `kotanın %${Math.round(used * 100)} kadarı` : "kota sınırı yok",
           },
-          { label: "Sınıra takılan", value: formatCompact(u.eventsRateLimited) },
-          { label: "Filtrelenen", value: formatCompact(u.eventsFiltered), note: "kayıt dışı ortamlar" },
-          { label: "Yapay zekâ analizi", value: formatNumber(u.aiRuns) },
+          {
+            label: "Sınıra takılan",
+            value: formatCompact(u.eventsRateLimited),
+            note: "hız sınırı ya da kota",
+          },
+          { label: "Filtrelenen", value: formatCompact(u.eventsFiltered), note: "filtre ya da ortam" },
+          {
+            label: "Yapay zekâ analizi",
+            value: formatNumber(u.aiRuns),
+            note: u.limits?.monthlyAiRuns ? `sınır ${formatNumber(u.limits.monthlyAiRuns)}` : "sınır yok",
+          },
         ]}
       />
       <section>
@@ -447,6 +506,23 @@ export function Usage() {
           ]}
         />
       </section>
+      {u.rejections.length > 0 ? (
+        <section>
+          <h2 className="font-semibold text-md text-strong">Kaybolan olaylar</h2>
+          <p className="mt-0.5 mb-3 max-w-prose text-muted-foreground text-sm">
+            Bu ay sınıra takıldığı için kaydedilmeyen olaylar. SDK'lar bir ret aldıktan sonra bir süre sustuğu
+            için gerçek kayıp daha büyüktür.
+          </p>
+          <DataTable
+            caption="Kaybolan olaylar"
+            columns={rejectionColumns}
+            rows={u.rejections}
+            getRowId={(r) => `${r.project?.id}-${r.reason}`}
+            itemLabel="kayıt"
+            exportable={false}
+          />
+        </section>
+      ) : null}
       {u.limits ? (
         <section>
           <h2 className="mb-3 font-semibold text-md text-strong">Plan sınırları</h2>

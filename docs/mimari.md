@@ -59,6 +59,8 @@ Görünüm KentOS tasarım sistemine dayanır: lacivert marka rengi, koyu lacive
 | Kullanım | 15 saniyede bir | Kota ve kullanım sayaçlarını yazar. |
 | Proje temizliği | 5 dakikada bir | Silinen projelerin verisini temizler. |
 | Zamanlanmış görev kontrolü | 30 saniyede bir | Kaçırılan ve zaman aşımına uğrayan [çalışmaları](cron.md) işaretler; satır kilidiyle, birden çok örnekte güvenle. |
+| Kota ve kayıp uyarıları | Dakikada bir | Dolmakta olan kotaları ve olay kaybeden projeleri bulur, [bildirimleri](bildirimler.md#kota-ve-kayıp-uyarıları) kuyruğa yazar. |
+| Adres denetimi | Sürekli | Sırası gelen [adreslere](sistem-durumu.md) istek atar, kesintileri açar ve kapatır. Her örnekte çalışır; satırlar kilitlenerek alınır. |
 | Bildirim dağıtıcı | Sürekli | Bildirim kuyruğunu [kanallara](bildirimler.md) (Telegram, e-posta, Slack, Teams, webhook, Jira) gönderir; yeniden deneme ve hız sınırlarıyla. Her örnekte çalışır; satırlar kilitlenerek alınır. |
 | Telegram polling | Sürekli | Tek örnekte, veritabanı kilidiyle. |
 | Yapay zekâ koşucusu | Sürekli | Kuyruktaki analizleri alır ve yürütür. |
@@ -74,6 +76,8 @@ Görünüm KentOS tasarım sistemine dayanır: lacivert marka rengi, koyu lacive
 | `internal/db`, `internal/store` | Veritabanı, göçler, SQL |
 | `internal/alert`, `internal/notify`, `internal/telegram` | Uyarı kuralları, bildirim dağıtıcısı ve kanallar (e-posta, Slack, Teams, webhook, Jira), Telegram botu |
 | `internal/monitor` | Zamanlanmış görev izleme: zamanlama, check-in işleme, kaçırılan çalışma kontrolü |
+| `internal/uptime`, `internal/netguard` | Adres denetimi: istekler, kesintiler, sertifika uyarısı; giden isteklerin özel ağlara çıkmasını önleyen koruma |
+| `internal/usage` | Kota ve kayıp uyarıları |
 | `internal/symbols`, `internal/sentryapi` | Kaynak eşlemesi ve DWARF sembol çözme; `sentry-cli` ve derleme eklentileri için yükleme uçları |
 | `internal/github`, `internal/ai` | GitHub ve yapay zekâ analizi |
 | `internal/mcp` | MCP sunucusu |

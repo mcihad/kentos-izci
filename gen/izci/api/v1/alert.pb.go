@@ -37,6 +37,12 @@ const (
 	TriggerKind_TRIGGER_KIND_REGRESSION TriggerKind = 2
 	// An issue received at least threshold events within window.
 	TriggerKind_TRIGGER_KIND_FREQUENCY TriggerKind = 3
+	// The monthly event quota is nearly (80 %) or fully used, or a project
+	// loses events to its rate limit. Filters and the throttle do not apply:
+	// quota notices come once per month and limit, lost events at most every
+	// 6 hours per project. A rule with a project only reports that project's
+	// losses. Jira channels cannot receive them.
+	TriggerKind_TRIGGER_KIND_USAGE TriggerKind = 4
 )
 
 // Enum value maps for TriggerKind.
@@ -46,12 +52,14 @@ var (
 		1: "TRIGGER_KIND_NEW_ISSUE",
 		2: "TRIGGER_KIND_REGRESSION",
 		3: "TRIGGER_KIND_FREQUENCY",
+		4: "TRIGGER_KIND_USAGE",
 	}
 	TriggerKind_value = map[string]int32{
 		"TRIGGER_KIND_UNSPECIFIED": 0,
 		"TRIGGER_KIND_NEW_ISSUE":   1,
 		"TRIGGER_KIND_REGRESSION":  2,
 		"TRIGGER_KIND_FREQUENCY":   3,
+		"TRIGGER_KIND_USAGE":       4,
 	}
 )
 
@@ -2452,12 +2460,13 @@ const file_izci_api_v1_alert_proto_rawDesc = "" +
 	"\rtelegram_mode\x18\x03 \x01(\tR\ftelegramMode\x12)\n" +
 	"\x10email_configured\x18\x04 \x01(\bR\x0femailConfigured\x12\x1d\n" +
 	"\n" +
-	"email_from\x18\x05 \x01(\tR\temailFrom*\x80\x01\n" +
+	"email_from\x18\x05 \x01(\tR\temailFrom*\x98\x01\n" +
 	"\vTriggerKind\x12\x1c\n" +
 	"\x18TRIGGER_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16TRIGGER_KIND_NEW_ISSUE\x10\x01\x12\x1b\n" +
 	"\x17TRIGGER_KIND_REGRESSION\x10\x02\x12\x1a\n" +
-	"\x16TRIGGER_KIND_FREQUENCY\x10\x03*\xbf\x01\n" +
+	"\x16TRIGGER_KIND_FREQUENCY\x10\x03\x12\x16\n" +
+	"\x12TRIGGER_KIND_USAGE\x10\x04*\xbf\x01\n" +
 	"\vChannelKind\x12\x1c\n" +
 	"\x18CHANNEL_KIND_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15CHANNEL_KIND_TELEGRAM\x10\x01\x12\x16\n" +

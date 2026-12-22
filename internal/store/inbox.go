@@ -17,6 +17,9 @@ const (
 	NotifyMentioned int16 = 2
 	NotifyRegressed int16 = 3
 	NotifyCommented int16 = 4
+	// NotifyUsageNotice is about the organization's quota or lost events;
+	// it has no issue.
+	NotifyUsageNotice int16 = 5
 )
 
 // FollowIssues makes a member follow issues.
@@ -65,8 +68,9 @@ func IssueFollowers(ctx context.Context, q Querier, issueIDs []uuid.UUID) (map[u
 
 // PersonalNotification is a notification for one member.
 type PersonalNotification struct {
-	OrgID   uuid.UUID
-	UserID  uuid.UUID
+	OrgID  uuid.UUID
+	UserID uuid.UUID
+	// IssueID is uuid.Nil for notices that are not about an issue.
 	IssueID uuid.UUID
 	Kind    int16
 	ActorID *uuid.UUID
@@ -86,18 +90,20 @@ func AddPersonalNotifications(ctx context.Context, q Querier, ns []PersonalNotif
 			data = []byte("{}")
 		}
 		b.Queue(`INSERT INTO user_notifications (org_id, user_id, issue_id, kind, actor_id, data) VALUES ($1, $2, $3, $4, $5, $6)`,
-			n.OrgID, n.UserID, n.IssueID, n.Kind, n.ActorID, data)
+			n.OrgID, n.UserID, uuid.NullUUID{UUID: n.IssueID, Valid: n.IssueID != uuid.Nil}, n.Kind, n.ActorID, data)
 	}
 	return q.SendBatch(ctx, b).Close()
 }
 
 // InboxEntry is a notification with what the inbox shows of its issue.
 type InboxEntry struct {
-	ID           uuid.UUID
-	Kind         int16
-	OrgID        uuid.UUID
-	OrgSlug      string
-	OrgName      string
+	ID      uuid.UUID
+	Kind    int16
+	OrgID   uuid.UUID
+	OrgSlug string
+	OrgName string
+	// IssueID is uuid.Nil, and the other issue fields are empty, for
+	// notices that are not about an issue.
 	IssueID      uuid.UUID
 	ProjectSlug  string
 	IssueSeq     int32
@@ -116,13 +122,13 @@ type InboxEntry struct {
 }
 
 const inboxSelect = `
-	SELECT n.id, n.kind, n.org_id, o.slug, o.name, n.issue_id, p.slug, i.short_seq, i.title, n.actor_id,
-	       coalesce(a.name, ''), coalesce(a.email, ''), n.data, n.created_at, n.read_at, n.user_id, n.attempts,
-	       n.delivered_at, i.level, i.culprit
+	SELECT n.id, n.kind, n.org_id, o.slug, o.name, n.issue_id, coalesce(p.slug, ''), coalesce(i.short_seq, 0),
+	       coalesce(i.title, ''), n.actor_id, coalesce(a.name, ''), coalesce(a.email, ''), n.data, n.created_at, n.read_at,
+	       n.user_id, n.attempts, n.delivered_at, coalesce(i.level, 0::smallint), coalesce(i.culprit, '')
 	FROM user_notifications n
 	JOIN organizations o ON o.id = n.org_id
-	JOIN issues i ON i.id = n.issue_id
-	JOIN projects p ON p.id = i.project_id
+	LEFT JOIN issues i ON i.id = n.issue_id
+	LEFT JOIN projects p ON p.id = i.project_id
 	LEFT JOIN users a ON a.id = n.actor_id`
 
 func scanInbox(rows pgx.Rows) ([]*InboxEntry, error) {
@@ -131,11 +137,13 @@ func scanInbox(rows pgx.Rows) ([]*InboxEntry, error) {
 	for rows.Next() {
 		var e InboxEntry
 		var data []byte
-		if err := rows.Scan(&e.ID, &e.Kind, &e.OrgID, &e.OrgSlug, &e.OrgName, &e.IssueID, &e.ProjectSlug, &e.IssueSeq, &e.IssueTitle,
+		var issue uuid.NullUUID
+		if err := rows.Scan(&e.ID, &e.Kind, &e.OrgID, &e.OrgSlug, &e.OrgName, &issue, &e.ProjectSlug, &e.IssueSeq, &e.IssueTitle,
 			&e.ActorID, &e.ActorName, &e.ActorEmail, &data, &e.CreatedAt, &e.ReadAt, &e.UserID, &e.Attempts, &e.DeliveredAt,
 			&e.IssueLevel, &e.IssueCulprit); err != nil {
 			return nil, err
 		}
+		e.IssueID = issue.UUID
 		_ = json.Unmarshal(data, &e.Data)
 		out = append(out, &e)
 	}
@@ -209,12 +217,12 @@ func MarkDelivered(ctx context.Context, q Querier, ids []uuid.UUID) error {
 }
 
 // DefaultNotificationSettings are the channels of members who never chose:
-// e-mail and Telegram for what is about them, the inbox alone for comments
-// on issues they follow.
+// e-mail and Telegram for what is about them and for lost events, the inbox
+// alone for comments on issues they follow.
 func DefaultNotificationSettings() *apiv1.NotificationSettings {
 	both := func() *apiv1.NotificationChannels { return &apiv1.NotificationChannels{Email: true, Telegram: true} }
 	return &apiv1.NotificationSettings{Assigned: both(), Mentioned: both(), Regressed: both(),
-		Commented: &apiv1.NotificationChannels{}}
+		Commented: &apiv1.NotificationChannels{}, Usage: both()}
 }
 
 // GetNotificationSettings returns a member's settings, defaults when unset.
@@ -243,6 +251,9 @@ func decodeNotificationSettings(raw []byte) *apiv1.NotificationSettings {
 	}
 	if s.Commented == nil {
 		s.Commented = d.Commented
+	}
+	if s.Usage == nil {
+		s.Usage = d.Usage
 	}
 	return s
 }

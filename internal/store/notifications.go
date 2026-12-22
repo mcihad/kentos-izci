@@ -27,6 +27,20 @@ const (
 	NotifyRegression int16 = 2
 	NotifyFrequency  int16 = 3
 	NotifyTest       int16 = 4
+	// NotifyRecovered tells channels that what an issue reported is over: a
+	// job or a site works again.
+	NotifyRecovered int16 = 5
+	// NotifyUsage is about the organization's quota or lost events, not
+	// about an issue.
+	NotifyUsage int16 = 6
+)
+
+// Sources of the issues izci's own monitoring opens, in the payload of
+// their notifications.
+const (
+	SourceCron        = "cron"
+	SourceUptime      = "uptime"
+	SourceCertificate = "certificate"
 )
 
 // Link code kinds.
@@ -334,6 +348,30 @@ func EnqueueNotifications(ctx context.Context, q Querier, items []OutboxItem) er
 	return err
 }
 
+// EnqueueRecovery queues a notice that what an issue reported is over, for
+// every channel that was told about the issue since it last recovered.
+// source is one of the Source constants, lasted how long the problem took
+// (0 when unknown). Ignored issues stay quiet.
+func EnqueueRecovery(ctx context.Context, q Querier, orgID, issueID uuid.UUID, source string, lasted time.Duration) (int, error) {
+	payload, err := json.Marshal(map[string]any{"source": source, "duration_seconds": int64(lasted.Seconds())})
+	if err != nil {
+		return 0, err
+	}
+	tag, err := q.Exec(ctx, `
+		INSERT INTO notification_outbox (org_id, channel_id, issue_id, kind, payload)
+		SELECT DISTINCT o.org_id, o.channel_id, o.issue_id, $3::smallint, $4::jsonb
+		FROM notification_outbox o
+		JOIN notification_channels c ON c.id = o.channel_id
+		JOIN issues i ON i.id = o.issue_id AND i.status <> $5
+		WHERE o.org_id = $1 AND o.issue_id = $2 AND o.kind = ANY($6)
+		  -- Told, or about to be: not skipped (muted) and not given up.
+		  AND NOT (o.sent_at IS NOT NULL AND o.error <> '') AND o.next_attempt_at <> 'infinity'
+		  AND NOT EXISTS (SELECT 1 FROM notification_outbox r
+		    WHERE r.issue_id = o.issue_id AND r.channel_id = o.channel_id AND r.kind = $3 AND r.created_at >= o.created_at)`,
+		orgID, issueID, NotifyRecovered, string(payload), IssueIgnored, []int16{NotifyNewIssue, NotifyRegression, NotifyFrequency})
+	return int(tag.RowsAffected()), err
+}
+
 // ClaimNotifications leases up to limit due outbox rows for delivery: they
 // become invisible to other dispatchers for lease, after which an
 // unfinished delivery is retried. No transaction stays open while the
@@ -379,16 +417,20 @@ func MarkNotificationFailed(ctx context.Context, q Querier, id uuid.UUID, next *
 }
 
 // RecentlyNotified returns the (rule, issue) pairs that produced a
-// notification after since, for throttling.
+// notification after since, for throttling. Notifications from before the
+// issue's last recovery do not count: channels were told it is over, so
+// they must hear when it starts again.
 func RecentlyNotified(ctx context.Context, q Querier, ruleIDs, issueIDs []uuid.UUID, since time.Time) (map[[2]uuid.UUID]time.Time, error) {
 	out := map[[2]uuid.UUID]time.Time{}
 	if len(ruleIDs) == 0 || len(issueIDs) == 0 {
 		return out, nil
 	}
 	rows, err := q.Query(ctx, `
-		SELECT rule_id, issue_id, max(created_at) FROM notification_outbox
-		WHERE rule_id = ANY($1) AND issue_id = ANY($2) AND created_at > $3
-		GROUP BY 1, 2`, ruleIDs, issueIDs, since)
+		SELECT n.rule_id, n.issue_id, max(n.created_at) FROM notification_outbox n
+		WHERE n.rule_id = ANY($1) AND n.issue_id = ANY($2) AND n.created_at > $3
+		  AND NOT EXISTS (SELECT 1 FROM notification_outbox r
+		    WHERE r.issue_id = n.issue_id AND r.kind = $4 AND r.created_at >= n.created_at)
+		GROUP BY 1, 2`, ruleIDs, issueIDs, since, NotifyRecovered)
 	if err != nil {
 		return nil, err
 	}

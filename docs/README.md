@@ -18,6 +18,9 @@
 
 - [Arama dili](arama.md)
 - [Gruplama](gruplama.md)
+- [Sistem durumu](sistem-durumu.md): adres denetimi, kesinti ve sertifika uyarıları
+- [Zamanlanmış görev izleme](cron.md)
+- [Bildirim kanalları](bildirimler.md)
 - [Telegram bildirimleri](telegram.md)
 - [GitHub ve yapay zekâ analizi](yapay-zeka.md)
 - [MCP ile yapay zekâ asistanları](mcp.md)

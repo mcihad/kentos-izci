@@ -1,5 +1,6 @@
 // Package inbox delivers personal notifications: issues assigned to a
-// member, mentions in comments and news about the issues they follow.
+// member, mentions in comments, news about the issues they follow and, for
+// owners and administrators, usage notices (a full quota, lost events).
 // Every notification lands in the member's inbox in the web app; the
 // delivery worker also sends it by e-mail and Telegram, as the member
 // chose (izci.api.v1.NotificationSettings).
@@ -180,6 +181,8 @@ func channels(s *apiv1.NotificationSettings, kind int16) *apiv1.NotificationChan
 		return s.GetRegressed()
 	case store.NotifyCommented:
 		return s.GetCommented()
+	case store.NotifyUsageNotice:
+		return s.GetUsage()
 	}
 	return nil
 }

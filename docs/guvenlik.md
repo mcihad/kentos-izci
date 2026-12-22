@@ -71,6 +71,7 @@ Projeye özel ayarlar **Projeler › proje › Gizlilik** bölümündedir:
 - Bildirim kanallarının webhook adresleri, imza anahtarları ve Jira anahtarları `IZCI_SECRET_KEY` ile şifrelenir; şifreli değer kanala bağlıdır, başka bir satıra taşınınca çözülmez. Webhook istekleri HMAC-SHA256 ile [imzalanır](bildirimler.md#imzayı-doğrulama).
 - Bildirimlerde olay verisi (hata mesajı, etiketler, sürüm) biçimlendirme olarak yorumlanmaz: Slack'te kaçışlanır, Teams kartında Markdown işlenmeyen metin olarak gönderilir, Telegram'da HTML'e karşı kaçışlanır. Böylece hata mesajına yazılmış `[Hesabınız kilitlendi](https://…)` gibi bir metin, oltalama için kullanılabilecek bir bağlantıya dönüşmez.
 - Slack, Teams, webhook ve Jira kanalları varsayılan olarak iç ağ adreslerine istek atamaz (bağlantı anında, DNS çözümlemesinden sonra denetlenir); böylece organizasyon yöneticileri sunucunun ağına ulaşamaz. İzin vermek için `NOTIFY_ALLOW_PRIVATE_NETWORKS=true`.
+- [Sistem durumu](sistem-durumu.md#iç-ağdaki-adresler) denetimleri de aynı biçimde korunur, her yönlendirmede yeniden denetlenir ve yalnız `UPTIME_ALLOWED_NETWORKS` ile açılan ağlara ulaşabilir. Bulut sağlayıcılarının kimlik bilgisi verdiği bağlantı-yerel adresler hiçbir ayarla açılmaz.
 - Aktarım şifrelemesi için İzci'yi TLS ile (`IZCI_TLS_*`) ya da TLS sonlandıran bir ters vekilin arkasında çalıştırın.
 
 ### Ana anahtarı döndürme

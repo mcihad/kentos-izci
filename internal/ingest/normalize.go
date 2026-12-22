@@ -57,7 +57,10 @@ type Location struct {
 // Processed is a normalized event with every derived value the writer
 // needs.
 type Processed struct {
-	Event        *ingestv1.Event
+	Event *ingestv1.Event
+	// Source is set for the events of izci's own monitoring
+	// (store.SourceCron, …) and empty for received ones.
+	Source       string
 	ID           uuid.UUID // server-side UUIDv7; its timestamp is ReceivedAt
 	EventID      uuid.UUID // client-side id
 	OrgID        uuid.UUID

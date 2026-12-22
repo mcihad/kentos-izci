@@ -123,6 +123,25 @@ var (
 	MonitorRecoveries = shared.NewCounter("izci_monitor_recoveries_total")
 )
 
+// Uptime checks: requests by outcome, and outages opened and ended.
+var (
+	uptimeChecks = map[string]*vm.Counter{}
+	// UptimeOutages counts addresses that went down.
+	UptimeOutages = shared.NewCounter("izci_uptime_outages_total")
+	// UptimeRecoveries counts outages that ended.
+	UptimeRecoveries = shared.NewCounter("izci_uptime_recoveries_total")
+)
+
+func init() {
+	for _, o := range []string{"up", "down", "unknown", "maintenance"} {
+		uptimeChecks[o] = shared.NewCounter(fmt.Sprintf("izci_uptime_checks_total{outcome=%q}", o))
+	}
+}
+
+// UptimeChecks counts requests of uptime checks with an outcome of
+// internal/uptime.
+func UptimeChecks(outcome string) *vm.Counter { return uptimeChecks[outcome] }
+
 // Source maps and debug files: uploads by outcome and stack frames resolved
 // with them.
 var (

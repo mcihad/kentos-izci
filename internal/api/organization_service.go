@@ -438,7 +438,20 @@ func (s *OrganizationServer) GetUsage(ctx context.Context, req *connect.Request[
 			out.EventsFiltered += d.Filtered
 			out.AiRuns += uint32(ai)
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		lost, err := store.ListRejections(ctx, tx, t.OrgID(), start, start.AddDate(0, 1, 0))
+		if err != nil {
+			return err
+		}
+		for _, r := range lost {
+			out.Rejections = append(out.Rejections, &apiv1.ProjectRejections{
+				Project: &apiv1.ProjectRef{Id: r.ProjectID.String(), Slug: r.ProjectSlug, Name: r.ProjectName},
+				Reason:  apiv1.RejectionReason(r.Reason), Count: uint64(r.Count), LastAt: ts(r.Last),
+			})
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, internal(ctx, s.log, "get usage", err)

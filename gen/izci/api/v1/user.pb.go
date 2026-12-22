@@ -39,6 +39,10 @@ const (
 	UserNotificationKind_USER_NOTIFICATION_KIND_REGRESSED UserNotificationKind = 3
 	// Someone commented on an issue the member follows.
 	UserNotificationKind_USER_NOTIFICATION_KIND_COMMENTED UserNotificationKind = 4
+	// The organization's monthly event quota is nearly or fully used, or a
+	// project loses events to its rate limit. Owners and administrators
+	// receive these; they have no issue.
+	UserNotificationKind_USER_NOTIFICATION_KIND_USAGE UserNotificationKind = 5
 )
 
 // Enum value maps for UserNotificationKind.
@@ -49,6 +53,7 @@ var (
 		2: "USER_NOTIFICATION_KIND_MENTIONED",
 		3: "USER_NOTIFICATION_KIND_REGRESSED",
 		4: "USER_NOTIFICATION_KIND_COMMENTED",
+		5: "USER_NOTIFICATION_KIND_USAGE",
 	}
 	UserNotificationKind_value = map[string]int32{
 		"USER_NOTIFICATION_KIND_UNSPECIFIED": 0,
@@ -56,6 +61,7 @@ var (
 		"USER_NOTIFICATION_KIND_MENTIONED":   2,
 		"USER_NOTIFICATION_KIND_REGRESSED":   3,
 		"USER_NOTIFICATION_KIND_COMMENTED":   4,
+		"USER_NOTIFICATION_KIND_USAGE":       5,
 	}
 )
 
@@ -205,18 +211,21 @@ type UserNotification struct {
 	Kind UserNotificationKind `protobuf:"varint,2,opt,name=kind,proto3,enum=izci.api.v1.UserNotificationKind" json:"kind,omitempty"`
 	// Organization of the issue.
 	Organization *OrganizationRef `protobuf:"bytes,3,opt,name=organization,proto3" json:"organization,omitempty"`
-	// The issue.
+	// The issue; unset for USER_NOTIFICATION_KIND_USAGE.
 	Issue *IssueRef `protobuf:"bytes,4,opt,name=issue,proto3" json:"issue,omitempty"`
 	// Who caused the notification; unset when izci did (ownership rules,
 	// regressions).
 	Actor *UserRef `protobuf:"bytes,5,opt,name=actor,proto3" json:"actor,omitempty"`
 	// The comment (shortened) for mentions and comments; the reason of an
-	// automatic assignment.
+	// automatic assignment; what happened (Turkish) for usage notices.
 	Text string `protobuf:"bytes,6,opt,name=text,proto3" json:"text,omitempty"`
 	// When it happened.
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// The member has seen it.
-	Read          bool `protobuf:"varint,8,opt,name=read,proto3" json:"read,omitempty"`
+	Read bool `protobuf:"varint,8,opt,name=read,proto3" json:"read,omitempty"`
+	// Headline (Turkish) of notifications that are not about an issue, e.g.
+	// "Aylık olay kotası doldu".
+	Title         string `protobuf:"bytes,9,opt,name=title,proto3" json:"title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -305,6 +314,13 @@ func (x *UserNotification) GetRead() bool {
 		return x.Read
 	}
 	return false
+}
+
+func (x *UserNotification) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
 }
 
 // ListNotificationsRequest pages through the caller's notifications.
@@ -606,7 +622,10 @@ type NotificationSettings struct {
 	Commented *NotificationChannels `protobuf:"bytes,4,opt,name=commented,proto3" json:"commented,omitempty"`
 	// How often a summary of the member's organizations comes by e-mail:
 	// new, regressed and fastest growing issues. Unset means never.
-	Digest        DigestFrequency `protobuf:"varint,5,opt,name=digest,proto3,enum=izci.api.v1.DigestFrequency" json:"digest,omitempty"`
+	Digest DigestFrequency `protobuf:"varint,5,opt,name=digest,proto3,enum=izci.api.v1.DigestFrequency" json:"digest,omitempty"`
+	// Quota and lost event notices of the organizations the member runs as
+	// owner or administrator.
+	Usage         *NotificationChannels `protobuf:"bytes,6,opt,name=usage,proto3" json:"usage,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -674,6 +693,13 @@ func (x *NotificationSettings) GetDigest() DigestFrequency {
 		return x.Digest
 	}
 	return DigestFrequency_DIGEST_FREQUENCY_UNSPECIFIED
+}
+
+func (x *NotificationSettings) GetUsage() *NotificationChannels {
+	if x != nil {
+		return x.Usage
+	}
+	return nil
 }
 
 // GetNotificationSettingsRequest has no fields.
@@ -2294,7 +2320,7 @@ var File_izci_api_v1_user_proto protoreflect.FileDescriptor
 
 const file_izci_api_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x16izci/api/v1/user.proto\x12\vizci.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16izci/api/v1/auth.proto\x1a\x18izci/api/v1/common.proto\"\xd7\x02\n" +
+	"\x16izci/api/v1/user.proto\x12\vizci.api.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16izci/api/v1/auth.proto\x1a\x18izci/api/v1/common.proto\"\xed\x02\n" +
 	"\x10UserNotification\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
 	"\x04kind\x18\x02 \x01(\x0e2!.izci.api.v1.UserNotificationKindR\x04kind\x12@\n" +
@@ -2304,7 +2330,8 @@ const file_izci_api_v1_user_proto_rawDesc = "" +
 	"\x04text\x18\x06 \x01(\tR\x04text\x129\n" +
 	"\n" +
 	"created_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x12\n" +
-	"\x04read\x18\b \x01(\bR\x04read\"\x8a\x01\n" +
+	"\x04read\x18\b \x01(\bR\x04read\x12\x14\n" +
+	"\x05title\x18\t \x01(\tR\x05title\"\x8a\x01\n" +
 	"\x18ListNotificationsRequest\x12$\n" +
 	"\tpage_size\x18\x01 \x01(\rB\a\xbaH\x04*\x02\x18dR\bpageSize\x12'\n" +
 	"\n" +
@@ -2322,13 +2349,14 @@ const file_izci_api_v1_user_proto_rawDesc = "" +
 	"\funread_count\x18\x01 \x01(\rR\vunreadCount\"H\n" +
 	"\x14NotificationChannels\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\bR\x05email\x12\x1a\n" +
-	"\btelegram\x18\x02 \x01(\bR\btelegram\"\xce\x02\n" +
+	"\btelegram\x18\x02 \x01(\bR\btelegram\"\x87\x03\n" +
 	"\x14NotificationSettings\x12=\n" +
 	"\bassigned\x18\x01 \x01(\v2!.izci.api.v1.NotificationChannelsR\bassigned\x12?\n" +
 	"\tmentioned\x18\x02 \x01(\v2!.izci.api.v1.NotificationChannelsR\tmentioned\x12?\n" +
 	"\tregressed\x18\x03 \x01(\v2!.izci.api.v1.NotificationChannelsR\tregressed\x12?\n" +
 	"\tcommented\x18\x04 \x01(\v2!.izci.api.v1.NotificationChannelsR\tcommented\x124\n" +
-	"\x06digest\x18\x05 \x01(\x0e2\x1c.izci.api.v1.DigestFrequencyR\x06digest\" \n" +
+	"\x06digest\x18\x05 \x01(\x0e2\x1c.izci.api.v1.DigestFrequencyR\x06digest\x127\n" +
+	"\x05usage\x18\x06 \x01(\v2!.izci.api.v1.NotificationChannelsR\x05usage\" \n" +
 	"\x1eGetNotificationSettingsRequest\"\xb8\x01\n" +
 	"\x1fGetNotificationSettingsResponse\x12=\n" +
 	"\bsettings\x18\x01 \x01(\v2!.izci.api.v1.NotificationSettingsR\bsettings\x12'\n" +
@@ -2420,13 +2448,14 @@ const file_izci_api_v1_user_proto_rawDesc = "" +
 	"\x0erecovery_codes\x18\x01 \x03(\tR\rrecoveryCodes\"E\n" +
 	"\x14DeleteAccountRequest\x12-\n" +
 	"\rconfirm_email\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\xc0\x02R\fconfirmEmail\"\x17\n" +
-	"\x15DeleteAccountResponse*\xd5\x01\n" +
+	"\x15DeleteAccountResponse*\xf7\x01\n" +
 	"\x14UserNotificationKind\x12&\n" +
 	"\"USER_NOTIFICATION_KIND_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fUSER_NOTIFICATION_KIND_ASSIGNED\x10\x01\x12$\n" +
 	" USER_NOTIFICATION_KIND_MENTIONED\x10\x02\x12$\n" +
 	" USER_NOTIFICATION_KIND_REGRESSED\x10\x03\x12$\n" +
-	" USER_NOTIFICATION_KIND_COMMENTED\x10\x04*j\n" +
+	" USER_NOTIFICATION_KIND_COMMENTED\x10\x04\x12 \n" +
+	"\x1cUSER_NOTIFICATION_KIND_USAGE\x10\x05*j\n" +
 	"\n" +
 	"TokenScope\x12\x1b\n" +
 	"\x17TOKEN_SCOPE_UNSPECIFIED\x10\x00\x12\x14\n" +
@@ -2533,63 +2562,64 @@ var file_izci_api_v1_user_proto_depIdxs = []int32{
 	8,  // 8: izci.api.v1.NotificationSettings.regressed:type_name -> izci.api.v1.NotificationChannels
 	8,  // 9: izci.api.v1.NotificationSettings.commented:type_name -> izci.api.v1.NotificationChannels
 	2,  // 10: izci.api.v1.NotificationSettings.digest:type_name -> izci.api.v1.DigestFrequency
-	9,  // 11: izci.api.v1.GetNotificationSettingsResponse.settings:type_name -> izci.api.v1.NotificationSettings
-	9,  // 12: izci.api.v1.UpdateNotificationSettingsRequest.settings:type_name -> izci.api.v1.NotificationSettings
-	9,  // 13: izci.api.v1.UpdateNotificationSettingsResponse.settings:type_name -> izci.api.v1.NotificationSettings
-	42, // 14: izci.api.v1.AccessToken.organization:type_name -> izci.api.v1.OrganizationRef
-	1,  // 15: izci.api.v1.AccessToken.scopes:type_name -> izci.api.v1.TokenScope
-	45, // 16: izci.api.v1.AccessToken.created_at:type_name -> google.protobuf.Timestamp
-	45, // 17: izci.api.v1.AccessToken.last_used_at:type_name -> google.protobuf.Timestamp
-	45, // 18: izci.api.v1.AccessToken.expires_at:type_name -> google.protobuf.Timestamp
-	45, // 19: izci.api.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
-	45, // 20: izci.api.v1.SessionInfo.last_seen_at:type_name -> google.protobuf.Timestamp
-	45, // 21: izci.api.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
-	46, // 22: izci.api.v1.UpdateProfileResponse.user:type_name -> izci.api.v1.User
-	14, // 23: izci.api.v1.ListAccessTokensResponse.tokens:type_name -> izci.api.v1.AccessToken
-	1,  // 24: izci.api.v1.CreateAccessTokenRequest.scopes:type_name -> izci.api.v1.TokenScope
-	47, // 25: izci.api.v1.CreateAccessTokenRequest.expires_in:type_name -> google.protobuf.Duration
-	14, // 26: izci.api.v1.CreateAccessTokenResponse.token:type_name -> izci.api.v1.AccessToken
-	15, // 27: izci.api.v1.ListSessionsResponse.sessions:type_name -> izci.api.v1.SessionInfo
-	45, // 28: izci.api.v1.CreateTelegramAccountLinkCodeResponse.expires_at:type_name -> google.protobuf.Timestamp
-	16, // 29: izci.api.v1.UserService.UpdateProfile:input_type -> izci.api.v1.UpdateProfileRequest
-	18, // 30: izci.api.v1.UserService.ListAccessTokens:input_type -> izci.api.v1.ListAccessTokensRequest
-	20, // 31: izci.api.v1.UserService.CreateAccessToken:input_type -> izci.api.v1.CreateAccessTokenRequest
-	22, // 32: izci.api.v1.UserService.RevokeAccessToken:input_type -> izci.api.v1.RevokeAccessTokenRequest
-	24, // 33: izci.api.v1.UserService.ListSessions:input_type -> izci.api.v1.ListSessionsRequest
-	26, // 34: izci.api.v1.UserService.RevokeSession:input_type -> izci.api.v1.RevokeSessionRequest
-	28, // 35: izci.api.v1.UserService.CreateTelegramAccountLinkCode:input_type -> izci.api.v1.CreateTelegramAccountLinkCodeRequest
-	30, // 36: izci.api.v1.UserService.UnlinkTelegramAccount:input_type -> izci.api.v1.UnlinkTelegramAccountRequest
-	32, // 37: izci.api.v1.UserService.BeginTwoFactorSetup:input_type -> izci.api.v1.BeginTwoFactorSetupRequest
-	34, // 38: izci.api.v1.UserService.EnableTwoFactor:input_type -> izci.api.v1.EnableTwoFactorRequest
-	36, // 39: izci.api.v1.UserService.DisableTwoFactor:input_type -> izci.api.v1.DisableTwoFactorRequest
-	38, // 40: izci.api.v1.UserService.RegenerateRecoveryCodes:input_type -> izci.api.v1.RegenerateRecoveryCodesRequest
-	4,  // 41: izci.api.v1.UserService.ListNotifications:input_type -> izci.api.v1.ListNotificationsRequest
-	6,  // 42: izci.api.v1.UserService.MarkNotificationsRead:input_type -> izci.api.v1.MarkNotificationsReadRequest
-	10, // 43: izci.api.v1.UserService.GetNotificationSettings:input_type -> izci.api.v1.GetNotificationSettingsRequest
-	12, // 44: izci.api.v1.UserService.UpdateNotificationSettings:input_type -> izci.api.v1.UpdateNotificationSettingsRequest
-	40, // 45: izci.api.v1.UserService.DeleteAccount:input_type -> izci.api.v1.DeleteAccountRequest
-	17, // 46: izci.api.v1.UserService.UpdateProfile:output_type -> izci.api.v1.UpdateProfileResponse
-	19, // 47: izci.api.v1.UserService.ListAccessTokens:output_type -> izci.api.v1.ListAccessTokensResponse
-	21, // 48: izci.api.v1.UserService.CreateAccessToken:output_type -> izci.api.v1.CreateAccessTokenResponse
-	23, // 49: izci.api.v1.UserService.RevokeAccessToken:output_type -> izci.api.v1.RevokeAccessTokenResponse
-	25, // 50: izci.api.v1.UserService.ListSessions:output_type -> izci.api.v1.ListSessionsResponse
-	27, // 51: izci.api.v1.UserService.RevokeSession:output_type -> izci.api.v1.RevokeSessionResponse
-	29, // 52: izci.api.v1.UserService.CreateTelegramAccountLinkCode:output_type -> izci.api.v1.CreateTelegramAccountLinkCodeResponse
-	31, // 53: izci.api.v1.UserService.UnlinkTelegramAccount:output_type -> izci.api.v1.UnlinkTelegramAccountResponse
-	33, // 54: izci.api.v1.UserService.BeginTwoFactorSetup:output_type -> izci.api.v1.BeginTwoFactorSetupResponse
-	35, // 55: izci.api.v1.UserService.EnableTwoFactor:output_type -> izci.api.v1.EnableTwoFactorResponse
-	37, // 56: izci.api.v1.UserService.DisableTwoFactor:output_type -> izci.api.v1.DisableTwoFactorResponse
-	39, // 57: izci.api.v1.UserService.RegenerateRecoveryCodes:output_type -> izci.api.v1.RegenerateRecoveryCodesResponse
-	5,  // 58: izci.api.v1.UserService.ListNotifications:output_type -> izci.api.v1.ListNotificationsResponse
-	7,  // 59: izci.api.v1.UserService.MarkNotificationsRead:output_type -> izci.api.v1.MarkNotificationsReadResponse
-	11, // 60: izci.api.v1.UserService.GetNotificationSettings:output_type -> izci.api.v1.GetNotificationSettingsResponse
-	13, // 61: izci.api.v1.UserService.UpdateNotificationSettings:output_type -> izci.api.v1.UpdateNotificationSettingsResponse
-	41, // 62: izci.api.v1.UserService.DeleteAccount:output_type -> izci.api.v1.DeleteAccountResponse
-	46, // [46:63] is the sub-list for method output_type
-	29, // [29:46] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	8,  // 11: izci.api.v1.NotificationSettings.usage:type_name -> izci.api.v1.NotificationChannels
+	9,  // 12: izci.api.v1.GetNotificationSettingsResponse.settings:type_name -> izci.api.v1.NotificationSettings
+	9,  // 13: izci.api.v1.UpdateNotificationSettingsRequest.settings:type_name -> izci.api.v1.NotificationSettings
+	9,  // 14: izci.api.v1.UpdateNotificationSettingsResponse.settings:type_name -> izci.api.v1.NotificationSettings
+	42, // 15: izci.api.v1.AccessToken.organization:type_name -> izci.api.v1.OrganizationRef
+	1,  // 16: izci.api.v1.AccessToken.scopes:type_name -> izci.api.v1.TokenScope
+	45, // 17: izci.api.v1.AccessToken.created_at:type_name -> google.protobuf.Timestamp
+	45, // 18: izci.api.v1.AccessToken.last_used_at:type_name -> google.protobuf.Timestamp
+	45, // 19: izci.api.v1.AccessToken.expires_at:type_name -> google.protobuf.Timestamp
+	45, // 20: izci.api.v1.SessionInfo.created_at:type_name -> google.protobuf.Timestamp
+	45, // 21: izci.api.v1.SessionInfo.last_seen_at:type_name -> google.protobuf.Timestamp
+	45, // 22: izci.api.v1.SessionInfo.expires_at:type_name -> google.protobuf.Timestamp
+	46, // 23: izci.api.v1.UpdateProfileResponse.user:type_name -> izci.api.v1.User
+	14, // 24: izci.api.v1.ListAccessTokensResponse.tokens:type_name -> izci.api.v1.AccessToken
+	1,  // 25: izci.api.v1.CreateAccessTokenRequest.scopes:type_name -> izci.api.v1.TokenScope
+	47, // 26: izci.api.v1.CreateAccessTokenRequest.expires_in:type_name -> google.protobuf.Duration
+	14, // 27: izci.api.v1.CreateAccessTokenResponse.token:type_name -> izci.api.v1.AccessToken
+	15, // 28: izci.api.v1.ListSessionsResponse.sessions:type_name -> izci.api.v1.SessionInfo
+	45, // 29: izci.api.v1.CreateTelegramAccountLinkCodeResponse.expires_at:type_name -> google.protobuf.Timestamp
+	16, // 30: izci.api.v1.UserService.UpdateProfile:input_type -> izci.api.v1.UpdateProfileRequest
+	18, // 31: izci.api.v1.UserService.ListAccessTokens:input_type -> izci.api.v1.ListAccessTokensRequest
+	20, // 32: izci.api.v1.UserService.CreateAccessToken:input_type -> izci.api.v1.CreateAccessTokenRequest
+	22, // 33: izci.api.v1.UserService.RevokeAccessToken:input_type -> izci.api.v1.RevokeAccessTokenRequest
+	24, // 34: izci.api.v1.UserService.ListSessions:input_type -> izci.api.v1.ListSessionsRequest
+	26, // 35: izci.api.v1.UserService.RevokeSession:input_type -> izci.api.v1.RevokeSessionRequest
+	28, // 36: izci.api.v1.UserService.CreateTelegramAccountLinkCode:input_type -> izci.api.v1.CreateTelegramAccountLinkCodeRequest
+	30, // 37: izci.api.v1.UserService.UnlinkTelegramAccount:input_type -> izci.api.v1.UnlinkTelegramAccountRequest
+	32, // 38: izci.api.v1.UserService.BeginTwoFactorSetup:input_type -> izci.api.v1.BeginTwoFactorSetupRequest
+	34, // 39: izci.api.v1.UserService.EnableTwoFactor:input_type -> izci.api.v1.EnableTwoFactorRequest
+	36, // 40: izci.api.v1.UserService.DisableTwoFactor:input_type -> izci.api.v1.DisableTwoFactorRequest
+	38, // 41: izci.api.v1.UserService.RegenerateRecoveryCodes:input_type -> izci.api.v1.RegenerateRecoveryCodesRequest
+	4,  // 42: izci.api.v1.UserService.ListNotifications:input_type -> izci.api.v1.ListNotificationsRequest
+	6,  // 43: izci.api.v1.UserService.MarkNotificationsRead:input_type -> izci.api.v1.MarkNotificationsReadRequest
+	10, // 44: izci.api.v1.UserService.GetNotificationSettings:input_type -> izci.api.v1.GetNotificationSettingsRequest
+	12, // 45: izci.api.v1.UserService.UpdateNotificationSettings:input_type -> izci.api.v1.UpdateNotificationSettingsRequest
+	40, // 46: izci.api.v1.UserService.DeleteAccount:input_type -> izci.api.v1.DeleteAccountRequest
+	17, // 47: izci.api.v1.UserService.UpdateProfile:output_type -> izci.api.v1.UpdateProfileResponse
+	19, // 48: izci.api.v1.UserService.ListAccessTokens:output_type -> izci.api.v1.ListAccessTokensResponse
+	21, // 49: izci.api.v1.UserService.CreateAccessToken:output_type -> izci.api.v1.CreateAccessTokenResponse
+	23, // 50: izci.api.v1.UserService.RevokeAccessToken:output_type -> izci.api.v1.RevokeAccessTokenResponse
+	25, // 51: izci.api.v1.UserService.ListSessions:output_type -> izci.api.v1.ListSessionsResponse
+	27, // 52: izci.api.v1.UserService.RevokeSession:output_type -> izci.api.v1.RevokeSessionResponse
+	29, // 53: izci.api.v1.UserService.CreateTelegramAccountLinkCode:output_type -> izci.api.v1.CreateTelegramAccountLinkCodeResponse
+	31, // 54: izci.api.v1.UserService.UnlinkTelegramAccount:output_type -> izci.api.v1.UnlinkTelegramAccountResponse
+	33, // 55: izci.api.v1.UserService.BeginTwoFactorSetup:output_type -> izci.api.v1.BeginTwoFactorSetupResponse
+	35, // 56: izci.api.v1.UserService.EnableTwoFactor:output_type -> izci.api.v1.EnableTwoFactorResponse
+	37, // 57: izci.api.v1.UserService.DisableTwoFactor:output_type -> izci.api.v1.DisableTwoFactorResponse
+	39, // 58: izci.api.v1.UserService.RegenerateRecoveryCodes:output_type -> izci.api.v1.RegenerateRecoveryCodesResponse
+	5,  // 59: izci.api.v1.UserService.ListNotifications:output_type -> izci.api.v1.ListNotificationsResponse
+	7,  // 60: izci.api.v1.UserService.MarkNotificationsRead:output_type -> izci.api.v1.MarkNotificationsReadResponse
+	11, // 61: izci.api.v1.UserService.GetNotificationSettings:output_type -> izci.api.v1.GetNotificationSettingsResponse
+	13, // 62: izci.api.v1.UserService.UpdateNotificationSettings:output_type -> izci.api.v1.UpdateNotificationSettingsResponse
+	41, // 63: izci.api.v1.UserService.DeleteAccount:output_type -> izci.api.v1.DeleteAccountResponse
+	47, // [47:64] is the sub-list for method output_type
+	30, // [30:47] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_izci_api_v1_user_proto_init() }

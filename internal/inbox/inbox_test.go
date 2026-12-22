@@ -142,6 +142,18 @@ func TestDelivery(t *testing.T) {
 		t.Fatalf("delivered twice: %d", n)
 	}
 
+	// Usage notices have no issue: they open the usage page.
+	box.mails = nil
+	notify(store.PersonalNotification{OrgID: e.Org.ID, UserID: mehmet.ID, Kind: store.NotifyUsageNotice, Data: map[string]string{
+		"headline": "Aylık olay kotası doldu", "text": "Gelen olaylar kaydedilmeyecek.", "path": "/o/kentos/settings?tab=usage"}})
+	if n, err := svc.DeliverOnce(ctx); err != nil || n != 1 || len(box.mails) != 1 {
+		t.Fatalf("usage notice: %d %v %d", n, err, len(box.mails))
+	}
+	if m := box.mails[0]; !strings.Contains(m.subject, "Aylık olay kotası doldu") || !strings.Contains(m.html, "Kullanımı aç") ||
+		!strings.Contains(m.text, "https://izci.test/o/kentos/settings?tab=usage") {
+		t.Fatalf("usage mail: %+v", m)
+	}
+
 	// Failures are retried later, not at once.
 	box.fail = true
 	notify(store.PersonalNotification{OrgID: e.Org.ID, UserID: mehmet.ID, IssueID: issue, Kind: store.NotifyAssigned, ActorID: &ayse.ID})

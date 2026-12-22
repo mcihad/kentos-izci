@@ -18,6 +18,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/mcihad/kentos-izci/internal/netguard"
 	"github.com/mcihad/kentos-izci/internal/secret"
 	"github.com/mcihad/kentos-izci/internal/version"
 )
@@ -43,7 +44,7 @@ func NewHTTPClient(allowPrivate bool) *http.Client {
 			if err != nil {
 				return err
 			}
-			if !PublicAddr(ip) {
+			if !netguard.Public(ip) {
 				return ErrPrivateAddress
 			}
 			return nil
@@ -67,14 +68,6 @@ func NewHTTPClient(allowPrivate bool) *http.Client {
 			return nil
 		},
 	}
-}
-
-// PublicAddr reports whether ip is a public unicast address.
-func PublicAddr(ip netip.Addr) bool {
-	ip = ip.Unmap()
-	return ip.IsValid() && !ip.IsLoopback() && !ip.IsPrivate() && !ip.IsLinkLocalUnicast() && !ip.IsLinkLocalMulticast() &&
-		!ip.IsMulticast() && !ip.IsUnspecified() && !ip.IsInterfaceLocalMulticast() &&
-		!netip.MustParsePrefix("100.64.0.0/10").Contains(ip) // carrier-grade NAT
 }
 
 // ValidateURL checks a destination URL given by a user: absolute, http(s)

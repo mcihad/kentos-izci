@@ -29,6 +29,21 @@ const levelWords: Partial<Record<Level, string>> = {
 
 /** A rule as one Turkish sentence, e.g. for the rule list. */
 export function describeRule(r: AlertRule, channels: Channel[]): string {
+  const names = r.channelIds.map((id) => channels.find((c) => c.id === id)?.name).filter(Boolean);
+  const target =
+    names.length === 1
+      ? `${names[0]} kanalına`
+      : names.length
+        ? `${names.join(", ")} kanallarına`
+        : "hiçbir kanala (kanal seçilmemiş)";
+  if (r.trigger?.kind === TriggerKind.USAGE) {
+    // The quota belongs to the organization; a rule of one project hears
+    // only about the events that project loses.
+    const what = r.project
+      ? `${r.project.name} projesi olay kaybettiğinde`
+      : "Olay kotası dolarken ya da bir proje olay kaybettiğinde";
+    return `${what} ${target} bildirir.`;
+  }
   const f = r.filters;
   const scope = r.project ? `${r.project.name} projesinde` : "Tüm projelerde";
   const env = f?.environments.length ? ` ${f.environments.join(", ")} ortamında` : "";
@@ -47,13 +62,6 @@ export function describeRule(r: AlertRule, channels: Channel[]): string {
   const extra: string[] = [];
   if (f?.customers.length) extra.push(`yalnız ${f.customers.join(", ")} müşterisi için`);
   if (f?.unhandledOnly) extra.push("yalnız işlenmemiş istisnalarda");
-  const names = r.channelIds.map((id) => channels.find((c) => c.id === id)?.name).filter(Boolean);
-  const target =
-    names.length === 1
-      ? `${names[0]} kanalına`
-      : names.length
-        ? `${names.join(", ")} kanallarına`
-        : "hiçbir kanala (kanal seçilmemiş)";
   const throttle = seconds(r.throttle);
   return `${scope}${env}${level} ${what}${extra.length ? `, ${extra.join(", ")}` : ""} ${target} bildirir.${
     throttle ? ` Aynı hata için en fazla ${everyText(throttle)}.` : ""

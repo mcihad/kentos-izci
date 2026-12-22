@@ -147,7 +147,8 @@ func (s *AlertServer) ruleFromInput(ctx context.Context, tx pgx.Tx, t *auth.Tena
 	tr := in.GetTrigger()
 	r.Trigger = store.RuleTrigger{Kind: int16(tr.GetKind())}
 	switch tr.GetKind() {
-	case apiv1.TriggerKind_TRIGGER_KIND_NEW_ISSUE, apiv1.TriggerKind_TRIGGER_KIND_REGRESSION:
+	case apiv1.TriggerKind_TRIGGER_KIND_NEW_ISSUE, apiv1.TriggerKind_TRIGGER_KIND_REGRESSION,
+		apiv1.TriggerKind_TRIGGER_KIND_USAGE:
 	case apiv1.TriggerKind_TRIGGER_KIND_FREQUENCY:
 		w := tr.GetWindow().AsDuration()
 		if tr.GetThreshold() < 1 || w < time.Minute || w > 24*time.Hour {
@@ -162,6 +163,10 @@ func (s *AlertServer) ruleFromInput(ctx context.Context, tx pgx.Tx, t *auth.Tena
 		MinLevel: int16(f.GetMinLevel()), Environments: lowerTrimmed(f.GetEnvironments()), Customers: lowerTrimmed(f.GetCustomers()),
 		Tags: f.GetTags(), UnhandledOnly: f.GetUnhandledOnly(),
 	}
+	usageRule := tr.GetKind() == apiv1.TriggerKind_TRIGGER_KIND_USAGE
+	if usageRule {
+		r.Filters = store.RuleFilters{} // usage notices are not about events
+	}
 	channels, err := store.ListChannels(ctx, tx, t.OrgID())
 	if err != nil {
 		return err
@@ -169,8 +174,12 @@ func (s *AlertServer) ruleFromInput(ctx context.Context, tx pgx.Tx, t *auth.Tena
 	r.ChannelIDs = r.ChannelIDs[:0]
 	for _, raw := range in.GetChannelIds() {
 		id, _ := uuid.Parse(raw)
-		if !slices.ContainsFunc(channels, func(c *store.Channel) bool { return c.ID == id }) {
+		i := slices.IndexFunc(channels, func(c *store.Channel) bool { return c.ID == id })
+		if i < 0 {
 			return fieldError("rule.channel_ids", "unknown channel")
+		}
+		if usageRule && channels[i].Kind == store.ChannelJira {
+			return fieldError("rule.channel_ids", "Jira channels cannot receive usage notices")
 		}
 		if !slices.Contains(r.ChannelIDs, id) {
 			r.ChannelIDs = append(r.ChannelIDs, id)

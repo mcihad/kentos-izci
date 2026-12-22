@@ -104,6 +104,32 @@ func TestLoadDefaultsAndValidation(t *testing.T) {
 	}
 }
 
+func TestUptimeSettings(t *testing.T) {
+	t.Setenv("IZCI_ENV", "development")
+	t.Setenv("IZCI_SECRET_KEY", "")
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.Uptime.AllowedNetworks) != 0 || len(cfg.Uptime.ReferenceAddresses) != 2 {
+		t.Fatalf("defaults: %+v", cfg.Uptime)
+	}
+	t.Setenv("UPTIME_ALLOWED_NETWORKS", "10.20.0.0/16, 192.168.5.10")
+	t.Setenv("UPTIME_REFERENCE_ADDRESSES", "off")
+	if cfg, err = Load(""); err != nil || len(cfg.Uptime.AllowedNetworks) != 2 || len(cfg.Uptime.ReferenceAddresses) != 0 {
+		t.Fatalf("settings: %+v %v", cfg, err)
+	}
+	t.Setenv("UPTIME_ALLOWED_NETWORKS", "169.254.0.0/16")
+	if _, err := Load(""); err == nil || !strings.Contains(err.Error(), "UPTIME_ALLOWED_NETWORKS") {
+		t.Fatalf("link-local networks must be refused, got %v", err)
+	}
+	t.Setenv("UPTIME_ALLOWED_NETWORKS", "")
+	t.Setenv("UPTIME_REFERENCE_ADDRESSES", "dns.google")
+	if _, err := Load(""); err == nil || !strings.Contains(err.Error(), "UPTIME_REFERENCE_ADDRESSES") {
+		t.Fatalf("an address without a port must be refused, got %v", err)
+	}
+}
+
 func TestMetricsAndSelfMonitoring(t *testing.T) {
 	t.Setenv("IZCI_ENV", "development")
 	t.Setenv("IZCI_SECRET_KEY", "")

@@ -48,6 +48,8 @@ import (
 	"github.com/mcihad/kentos-izci/internal/store"
 	"github.com/mcihad/kentos-izci/internal/symbols"
 	"github.com/mcihad/kentos-izci/internal/telegram"
+	"github.com/mcihad/kentos-izci/internal/uptime"
+	"github.com/mcihad/kentos-izci/internal/usage"
 	"github.com/mcihad/kentos-izci/internal/version"
 	"github.com/mcihad/kentos-izci/sdk/go/proto/izci/ingest/v1/ingestv1connect"
 )
@@ -80,6 +82,8 @@ type App struct {
 	AI *ai.Runner
 	// Monitors processes cron check-ins and sweeps overdue runs.
 	Monitors *monitor.Service
+	// Uptime requests the addresses of uptime checks.
+	Uptime *uptime.Service
 	// Symbols resolves stack traces with uploaded source maps and debug
 	// files and assembles those uploads.
 	Symbols *symbols.Service
@@ -224,9 +228,12 @@ func New(cfg *config.Config, log *slog.Logger, database *db.DB, opts Options) (*
 		ingest.NewQuotaTracker(database), a.usage, ingest.NewDedupe(cfg.Ingest.DedupeSize, time.Hour), a.Pipeline)
 	// Cron monitoring: failing monitors become events of an issue per
 	// monitor and environment, so alert rules cover them.
-	a.Monitors = monitor.NewService(database, log,
-		ingest.NewIncidentEmitter(database, a.Pipeline, time.Duration(cfg.Retention.Days)*24*time.Hour))
+	incidents := ingest.NewIncidentEmitter(database, a.Pipeline, time.Duration(cfg.Retention.Days)*24*time.Hour)
+	a.Monitors = monitor.NewService(database, log, incidents)
 	a.Ingest.SetMonitors(a.Monitors)
+	// Uptime checks: outages become issues the same way.
+	a.Uptime = uptime.NewService(database, log, incidents, uptime.NewProber(cfg.Uptime.AllowedNetworks),
+		uptime.NewReference(cfg.Uptime.ReferenceAddresses, log))
 	// Minified scripts and native Flutter builds: stack traces are resolved
 	// with uploaded source maps and debug files before grouping.
 	a.Symbols = symbols.NewService(database, log, symbols.Options{CacheBytes: cfg.Ingest.SymbolCacheMB << 20,
@@ -307,6 +314,7 @@ func New(cfg *config.Config, log *slog.Logger, database *db.DB, opts Options) (*
 			a.Ingest.SessionRecorder().Flush(ctx, database, log)
 			return nil
 		}},
+		jobs.Task{Name: "usage-alerts", Interval: time.Minute, Run: usage.NewChecker(database, log).Run},
 		jobs.Task{Name: "monitor-sweep", Interval: 30 * time.Second, Run: a.Monitors.Sweep},
 		jobs.Task{Name: "link-feedback", Interval: time.Minute, Run: func(ctx context.Context) error {
 			// Feedback can arrive before its event is stored.
@@ -486,6 +494,7 @@ func (a *App) Run(ctx context.Context) error {
 	bot.Go(func() { a.Notify.Run(jobCtx) })
 	bot.Go(func() { _ = a.Inbox.Run(jobCtx) })
 	bot.Go(func() { a.Ownership.Run(jobCtx) })
+	bot.Go(func() { a.Uptime.Run(jobCtx) })
 	bot.Go(func() {
 		if err := a.AI.Run(jobCtx); err != nil {
 			a.Log.Error("AI runner stopped", slog.Any("err", err))

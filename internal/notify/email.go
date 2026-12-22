@@ -253,10 +253,17 @@ func renderEmail(n *Notification) (string, string, error) {
 		err := emailTest.Execute(&h, map[string]string{"Text": text})
 		return text + "\r\n", h.String(), err
 	}
+	if n.Notice != nil {
+		var h bytes.Buffer
+		err := emailNotice.Execute(&h, map[string]string{"Organization": n.OrgName, "Headline": n.Notice.Headline, "Text": n.Notice.Text,
+			"Link": n.Link, "LinkText": n.Notice.LinkText})
+		return fmt.Sprintf("%s: %s\r\n\r\n%s\r\n\r\n%s: %s\r\n", n.OrgName, n.Notice.Headline, n.Notice.Text, n.Notice.LinkText, n.Link),
+			h.String(), err
+	}
 	v := n.Issue
 	var t strings.Builder
 	fmt.Fprintf(&t, "%s: %s\r\n", Headline(n.Item.Kind, n.Item.Payload), v.ShortID)
-	if s := StatusText(v); s != "" {
+	if s := statusLine(n); s != "" {
 		fmt.Fprintf(&t, "%s\r\n", s)
 	}
 	fmt.Fprintf(&t, "\r\n%s\r\n", Truncate(Summary(v), 2000))
@@ -268,11 +275,15 @@ func renderEmail(n *Notification) (string, string, error) {
 		fmt.Fprintf(&t, "%s: %s\r\n", f.Label, f.Value)
 	}
 	fmt.Fprintf(&t, "%s\r\n\r\nHatayı aç: %s\r\n", Stats(v), n.Link)
+	color := levelColor(v.Level)
+	if n.Recovered() {
+		color = "#16a34a"
+	}
 	var h bytes.Buffer
 	err := emailIssue.Execute(&h, map[string]any{
-		"Headline": Headline(n.Item.Kind, n.Item.Payload), "ShortID": v.ShortID, "Status": StatusText(v),
+		"Headline": Headline(n.Item.Kind, n.Item.Payload), "ShortID": v.ShortID, "Status": statusLine(n),
 		"Title": Truncate(firstNonEmpty(v.Type, v.Title), 300), "Value": Truncate(valueOf(v), 2000), "Location": Location(v),
-		"Facts": Facts(v), "Stats": Stats(v), "Link": n.Link, "Color": levelColor(v.Level),
+		"Facts": Facts(v), "Stats": Stats(v), "Link": n.Link, "Color": color,
 	})
 	return t.String(), h.String(), err
 }
@@ -311,6 +322,18 @@ var emailIssue = template.Must(template.New("issue").Parse(`<!doctype html>
 <tr><td style="padding:16px 24px 20px">
 <p style="margin:0 0 16px;font-size:13px;color:#57606a">{{.Stats}}</p>
 <a href="{{.Link}}" style="display:inline-block;padding:9px 16px;background:#1f6feb;color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:600">Hatayı aç</a>
+</td></tr></table>
+<p style="max-width:640px;margin:12px auto 0;font-size:12px;color:#8c959f">Bu e-postayı İzci'deki bir uyarı kuralı gönderdi. Bildirimleri İzci'de Uyarılar sayfasından yönetebilirsiniz.</p>
+</body></html>`))
+
+var emailNotice = template.Must(template.New("notice").Parse(`<!doctype html>
+<html lang="tr"><body style="margin:0;padding:24px;background:#f4f5f7;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#1f2328">
+<table role="presentation" width="100%" style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #d8dde3;border-radius:8px;border-collapse:separate">
+<tr><td style="padding:20px 24px;border-top:4px solid #d97706;border-radius:8px 8px 0 0">
+<p style="margin:0;font-size:13px;color:#57606a">{{.Organization}}</p>
+<h1 style="margin:8px 0 0;font-size:18px;line-height:1.35">{{.Headline}}</h1>
+<p style="margin:8px 0 16px;font-size:15px;line-height:1.5">{{.Text}}</p>
+<a href="{{.Link}}" style="display:inline-block;padding:9px 16px;background:#1f6feb;color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px;font-weight:600">{{.LinkText}}</a>
 </td></tr></table>
 <p style="max-width:640px;margin:12px auto 0;font-size:12px;color:#8c959f">Bu e-postayı İzci'deki bir uyarı kuralı gönderdi. Bildirimleri İzci'de Uyarılar sayfasından yönetebilirsiniz.</p>
 </body></html>`))

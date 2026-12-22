@@ -91,6 +91,18 @@ var rules = map[string]rule{
 	c.MonitorServiceUpdateMonitorProcedure: orgRule(admin, write),
 	c.MonitorServiceDeleteMonitorProcedure: orgRule(admin, write),
 	c.MonitorServiceListCheckInsProcedure:  orgRule(viewer, read),
+
+	// UptimeService
+	c.UptimeServiceListUptimeChecksProcedure:     orgRule(viewer, read),
+	c.UptimeServiceGetUptimeCheckProcedure:       orgRule(viewer, read),
+	c.UptimeServiceCreateUptimeCheckProcedure:    orgRule(admin, write),
+	c.UptimeServiceUpdateUptimeCheckProcedure:    orgRule(admin, write),
+	c.UptimeServiceDeleteUptimeCheckProcedure:    orgRule(admin, write),
+	c.UptimeServiceSetUptimeMaintenanceProcedure: orgRule(member, write),
+	c.UptimeServiceRunUptimeCheckProcedure:       orgRule(member, write),
+	c.UptimeServiceGetUptimeSeriesProcedure:      orgRule(viewer, read),
+	c.UptimeServiceListUptimeOutagesProcedure:    orgRule(viewer, read),
+
 	// OwnershipService
 	c.OwnershipServiceGetOwnershipProcedure:      orgRule(viewer, read),
 	c.OwnershipServiceUpdateOwnershipProcedure:   orgRule(admin, write),

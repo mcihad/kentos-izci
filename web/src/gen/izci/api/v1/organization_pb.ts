@@ -2,14 +2,14 @@
 // @generated from file izci/api/v1/organization.proto (package izci.api.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../buf/validate/validate_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Invitation } from "./auth_pb";
 import { file_izci_api_v1_auth } from "./auth_pb";
-import type { Role, UserRef } from "./common_pb";
+import type { ProjectRef, Role, UserRef } from "./common_pb";
 import { file_izci_api_v1_common } from "./common_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file izci/api/v1/organization.proto.
  */
 export const file_izci_api_v1_organization: GenFile = /*@__PURE__*/
-  fileDesc("Ch5pemNpL2FwaS92MS9vcmdhbml6YXRpb24ucHJvdG8SC2l6Y2kuYXBpLnYxIqMCCgxPcmdhbml6YXRpb24SCgoCaWQYASABKAkSDAoEc2x1ZxgCIAEoCRIMCgRuYW1lGAMgASgJEgwKBHBsYW4YBCABKAkSMwoIc2V0dGluZ3MYBSABKAsyIS5pemNpLmFwaS52MS5Pcmdhbml6YXRpb25TZXR0aW5ncxIvCgZsaW1pdHMYBiABKAsyHy5pemNpLmFwaS52MS5Pcmdhbml6YXRpb25MaW1pdHMSFQoNcHJvamVjdF9jb3VudBgHIAEoDRIUCgxtZW1iZXJfY291bnQYCCABKA0SLgoKY3JlYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSbWF4X3JldGVudGlvbl9kYXlzGAogASgNIp4CChRPcmdhbml6YXRpb25TZXR0aW5ncxIZCgh0aW1lem9uZRgBIAEoCUIHukgEcgIYQBIpChFhdXRvX2pvaW5fZG9tYWlucxgCIAMoCUIOukgLkgEIEBQiBHICaAESKQoOYXV0b19qb2luX3JvbGUYAyABKA4yES5pemNpLmFwaS52MS5Sb2xlEhoKEnJlcXVpcmVfdHdvX2ZhY3RvchgEIAEoCBISCgphaV9lbmFibGVkGAUgASgIEiAKDnRva2VuX21heF9kYXlzGAYgASgNQgi6SAUqAxjCHBIhCg90b2tlbl9pZGxlX2RheXMYByABKA1CCLpIBSoDGMIcEiAKDnJldGVudGlvbl9kYXlzGAggASgNQgi6SAUqAxjCHCKIAQoST3JnYW5pemF0aW9uTGltaXRzEhYKDm1vbnRobHlfZXZlbnRzGAEgASgEEhYKDnJldGVudGlvbl9kYXlzGAIgASgNEhQKDG1heF9wcm9qZWN0cxgDIAEoDRITCgttYXhfbWVtYmVycxgEIAEoDRIXCg9tb250aGx5X2FpX3J1bnMYBSABKA0iygEKBk1lbWJlchIiCgR1c2VyGAEgASgLMhQuaXpjaS5hcGkudjEuVXNlclJlZhIfCgRyb2xlGAIgASgOMhEuaXpjaS5hcGkudjEuUm9sZRItCglqb2luZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGxhc3Rfc2Vlbl9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSdHdvX2ZhY3Rvcl9lbmFibGVkGAUgASgIIlQKCkRhaWx5VXNhZ2USDAoEZGF0ZRgBIAEoCRIQCghhY2NlcHRlZBgCIAEoBBIUCgxyYXRlX2xpbWl0ZWQYAyABKAQSEAoIZmlsdGVyZWQYBCABKAQivgIKDUF1ZGl0TG9nRW50cnkSCgoCaWQYASABKAkSIwoFYWN0b3IYAiABKAsyFC5pemNpLmFwaS52MS5Vc2VyUmVmEg4KBmFjdGlvbhgDIAEoCRITCgt0YXJnZXRfdHlwZRgEIAEoCRIRCgl0YXJnZXRfaWQYBSABKAkSEwoLdGFyZ2V0X25hbWUYBiABKAkSOgoIbWV0YWRhdGEYByADKAsyKC5pemNpLmFwaS52MS5BdWRpdExvZ0VudHJ5Lk1ldGFkYXRhRW50cnkSEgoKaXBfYWRkcmVzcxgIIAEoCRIuCgpjcmVhdGVkX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBovCg1NZXRhZGF0YUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiGAoWR2V0T3JnYW5pemF0aW9uUmVxdWVzdCJrChdHZXRPcmdhbml6YXRpb25SZXNwb25zZRIvCgxvcmdhbml6YXRpb24YASABKAsyGS5pemNpLmFwaS52MS5Pcmdhbml6YXRpb24SHwoEcm9sZRgCIAEoDjIRLml6Y2kuYXBpLnYxLlJvbGUiaQoZQ3JlYXRlT3JnYW5pemF0aW9uUmVxdWVzdBIXCgRuYW1lGAEgASgJQgm6SAZyBBABGGQSMwoEc2x1ZxgCIAEoCUIlukgiciAyHl5bYS16XVthLXowLTktXXswLDQ4fVthLXowLTldJCJNChpDcmVhdGVPcmdhbml6YXRpb25SZXNwb25zZRIvCgxvcmdhbml6YXRpb24YASABKAsyGS5pemNpLmFwaS52MS5Pcmdhbml6YXRpb24iZwoZVXBkYXRlT3JnYW5pemF0aW9uUmVxdWVzdBIVCgRuYW1lGAEgASgJQge6SARyAhhkEjMKCHNldHRpbmdzGAIgASgLMiEuaXpjaS5hcGkudjEuT3JnYW5pemF0aW9uU2V0dGluZ3MiTQoaVXBkYXRlT3JnYW5pemF0aW9uUmVzcG9uc2USLwoMb3JnYW5pemF0aW9uGAEgASgLMhkuaXpjaS5hcGkudjEuT3JnYW5pemF0aW9uIhQKEkxpc3RNZW1iZXJzUmVxdWVzdCJpChNMaXN0TWVtYmVyc1Jlc3BvbnNlEiQKB21lbWJlcnMYASADKAsyEy5pemNpLmFwaS52MS5NZW1iZXISLAoLaW52aXRhdGlvbnMYAiADKAsyFy5pemNpLmFwaS52MS5JbnZpdGF0aW9uIm4KE0ludml0ZU1lbWJlclJlcXVlc3QSFgoFZW1haWwYASABKAlCB7pIBHICYAESKwoEcm9sZRgCIAEoDjIRLml6Y2kuYXBpLnYxLlJvbGVCCrpIB4IBBBABIAASEgoKc2VuZF9lbWFpbBgDIAEoCCJXChRJbnZpdGVNZW1iZXJSZXNwb25zZRIrCgppbnZpdGF0aW9uGAEgASgLMhcuaXpjaS5hcGkudjEuSW52aXRhdGlvbhISCgplbWFpbF9zZW50GAIgASgIIjoKF1Jldm9rZUludml0YXRpb25SZXF1ZXN0Eh8KDWludml0YXRpb25faWQYASABKAlCCLpIBXIDsAEBIhoKGFJldm9rZUludml0YXRpb25SZXNwb25zZSJdChNVcGRhdGVNZW1iZXJSZXF1ZXN0EhkKB3VzZXJfaWQYASABKAlCCLpIBXIDsAEBEisKBHJvbGUYAiABKA4yES5pemNpLmFwaS52MS5Sb2xlQgq6SAeCAQQQASAAIjsKFFVwZGF0ZU1lbWJlclJlc3BvbnNlEiMKBm1lbWJlchgBIAEoCzITLml6Y2kuYXBpLnYxLk1lbWJlciIwChNSZW1vdmVNZW1iZXJSZXF1ZXN0EhkKB3VzZXJfaWQYASABKAlCCLpIBXIDsAEBIhYKFFJlbW92ZU1lbWJlclJlc3BvbnNlIkYKD0dldFVzYWdlUmVxdWVzdBIzCgVtb250aBgBIAEoCUIkukghch8yHV4kfF5bMC05XXs0fS0oMFsxLTldfDFbMC0yXSkkItkBChBHZXRVc2FnZVJlc3BvbnNlEg0KBW1vbnRoGAEgASgJEhcKD2V2ZW50c19hY2NlcHRlZBgCIAEoBBIbChNldmVudHNfcmF0ZV9saW1pdGVkGAMgASgEEhcKD2V2ZW50c19maWx0ZXJlZBgEIAEoBBIPCgdhaV9ydW5zGAUgASgNEi8KBmxpbWl0cxgGIAEoCzIfLml6Y2kuYXBpLnYxLk9yZ2FuaXphdGlvbkxpbWl0cxIlCgRkYXlzGAcgAygLMhcuaXpjaS5hcGkudjEuRGFpbHlVc2FnZSJFChNMaXN0QXVkaXRMb2dSZXF1ZXN0EhoKCXBhZ2Vfc2l6ZRgBIAEoDUIHukgEKgIYZBISCgpwYWdlX3Rva2VuGAIgASgJIlwKFExpc3RBdWRpdExvZ1Jlc3BvbnNlEisKB2VudHJpZXMYASADKAsyGi5pemNpLmFwaS52MS5BdWRpdExvZ0VudHJ5EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSI6ChlEZWxldGVPcmdhbml6YXRpb25SZXF1ZXN0Eh0KDGNvbmZpcm1fc2x1ZxgBIAEoCUIHukgEcgIYMiIcChpEZWxldGVPcmdhbml6YXRpb25SZXNwb25zZTKMCAoTT3JnYW5pemF0aW9uU2VydmljZRJhCg9HZXRPcmdhbml6YXRpb24SIy5pemNpLmFwaS52MS5HZXRPcmdhbml6YXRpb25SZXF1ZXN0GiQuaXpjaS5hcGkudjEuR2V0T3JnYW5pemF0aW9uUmVzcG9uc2UiA5ACARJlChJDcmVhdGVPcmdhbml6YXRpb24SJi5pemNpLmFwaS52MS5DcmVhdGVPcmdhbml6YXRpb25SZXF1ZXN0GicuaXpjaS5hcGkudjEuQ3JlYXRlT3JnYW5pemF0aW9uUmVzcG9uc2USZQoSVXBkYXRlT3JnYW5pemF0aW9uEiYuaXpjaS5hcGkudjEuVXBkYXRlT3JnYW5pemF0aW9uUmVxdWVzdBonLml6Y2kuYXBpLnYxLlVwZGF0ZU9yZ2FuaXphdGlvblJlc3BvbnNlElUKC0xpc3RNZW1iZXJzEh8uaXpjaS5hcGkudjEuTGlzdE1lbWJlcnNSZXF1ZXN0GiAuaXpjaS5hcGkudjEuTGlzdE1lbWJlcnNSZXNwb25zZSIDkAIBElMKDEludml0ZU1lbWJlchIgLml6Y2kuYXBpLnYxLkludml0ZU1lbWJlclJlcXVlc3QaIS5pemNpLmFwaS52MS5JbnZpdGVNZW1iZXJSZXNwb25zZRJfChBSZXZva2VJbnZpdGF0aW9uEiQuaXpjaS5hcGkudjEuUmV2b2tlSW52aXRhdGlvblJlcXVlc3QaJS5pemNpLmFwaS52MS5SZXZva2VJbnZpdGF0aW9uUmVzcG9uc2USUwoMVXBkYXRlTWVtYmVyEiAuaXpjaS5hcGkudjEuVXBkYXRlTWVtYmVyUmVxdWVzdBohLml6Y2kuYXBpLnYxLlVwZGF0ZU1lbWJlclJlc3BvbnNlElMKDFJlbW92ZU1lbWJlchIgLml6Y2kuYXBpLnYxLlJlbW92ZU1lbWJlclJlcXVlc3QaIS5pemNpLmFwaS52MS5SZW1vdmVNZW1iZXJSZXNwb25zZRJMCghHZXRVc2FnZRIcLml6Y2kuYXBpLnYxLkdldFVzYWdlUmVxdWVzdBodLml6Y2kuYXBpLnYxLkdldFVzYWdlUmVzcG9uc2UiA5ACARJYCgxMaXN0QXVkaXRMb2cSIC5pemNpLmFwaS52MS5MaXN0QXVkaXRMb2dSZXF1ZXN0GiEuaXpjaS5hcGkudjEuTGlzdEF1ZGl0TG9nUmVzcG9uc2UiA5ACARJlChJEZWxldGVPcmdhbml6YXRpb24SJi5pemNpLmFwaS52MS5EZWxldGVPcmdhbml6YXRpb25SZXF1ZXN0GicuaXpjaS5hcGkudjEuRGVsZXRlT3JnYW5pemF0aW9uUmVzcG9uc2VCpwEKD2NvbS5pemNpLmFwaS52MUIRT3JnYW5pemF0aW9uUHJvdG9QAVozZ2l0aHViLmNvbS9tY2loYWQva2VudG9zLWl6Y2kvZ2VuL2l6Y2kvYXBpL3YxO2FwaXYxogIDSUFYqgILSXpjaS5BcGkuVjHKAgtJemNpXEFwaVxWMeICF0l6Y2lcQXBpXFYxXEdQQk1ldGFkYXRh6gINSXpjaTo6QXBpOjpWMWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_timestamp, file_izci_api_v1_auth, file_izci_api_v1_common]);
+  fileDesc("Ch5pemNpL2FwaS92MS9vcmdhbml6YXRpb24ucHJvdG8SC2l6Y2kuYXBpLnYxIqMCCgxPcmdhbml6YXRpb24SCgoCaWQYASABKAkSDAoEc2x1ZxgCIAEoCRIMCgRuYW1lGAMgASgJEgwKBHBsYW4YBCABKAkSMwoIc2V0dGluZ3MYBSABKAsyIS5pemNpLmFwaS52MS5Pcmdhbml6YXRpb25TZXR0aW5ncxIvCgZsaW1pdHMYBiABKAsyHy5pemNpLmFwaS52MS5Pcmdhbml6YXRpb25MaW1pdHMSFQoNcHJvamVjdF9jb3VudBgHIAEoDRIUCgxtZW1iZXJfY291bnQYCCABKA0SLgoKY3JlYXRlZF9hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSbWF4X3JldGVudGlvbl9kYXlzGAogASgNIp4CChRPcmdhbml6YXRpb25TZXR0aW5ncxIZCgh0aW1lem9uZRgBIAEoCUIHukgEcgIYQBIpChFhdXRvX2pvaW5fZG9tYWlucxgCIAMoCUIOukgLkgEIEBQiBHICaAESKQoOYXV0b19qb2luX3JvbGUYAyABKA4yES5pemNpLmFwaS52MS5Sb2xlEhoKEnJlcXVpcmVfdHdvX2ZhY3RvchgEIAEoCBISCgphaV9lbmFibGVkGAUgASgIEiAKDnRva2VuX21heF9kYXlzGAYgASgNQgi6SAUqAxjCHBIhCg90b2tlbl9pZGxlX2RheXMYByABKA1CCLpIBSoDGMIcEiAKDnJldGVudGlvbl9kYXlzGAggASgNQgi6SAUqAxjCHCKIAQoST3JnYW5pemF0aW9uTGltaXRzEhYKDm1vbnRobHlfZXZlbnRzGAEgASgEEhYKDnJldGVudGlvbl9kYXlzGAIgASgNEhQKDG1heF9wcm9qZWN0cxgDIAEoDRITCgttYXhfbWVtYmVycxgEIAEoDRIXCg9tb250aGx5X2FpX3J1bnMYBSABKA0iygEKBk1lbWJlchIiCgR1c2VyGAEgASgLMhQuaXpjaS5hcGkudjEuVXNlclJlZhIfCgRyb2xlGAIgASgOMhEuaXpjaS5hcGkudjEuUm9sZRItCglqb2luZWRfYXQYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGxhc3Rfc2Vlbl9hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSdHdvX2ZhY3Rvcl9lbmFibGVkGAUgASgIIlQKCkRhaWx5VXNhZ2USDAoEZGF0ZRgBIAEoCRIQCghhY2NlcHRlZBgCIAEoBBIUCgxyYXRlX2xpbWl0ZWQYAyABKAQSEAoIZmlsdGVyZWQYBCABKAQipwEKEVByb2plY3RSZWplY3Rpb25zEigKB3Byb2plY3QYASABKAsyFy5pemNpLmFwaS52MS5Qcm9qZWN0UmVmEiwKBnJlYXNvbhgCIAEoDjIcLml6Y2kuYXBpLnYxLlJlamVjdGlvblJlYXNvbhINCgVjb3VudBgDIAEoBBIrCgdsYXN0X2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCK+AgoNQXVkaXRMb2dFbnRyeRIKCgJpZBgBIAEoCRIjCgVhY3RvchgCIAEoCzIULml6Y2kuYXBpLnYxLlVzZXJSZWYSDgoGYWN0aW9uGAMgASgJEhMKC3RhcmdldF90eXBlGAQgASgJEhEKCXRhcmdldF9pZBgFIAEoCRITCgt0YXJnZXRfbmFtZRgGIAEoCRI6CghtZXRhZGF0YRgHIAMoCzIoLml6Y2kuYXBpLnYxLkF1ZGl0TG9nRW50cnkuTWV0YWRhdGFFbnRyeRISCgppcF9hZGRyZXNzGAggASgJEi4KCmNyZWF0ZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wGi8KDU1ldGFkYXRhRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIYChZHZXRPcmdhbml6YXRpb25SZXF1ZXN0ImsKF0dldE9yZ2FuaXphdGlvblJlc3BvbnNlEi8KDG9yZ2FuaXphdGlvbhgBIAEoCzIZLml6Y2kuYXBpLnYxLk9yZ2FuaXphdGlvbhIfCgRyb2xlGAIgASgOMhEuaXpjaS5hcGkudjEuUm9sZSJpChlDcmVhdGVPcmdhbml6YXRpb25SZXF1ZXN0EhcKBG5hbWUYASABKAlCCbpIBnIEEAEYZBIzCgRzbHVnGAIgASgJQiW6SCJyIDIeXlthLXpdW2EtejAtOS1dezAsNDh9W2EtejAtOV0kIk0KGkNyZWF0ZU9yZ2FuaXphdGlvblJlc3BvbnNlEi8KDG9yZ2FuaXphdGlvbhgBIAEoCzIZLml6Y2kuYXBpLnYxLk9yZ2FuaXphdGlvbiJnChlVcGRhdGVPcmdhbml6YXRpb25SZXF1ZXN0EhUKBG5hbWUYASABKAlCB7pIBHICGGQSMwoIc2V0dGluZ3MYAiABKAsyIS5pemNpLmFwaS52MS5Pcmdhbml6YXRpb25TZXR0aW5ncyJNChpVcGRhdGVPcmdhbml6YXRpb25SZXNwb25zZRIvCgxvcmdhbml6YXRpb24YASABKAsyGS5pemNpLmFwaS52MS5Pcmdhbml6YXRpb24iFAoSTGlzdE1lbWJlcnNSZXF1ZXN0ImkKE0xpc3RNZW1iZXJzUmVzcG9uc2USJAoHbWVtYmVycxgBIAMoCzITLml6Y2kuYXBpLnYxLk1lbWJlchIsCgtpbnZpdGF0aW9ucxgCIAMoCzIXLml6Y2kuYXBpLnYxLkludml0YXRpb24ibgoTSW52aXRlTWVtYmVyUmVxdWVzdBIWCgVlbWFpbBgBIAEoCUIHukgEcgJgARIrCgRyb2xlGAIgASgOMhEuaXpjaS5hcGkudjEuUm9sZUIKukgHggEEEAEgABISCgpzZW5kX2VtYWlsGAMgASgIIlcKFEludml0ZU1lbWJlclJlc3BvbnNlEisKCmludml0YXRpb24YASABKAsyFy5pemNpLmFwaS52MS5JbnZpdGF0aW9uEhIKCmVtYWlsX3NlbnQYAiABKAgiOgoXUmV2b2tlSW52aXRhdGlvblJlcXVlc3QSHwoNaW52aXRhdGlvbl9pZBgBIAEoCUIIukgFcgOwAQEiGgoYUmV2b2tlSW52aXRhdGlvblJlc3BvbnNlIl0KE1VwZGF0ZU1lbWJlclJlcXVlc3QSGQoHdXNlcl9pZBgBIAEoCUIIukgFcgOwAQESKwoEcm9sZRgCIAEoDjIRLml6Y2kuYXBpLnYxLlJvbGVCCrpIB4IBBBABIAAiOwoUVXBkYXRlTWVtYmVyUmVzcG9uc2USIwoGbWVtYmVyGAEgASgLMhMuaXpjaS5hcGkudjEuTWVtYmVyIjAKE1JlbW92ZU1lbWJlclJlcXVlc3QSGQoHdXNlcl9pZBgBIAEoCUIIukgFcgOwAQEiFgoUUmVtb3ZlTWVtYmVyUmVzcG9uc2UiRgoPR2V0VXNhZ2VSZXF1ZXN0EjMKBW1vbnRoGAEgASgJQiS6SCFyHzIdXiR8XlswLTldezR9LSgwWzEtOV18MVswLTJdKSQijQIKEEdldFVzYWdlUmVzcG9uc2USDQoFbW9udGgYASABKAkSFwoPZXZlbnRzX2FjY2VwdGVkGAIgASgEEhsKE2V2ZW50c19yYXRlX2xpbWl0ZWQYAyABKAQSFwoPZXZlbnRzX2ZpbHRlcmVkGAQgASgEEg8KB2FpX3J1bnMYBSABKA0SLwoGbGltaXRzGAYgASgLMh8uaXpjaS5hcGkudjEuT3JnYW5pemF0aW9uTGltaXRzEiUKBGRheXMYByADKAsyFy5pemNpLmFwaS52MS5EYWlseVVzYWdlEjIKCnJlamVjdGlvbnMYCCADKAsyHi5pemNpLmFwaS52MS5Qcm9qZWN0UmVqZWN0aW9ucyJFChNMaXN0QXVkaXRMb2dSZXF1ZXN0EhoKCXBhZ2Vfc2l6ZRgBIAEoDUIHukgEKgIYZBISCgpwYWdlX3Rva2VuGAIgASgJIlwKFExpc3RBdWRpdExvZ1Jlc3BvbnNlEisKB2VudHJpZXMYASADKAsyGi5pemNpLmFwaS52MS5BdWRpdExvZ0VudHJ5EhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSI6ChlEZWxldGVPcmdhbml6YXRpb25SZXF1ZXN0Eh0KDGNvbmZpcm1fc2x1ZxgBIAEoCUIHukgEcgIYMiIcChpEZWxldGVPcmdhbml6YXRpb25SZXNwb25zZSpwCg9SZWplY3Rpb25SZWFzb24SIAocUkVKRUNUSU9OX1JFQVNPTl9VTlNQRUNJRklFRBAAEh8KG1JFSkVDVElPTl9SRUFTT05fUkFURV9MSU1JVBABEhoKFlJFSkVDVElPTl9SRUFTT05fUVVPVEEQAjKMCAoTT3JnYW5pemF0aW9uU2VydmljZRJhCg9HZXRPcmdhbml6YXRpb24SIy5pemNpLmFwaS52MS5HZXRPcmdhbml6YXRpb25SZXF1ZXN0GiQuaXpjaS5hcGkudjEuR2V0T3JnYW5pemF0aW9uUmVzcG9uc2UiA5ACARJlChJDcmVhdGVPcmdhbml6YXRpb24SJi5pemNpLmFwaS52MS5DcmVhdGVPcmdhbml6YXRpb25SZXF1ZXN0GicuaXpjaS5hcGkudjEuQ3JlYXRlT3JnYW5pemF0aW9uUmVzcG9uc2USZQoSVXBkYXRlT3JnYW5pemF0aW9uEiYuaXpjaS5hcGkudjEuVXBkYXRlT3JnYW5pemF0aW9uUmVxdWVzdBonLml6Y2kuYXBpLnYxLlVwZGF0ZU9yZ2FuaXphdGlvblJlc3BvbnNlElUKC0xpc3RNZW1iZXJzEh8uaXpjaS5hcGkudjEuTGlzdE1lbWJlcnNSZXF1ZXN0GiAuaXpjaS5hcGkudjEuTGlzdE1lbWJlcnNSZXNwb25zZSIDkAIBElMKDEludml0ZU1lbWJlchIgLml6Y2kuYXBpLnYxLkludml0ZU1lbWJlclJlcXVlc3QaIS5pemNpLmFwaS52MS5JbnZpdGVNZW1iZXJSZXNwb25zZRJfChBSZXZva2VJbnZpdGF0aW9uEiQuaXpjaS5hcGkudjEuUmV2b2tlSW52aXRhdGlvblJlcXVlc3QaJS5pemNpLmFwaS52MS5SZXZva2VJbnZpdGF0aW9uUmVzcG9uc2USUwoMVXBkYXRlTWVtYmVyEiAuaXpjaS5hcGkudjEuVXBkYXRlTWVtYmVyUmVxdWVzdBohLml6Y2kuYXBpLnYxLlVwZGF0ZU1lbWJlclJlc3BvbnNlElMKDFJlbW92ZU1lbWJlchIgLml6Y2kuYXBpLnYxLlJlbW92ZU1lbWJlclJlcXVlc3QaIS5pemNpLmFwaS52MS5SZW1vdmVNZW1iZXJSZXNwb25zZRJMCghHZXRVc2FnZRIcLml6Y2kuYXBpLnYxLkdldFVzYWdlUmVxdWVzdBodLml6Y2kuYXBpLnYxLkdldFVzYWdlUmVzcG9uc2UiA5ACARJYCgxMaXN0QXVkaXRMb2cSIC5pemNpLmFwaS52MS5MaXN0QXVkaXRMb2dSZXF1ZXN0GiEuaXpjaS5hcGkudjEuTGlzdEF1ZGl0TG9nUmVzcG9uc2UiA5ACARJlChJEZWxldGVPcmdhbml6YXRpb24SJi5pemNpLmFwaS52MS5EZWxldGVPcmdhbml6YXRpb25SZXF1ZXN0GicuaXpjaS5hcGkudjEuRGVsZXRlT3JnYW5pemF0aW9uUmVzcG9uc2VCpwEKD2NvbS5pemNpLmFwaS52MUIRT3JnYW5pemF0aW9uUHJvdG9QAVozZ2l0aHViLmNvbS9tY2loYWQva2VudG9zLWl6Y2kvZ2VuL2l6Y2kvYXBpL3YxO2FwaXYxogIDSUFYqgILSXpjaS5BcGkuVjHKAgtJemNpXEFwaVxWMeICF0l6Y2lcQXBpXFYxXEdQQk1ldGFkYXRh6gINSXpjaTo6QXBpOjpWMWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_timestamp, file_izci_api_v1_auth, file_izci_api_v1_common]);
 
 /**
  * Organization is a tenant of izci.
@@ -332,6 +332,49 @@ export const DailyUsageSchema: GenMessage<DailyUsage> = /*@__PURE__*/
   messageDesc(file_izci_api_v1_organization, 4);
 
 /**
+ * ProjectRejections counts the events a project lost for one reason. SDKs
+ * stay silent for a while after a rejection, so the real loss is larger.
+ *
+ * @generated from message izci.api.v1.ProjectRejections
+ */
+export type ProjectRejections = Message<"izci.api.v1.ProjectRejections"> & {
+  /**
+   * The project.
+   *
+   * @generated from field: izci.api.v1.ProjectRef project = 1;
+   */
+  project?: ProjectRef | undefined;
+
+  /**
+   * Why the events were rejected.
+   *
+   * @generated from field: izci.api.v1.RejectionReason reason = 2;
+   */
+  reason: RejectionReason;
+
+  /**
+   * Events rejected.
+   *
+   * @generated from field: uint64 count = 3;
+   */
+  count: bigint;
+
+  /**
+   * Hour of the last rejection.
+   *
+   * @generated from field: google.protobuf.Timestamp last_at = 4;
+   */
+  lastAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message izci.api.v1.ProjectRejections.
+ * Use `create(ProjectRejectionsSchema)` to create a new message.
+ */
+export const ProjectRejectionsSchema: GenMessage<ProjectRejections> = /*@__PURE__*/
+  messageDesc(file_izci_api_v1_organization, 5);
+
+/**
  * AuditLogEntry records one security-relevant change.
  *
  * @generated from message izci.api.v1.AuditLogEntry
@@ -407,7 +450,7 @@ export type AuditLogEntry = Message<"izci.api.v1.AuditLogEntry"> & {
  * Use `create(AuditLogEntrySchema)` to create a new message.
  */
 export const AuditLogEntrySchema: GenMessage<AuditLogEntry> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 5);
+  messageDesc(file_izci_api_v1_organization, 6);
 
 /**
  * GetOrganizationRequest has no fields; the organization comes from the
@@ -423,7 +466,7 @@ export type GetOrganizationRequest = Message<"izci.api.v1.GetOrganizationRequest
  * Use `create(GetOrganizationRequestSchema)` to create a new message.
  */
 export const GetOrganizationRequestSchema: GenMessage<GetOrganizationRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 6);
+  messageDesc(file_izci_api_v1_organization, 7);
 
 /**
  * GetOrganizationResponse returns the organization.
@@ -451,7 +494,7 @@ export type GetOrganizationResponse = Message<"izci.api.v1.GetOrganizationRespon
  * Use `create(GetOrganizationResponseSchema)` to create a new message.
  */
 export const GetOrganizationResponseSchema: GenMessage<GetOrganizationResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 7);
+  messageDesc(file_izci_api_v1_organization, 8);
 
 /**
  * CreateOrganizationRequest describes the new organization.
@@ -479,7 +522,7 @@ export type CreateOrganizationRequest = Message<"izci.api.v1.CreateOrganizationR
  * Use `create(CreateOrganizationRequestSchema)` to create a new message.
  */
 export const CreateOrganizationRequestSchema: GenMessage<CreateOrganizationRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 8);
+  messageDesc(file_izci_api_v1_organization, 9);
 
 /**
  * CreateOrganizationResponse returns the new organization.
@@ -500,7 +543,7 @@ export type CreateOrganizationResponse = Message<"izci.api.v1.CreateOrganization
  * Use `create(CreateOrganizationResponseSchema)` to create a new message.
  */
 export const CreateOrganizationResponseSchema: GenMessage<CreateOrganizationResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 9);
+  messageDesc(file_izci_api_v1_organization, 10);
 
 /**
  * UpdateOrganizationRequest changes the organization.
@@ -528,7 +571,7 @@ export type UpdateOrganizationRequest = Message<"izci.api.v1.UpdateOrganizationR
  * Use `create(UpdateOrganizationRequestSchema)` to create a new message.
  */
 export const UpdateOrganizationRequestSchema: GenMessage<UpdateOrganizationRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 10);
+  messageDesc(file_izci_api_v1_organization, 11);
 
 /**
  * UpdateOrganizationResponse returns the updated organization.
@@ -549,7 +592,7 @@ export type UpdateOrganizationResponse = Message<"izci.api.v1.UpdateOrganization
  * Use `create(UpdateOrganizationResponseSchema)` to create a new message.
  */
 export const UpdateOrganizationResponseSchema: GenMessage<UpdateOrganizationResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 11);
+  messageDesc(file_izci_api_v1_organization, 12);
 
 /**
  * ListMembersRequest has no fields.
@@ -564,7 +607,7 @@ export type ListMembersRequest = Message<"izci.api.v1.ListMembersRequest"> & {
  * Use `create(ListMembersRequestSchema)` to create a new message.
  */
 export const ListMembersRequestSchema: GenMessage<ListMembersRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 12);
+  messageDesc(file_izci_api_v1_organization, 13);
 
 /**
  * ListMembersResponse lists members and invitations.
@@ -592,7 +635,7 @@ export type ListMembersResponse = Message<"izci.api.v1.ListMembersResponse"> & {
  * Use `create(ListMembersResponseSchema)` to create a new message.
  */
 export const ListMembersResponseSchema: GenMessage<ListMembersResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 13);
+  messageDesc(file_izci_api_v1_organization, 14);
 
 /**
  * InviteMemberRequest invites an email address.
@@ -627,7 +670,7 @@ export type InviteMemberRequest = Message<"izci.api.v1.InviteMemberRequest"> & {
  * Use `create(InviteMemberRequestSchema)` to create a new message.
  */
 export const InviteMemberRequestSchema: GenMessage<InviteMemberRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 14);
+  messageDesc(file_izci_api_v1_organization, 15);
 
 /**
  * InviteMemberResponse returns the invitation with its link.
@@ -655,7 +698,7 @@ export type InviteMemberResponse = Message<"izci.api.v1.InviteMemberResponse"> &
  * Use `create(InviteMemberResponseSchema)` to create a new message.
  */
 export const InviteMemberResponseSchema: GenMessage<InviteMemberResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 15);
+  messageDesc(file_izci_api_v1_organization, 16);
 
 /**
  * RevokeInvitationRequest identifies an invitation.
@@ -676,7 +719,7 @@ export type RevokeInvitationRequest = Message<"izci.api.v1.RevokeInvitationReque
  * Use `create(RevokeInvitationRequestSchema)` to create a new message.
  */
 export const RevokeInvitationRequestSchema: GenMessage<RevokeInvitationRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 16);
+  messageDesc(file_izci_api_v1_organization, 17);
 
 /**
  * RevokeInvitationResponse has no fields.
@@ -691,7 +734,7 @@ export type RevokeInvitationResponse = Message<"izci.api.v1.RevokeInvitationResp
  * Use `create(RevokeInvitationResponseSchema)` to create a new message.
  */
 export const RevokeInvitationResponseSchema: GenMessage<RevokeInvitationResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 17);
+  messageDesc(file_izci_api_v1_organization, 18);
 
 /**
  * UpdateMemberRequest changes a member's role.
@@ -719,7 +762,7 @@ export type UpdateMemberRequest = Message<"izci.api.v1.UpdateMemberRequest"> & {
  * Use `create(UpdateMemberRequestSchema)` to create a new message.
  */
 export const UpdateMemberRequestSchema: GenMessage<UpdateMemberRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 18);
+  messageDesc(file_izci_api_v1_organization, 19);
 
 /**
  * UpdateMemberResponse returns the updated member.
@@ -740,7 +783,7 @@ export type UpdateMemberResponse = Message<"izci.api.v1.UpdateMemberResponse"> &
  * Use `create(UpdateMemberResponseSchema)` to create a new message.
  */
 export const UpdateMemberResponseSchema: GenMessage<UpdateMemberResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 19);
+  messageDesc(file_izci_api_v1_organization, 20);
 
 /**
  * RemoveMemberRequest identifies a member.
@@ -761,7 +804,7 @@ export type RemoveMemberRequest = Message<"izci.api.v1.RemoveMemberRequest"> & {
  * Use `create(RemoveMemberRequestSchema)` to create a new message.
  */
 export const RemoveMemberRequestSchema: GenMessage<RemoveMemberRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 20);
+  messageDesc(file_izci_api_v1_organization, 21);
 
 /**
  * RemoveMemberResponse has no fields.
@@ -776,7 +819,7 @@ export type RemoveMemberResponse = Message<"izci.api.v1.RemoveMemberResponse"> &
  * Use `create(RemoveMemberResponseSchema)` to create a new message.
  */
 export const RemoveMemberResponseSchema: GenMessage<RemoveMemberResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 21);
+  messageDesc(file_izci_api_v1_organization, 22);
 
 /**
  * GetUsageRequest selects a month.
@@ -797,7 +840,7 @@ export type GetUsageRequest = Message<"izci.api.v1.GetUsageRequest"> & {
  * Use `create(GetUsageRequestSchema)` to create a new message.
  */
 export const GetUsageRequestSchema: GenMessage<GetUsageRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 22);
+  messageDesc(file_izci_api_v1_organization, 23);
 
 /**
  * GetUsageResponse reports usage against limits.
@@ -853,6 +896,14 @@ export type GetUsageResponse = Message<"izci.api.v1.GetUsageResponse"> & {
    * @generated from field: repeated izci.api.v1.DailyUsage days = 7;
    */
   days: DailyUsage[];
+
+  /**
+   * Events of this month dropped by rate limits or quota, by project and
+   * reason, largest loss first.
+   *
+   * @generated from field: repeated izci.api.v1.ProjectRejections rejections = 8;
+   */
+  rejections: ProjectRejections[];
 };
 
 /**
@@ -860,7 +911,7 @@ export type GetUsageResponse = Message<"izci.api.v1.GetUsageResponse"> & {
  * Use `create(GetUsageResponseSchema)` to create a new message.
  */
 export const GetUsageResponseSchema: GenMessage<GetUsageResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 23);
+  messageDesc(file_izci_api_v1_organization, 24);
 
 /**
  * ListAuditLogRequest pages through the audit log.
@@ -888,7 +939,7 @@ export type ListAuditLogRequest = Message<"izci.api.v1.ListAuditLogRequest"> & {
  * Use `create(ListAuditLogRequestSchema)` to create a new message.
  */
 export const ListAuditLogRequestSchema: GenMessage<ListAuditLogRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 24);
+  messageDesc(file_izci_api_v1_organization, 25);
 
 /**
  * ListAuditLogResponse is a page of audit log entries.
@@ -916,7 +967,7 @@ export type ListAuditLogResponse = Message<"izci.api.v1.ListAuditLogResponse"> &
  * Use `create(ListAuditLogResponseSchema)` to create a new message.
  */
 export const ListAuditLogResponseSchema: GenMessage<ListAuditLogResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 25);
+  messageDesc(file_izci_api_v1_organization, 26);
 
 /**
  * DeleteOrganizationRequest confirms the deletion of the current
@@ -939,7 +990,7 @@ export type DeleteOrganizationRequest = Message<"izci.api.v1.DeleteOrganizationR
  * Use `create(DeleteOrganizationRequestSchema)` to create a new message.
  */
 export const DeleteOrganizationRequestSchema: GenMessage<DeleteOrganizationRequest> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 26);
+  messageDesc(file_izci_api_v1_organization, 27);
 
 /**
  * DeleteOrganizationResponse has no fields.
@@ -954,7 +1005,41 @@ export type DeleteOrganizationResponse = Message<"izci.api.v1.DeleteOrganization
  * Use `create(DeleteOrganizationResponseSchema)` to create a new message.
  */
 export const DeleteOrganizationResponseSchema: GenMessage<DeleteOrganizationResponse> = /*@__PURE__*/
-  messageDesc(file_izci_api_v1_organization, 27);
+  messageDesc(file_izci_api_v1_organization, 28);
+
+/**
+ * RejectionReason is why izci did not store an event it received.
+ *
+ * @generated from enum izci.api.v1.RejectionReason
+ */
+export enum RejectionReason {
+  /**
+   * Not set.
+   *
+   * @generated from enum value: REJECTION_REASON_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The project or the API key sent more events per minute than allowed.
+   *
+   * @generated from enum value: REJECTION_REASON_RATE_LIMIT = 1;
+   */
+  RATE_LIMIT = 1,
+
+  /**
+   * The organization's monthly event quota was used up.
+   *
+   * @generated from enum value: REJECTION_REASON_QUOTA = 2;
+   */
+  QUOTA = 2,
+}
+
+/**
+ * Describes the enum izci.api.v1.RejectionReason.
+ */
+export const RejectionReasonSchema: GenEnum<RejectionReason> = /*@__PURE__*/
+  enumDesc(file_izci_api_v1_organization, 0);
 
 /**
  * OrganizationService manages the organization selected by the Izci-Org

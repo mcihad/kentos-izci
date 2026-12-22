@@ -18,7 +18,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { type AlertRule, AlertService, type Channel, TriggerKind } from "@/gen/izci/api/v1/alert_pb";
+import { FieldRow } from "@/components/app/field-row";
+import {
+  type AlertRule,
+  AlertService,
+  type Channel,
+  ChannelKind,
+  TriggerKind,
+} from "@/gen/izci/api/v1/alert_pb";
 import { ProjectService } from "@/gen/izci/api/v1/project_pb";
 import { Level } from "@/gen/izci/ingest/v1/event_pb";
 import { errorField, errorMessage } from "@/lib/errors";
@@ -79,6 +86,11 @@ export function RuleDialog({
   const [unhandled, setUnhandled] = useState(rule?.filters?.unhandledOnly ?? false);
   const [selected, setSelected] = useState<string[]>(rule?.channelIds ?? channels.map((c) => c.id));
   const [throttle, setThrottle] = useState(String(rule ? seconds(rule.throttle) : 1800));
+  // Usage notices are about the organization, not about an issue: there is
+  // nothing to filter by, and no issue a Jira ticket could be opened for.
+  const usage = Number(kind) === TriggerKind.USAGE;
+  const targets = usage ? channels.filter((c) => c.kind !== ChannelKind.JIRA) : channels;
+  const chosen = selected.filter((id) => targets.some((c) => c.id === id));
   const done = () => {
     toast.success(rule ? "Kural güncellendi" : "Kural eklendi");
     void qc.invalidateQueries({
@@ -106,14 +118,16 @@ export function RuleDialog({
         threshold: Number(kind) === TriggerKind.FREQUENCY ? Number(threshold) : 0,
         window: Number(kind) === TriggerKind.FREQUENCY ? dur(window) : undefined,
       },
-      filters: {
-        minLevel: Number(level) as Level,
-        environments: csv(envs),
-        customers: csv(customers),
-        unhandledOnly: unhandled,
-      },
-      channelIds: selected,
-      throttle: dur(throttle),
+      filters: usage
+        ? undefined
+        : {
+            minLevel: Number(level) as Level,
+            environments: csv(envs),
+            customers: csv(customers),
+            unhandledOnly: unhandled,
+          },
+      channelIds: chosen,
+      throttle: usage ? undefined : dur(throttle),
     };
     if (rule) updateRule.mutate({ id: rule.id, rule: input });
     else createRule.mutate({ rule: input });
@@ -144,7 +158,7 @@ export function RuleDialog({
               placeholder="Üretimde yeni hatalar"
             />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <FieldRow>
             <Field label="Ne zaman" htmlFor="rule-kind">
               <Select value={kind} onValueChange={setKind}>
                 <SelectTrigger id="rule-kind" className="w-full">
@@ -156,6 +170,7 @@ export function RuleDialog({
                     Çözülmüş hata geri döndüğünde
                   </SelectItem>
                   <SelectItem value={String(TriggerKind.FREQUENCY)}>Hata sıklaştığında</SelectItem>
+                  <SelectItem value={String(TriggerKind.USAGE)}>Kota ve olay kaybı uyarısı</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
@@ -174,9 +189,9 @@ export function RuleDialog({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
+          </FieldRow>
           {Number(kind) === TriggerKind.FREQUENCY ? (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <FieldRow>
               <Field
                 label="Olay sayısı"
                 htmlFor="rule-threshold"
@@ -205,52 +220,62 @@ export function RuleDialog({
                   </SelectContent>
                 </Select>
               </Field>
-            </div>
+            </FieldRow>
           ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Seviye" htmlFor="rule-level">
-              <Select value={level} onValueChange={setLevel}>
-                <SelectTrigger id="rule-level" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {levelsFilter.map((l) => (
-                    <SelectItem key={l.value} value={l.value}>
-                      {l.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Ortamlar" htmlFor="rule-envs" hint="Virgülle ayırın; boş: tüm ortamlar.">
-              <Input id="rule-envs" value={envs} onChange={(e) => setEnvs(e.target.value)} />
-            </Field>
-          </div>
-          <Field
-            label="Müşteriler"
-            htmlFor="rule-customers"
-            hint="Müşteri anahtarları, virgülle ayırın; boş: tüm müşteriler."
-          >
-            <Input
-              id="rule-customers"
-              value={customers}
-              onChange={(e) => setCustomers(e.target.value)}
-              placeholder="sivas-belediyesi"
-            />
-          </Field>
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="rule-unhandled"
-              checked={unhandled}
-              onCheckedChange={(v) => setUnhandled(v === true)}
-            />
-            <Label htmlFor="rule-unhandled" className="font-normal text-sm">
-              Yalnız işlenmemiş istisnalar
-            </Label>
-          </div>
+          {usage ? (
+            <p className="text-muted-foreground text-sm">
+              Aylık olay kotası %80'e ulaştığında, dolduğunda ve bir proje dakikalık sınırı aştığı için olay
+              kaybettiğinde bildirir. Organizasyon sahipleri ve yöneticileri bunları kural olmadan da kendi
+              bildirimlerinde görür.
+            </p>
+          ) : (
+            <>
+              <FieldRow>
+                <Field label="Seviye" htmlFor="rule-level" hint="Daha düşük seviyeler bildirilmez.">
+                  <Select value={level} onValueChange={setLevel}>
+                    <SelectTrigger id="rule-level" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {levelsFilter.map((l) => (
+                        <SelectItem key={l.value} value={l.value}>
+                          {l.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Ortamlar" htmlFor="rule-envs" hint="Virgülle ayırın; boş: tüm ortamlar.">
+                  <Input id="rule-envs" value={envs} onChange={(e) => setEnvs(e.target.value)} />
+                </Field>
+              </FieldRow>
+              <Field
+                label="Müşteriler"
+                htmlFor="rule-customers"
+                hint="Müşteri anahtarları, virgülle ayırın; boş: tüm müşteriler."
+              >
+                <Input
+                  id="rule-customers"
+                  value={customers}
+                  onChange={(e) => setCustomers(e.target.value)}
+                  placeholder="sivas-belediyesi"
+                />
+              </Field>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="rule-unhandled"
+                  checked={unhandled}
+                  onCheckedChange={(v) => setUnhandled(v === true)}
+                />
+                <Label htmlFor="rule-unhandled" className="font-normal text-sm">
+                  Yalnız işlenmemiş istisnalar
+                </Label>
+              </div>
+            </>
+          )}
           <fieldset className="grid gap-2">
             <legend className="mb-1 font-medium text-sm">Bildirilecek kanallar</legend>
-            {channels.map((c) => (
+            {targets.map((c) => (
               <div key={c.id} className="flex items-center gap-2">
                 <Checkbox
                   id={`rule-ch-${c.id}`}
@@ -265,20 +290,22 @@ export function RuleDialog({
               </div>
             ))}
           </fieldset>
-          <Field label="Aynı hata için en fazla" htmlFor="rule-throttle">
-            <Select value={throttle} onValueChange={setThrottle}>
-              <SelectTrigger id="rule-throttle" className="w-full sm:w-60">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {throttles.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
+          {usage ? null : (
+            <Field label="Aynı hata için en fazla" htmlFor="rule-throttle">
+              <Select value={throttle} onValueChange={setThrottle}>
+                <SelectTrigger id="rule-throttle" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {throttles.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          )}
           <FormError
             message={error && errorField(error) !== "rule.trigger" ? errorMessage(error) : undefined}
           />
@@ -286,7 +313,12 @@ export function RuleDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Vazgeç
             </Button>
-            <Button type="submit" disabled={pending || selected.length === 0}>
+            <Button
+              type="submit"
+              loading={pending}
+              loadingText="Kaydediliyor…"
+              disabled={chosen.length === 0}
+            >
               {rule ? "Kaydet" : "Kuralı ekle"}
             </Button>
           </DialogFooter>

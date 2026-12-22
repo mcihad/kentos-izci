@@ -103,6 +103,12 @@ func (e *env) rule(t *testing.T, r store.AlertRule) {
 // send stores an event and returns how many notifications its batch queued.
 func (e *env) send(t *testing.T, project, message, release string) (ingest.Result, int) {
 	t.Helper()
+	return e.sendFrom(t, "", project, message, release)
+}
+
+// sendFrom is send for an event of izci's own monitoring (source).
+func (e *env) sendFrom(t *testing.T, source, project, message, release string) (ingest.Result, int) {
+	t.Helper()
 	p := e.projects[project]
 	ev := &ingestv1.Event{Level: ingestv1.Level_LEVEL_ERROR, Environment: "production", Release: release,
 		Message: &ingestv1.Message{Formatted: message}}
@@ -111,6 +117,7 @@ func (e *env) send(t *testing.T, project, message, release string) (ingest.Resul
 	if err != nil {
 		t.Fatal(err)
 	}
+	processed.Source = source
 	before := e.outbox(t)
 	chans, err := e.pipeline.Submit(processed)
 	if err != nil {
@@ -210,5 +217,70 @@ func TestFrequencyAndIgnoredIssues(t *testing.T) {
 	}
 	if _, n := e2.send(t, "kalem", "noisy", "1.0.0"); n != 0 {
 		t.Fatalf("ignored issue notified: %d", n)
+	}
+}
+
+// TestMonitoredIssues: a job or a site that fails again after a recovery is
+// news every time, for rules about new issues too, but once per channel.
+func TestMonitoredIssues(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	e.rule(t, store.AlertRule{Name: "new", Trigger: store.RuleTrigger{Kind: alert.TriggerNewIssue},
+		Filters: store.RuleFilters{Environments: []string{"production"}}, ThrottleSeconds: 1800})
+	recover := func(issue uuid.UUID) int {
+		t.Helper()
+		var n int
+		if err := e.db.InOrg(ctx, e.org, func(tx pgx.Tx) error {
+			var err error
+			if _, err = store.ResolveIssueBySystem(ctx, tx, e.org, issue, "uptime_recovered"); err != nil {
+				return err
+			}
+			n, err = store.EnqueueRecovery(ctx, tx, e.org, issue, store.SourceUptime, 12*time.Minute)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	first, n := e.sendFrom(t, store.SourceUptime, "kalem", "site is down", "")
+	if n != 1 {
+		t.Fatalf("first outage: %d notifications", n)
+	}
+	if n := recover(first.IssueID); n != 1 {
+		t.Fatalf("recovery: %d notifications", n)
+	}
+	if n := recover(first.IssueID); n != 0 {
+		t.Fatalf("the same recovery was announced again: %d", n)
+	}
+	// Within the throttle window: the channel was told it is over.
+	if r, n := e.sendFrom(t, store.SourceUptime, "kalem", "site is down", ""); n != 1 || r.IssueID != first.IssueID {
+		t.Fatalf("second outage: %d notifications", n)
+	}
+	recover(first.IssueID)
+	e.rule(t, store.AlertRule{Name: "regression", Trigger: store.RuleTrigger{Kind: alert.TriggerRegression}, ThrottleSeconds: 1800})
+	if _, n := e.sendFrom(t, store.SourceUptime, "kalem", "site is down", ""); n != 1 {
+		t.Fatalf("two matching rules with one channel: %d notifications", n)
+	}
+	var source string
+	if err := e.db.InSystem(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT payload->>'source' FROM notification_outbox WHERE kind = $1 ORDER BY created_at DESC LIMIT 1`,
+			store.NotifyRegression).Scan(&source)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if source != store.SourceUptime {
+		t.Fatalf("source: %q", source)
+	}
+
+	// Nobody was told about an issue no rule covers, nor when it is over.
+	// Ignored issues stay quiet too.
+	if err := e.db.InSystem(ctx, func(tx pgx.Tx) error {
+		return store.IgnoreIssues(ctx, tx, e.org, []uuid.UUID{first.IssueID}, store.IgnoreOptions{})
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if n := recover(first.IssueID); n != 0 {
+		t.Fatalf("recovery of an ignored issue: %d", n)
 	}
 }

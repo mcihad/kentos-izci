@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mcihad/kentos-izci/internal/ingest/ingesttest"
+	"github.com/mcihad/kentos-izci/internal/store"
 )
 
 type envState struct {
@@ -204,6 +205,18 @@ func TestCronHTTPEndpoint(t *testing.T) {
 		t.Fatalf("third failure did not reach the issue: %d events", events)
 	}
 
+	// A channel that heard about the failure hears about the recovery.
+	ctx := context.Background()
+	if err := e.DB.InOrg(ctx, e.Org.ID, func(tx pgx.Tx) error {
+		ch, _, err := store.UpsertTelegramChannel(ctx, tx, e.Org.ID, nil, nil, "Hatalar", store.TelegramTarget{ChatID: -1})
+		if err != nil {
+			return err
+		}
+		return store.EnqueueNotifications(ctx, tx, []store.OutboxItem{{OrgID: e.Org.ID, ChannelID: ch.ID, IssueID: s.issue, Kind: store.NotifyNewIssue}})
+	}); err != nil {
+		t.Fatal(err)
+	}
+
 	// A run that starts and succeeds resolves it (recovery threshold 1). The
 	// closing check-in has no id: it finishes the open run.
 	code, body = call("POST", "yedekleme/"+key+"/?status=in_progress", "", nil)
@@ -231,6 +244,12 @@ func TestCronHTTPEndpoint(t *testing.T) {
 	e.Scalar(t, &activity, `SELECT data->>'reason' FROM issue_activity WHERE kind = 3 ORDER BY created_at DESC LIMIT 1`)
 	if activity != "monitor_recovered" {
 		t.Fatalf("resolution activity: %q", activity)
+	}
+	var recovered int
+	e.Scalar(t, &recovered, `SELECT count(*) FROM notification_outbox WHERE kind = $1 AND issue_id = $2 AND payload->>'source' = 'cron'`,
+		store.NotifyRecovered, *monitorIssue(t, e))
+	if recovered != 1 {
+		t.Fatalf("recovery notices: %d", recovered)
 	}
 }
 

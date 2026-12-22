@@ -17,6 +17,15 @@ const statusText: Record<string, string> = {
   ISSUE_STATUS_IGNORED: "hatayı yoksaydı",
   ISSUE_STATUS_UNRESOLVED: "hatayı yeniden açtı",
 };
+/** Why izci resolved the issue of an uptime check itself. */
+const monitorText: Record<string, string> = {
+  uptime_recovered: "Site yeniden erişilebilir; hata kendiliğinden çözüldü",
+  uptime_paused: "Erişilebilirlik denetimi duraklatıldı; hata çözüldü sayıldı",
+  uptime_maintenance: "Planlı bakım başladı; hata çözüldü sayıldı",
+  uptime_changed: "Denetlenen adres değişti; hata çözüldü sayıldı",
+  uptime_deleted: "Erişilebilirlik denetimi silindi; hata çözüldü sayıldı",
+  certificate_renewed: "Sertifika yenilendi; hata kendiliğinden çözüldü",
+};
 const priorityText: Record<string, string> = {
   PRIORITY_LOW: "düşük",
   PRIORITY_MEDIUM: "orta",
@@ -33,6 +42,7 @@ function describe(a: IssueActivity): string {
     case ActivityKind.STATUS_CHANGED:
       if (a.data.reason === "monitor_recovered")
         return "Zamanlanmış görev yeniden başarıyla çalıştı; hata kendiliğinden çözüldü";
+      if (a.data.reason && a.data.reason in monitorText) return monitorText[a.data.reason] ?? "";
       return `${statusText[a.data.to ?? ""] ?? "durumu değiştirdi"}${a.data.release ? ` (${a.data.release} sürümünde)` : ""}`;
     case ActivityKind.ASSIGNED:
       if (a.data.auto === "rule")

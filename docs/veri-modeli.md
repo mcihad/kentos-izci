@@ -43,6 +43,9 @@
 | `monitors` | Zamanlanmış görev izleyicileri: kısa ad, zamanlama (crontab ya da aralık), saat dilimi, gecikme payı, en uzun süre, eşikler. |
 | `monitor_environments` | İzleyicinin her ortamdaki durumu: son ve beklenen çalışma, art arda hata ve başarı sayısı, açık hata kaydı. |
 | `monitor_checkins` | Çalışmalar (check-in'ler): durum, süre, sürüm, beklenen zaman. `RETENTION_DAYS` kadar saklanır. |
+| `uptime_checks` | [Denetlenen adresler](sistem-durumu.md): ayarlar ve son durum (açık mı, ne zamandan beri, sıradaki denetim, sertifikanın bitişi). |
+| `uptime_results`, `uptime_hourly` | Tek tek denetimler (30 gün) ve saatlik özetler (en az 400 gün): ölçülen süre, kesinti süresi, yanıt süreleri. |
+| `uptime_outages` | Kesintiler: başlangıç, bitiş, neden, açılan hata kaydı. |
 | `release_sessions`, `release_session_users` | Sürüm sağlığı: saatlik oturum sayaçları ve günlük tekil kullanıcılar (kimliğin anahtarlı özeti). |
 | `issue_hourly`, `project_hourly`, `customer_hourly` | Grafikler, eğilimler ve sıklık kuralları için saatlik sayaçlar. |
 | `issue_tags` | Etiket dağılımları (müşteri, sürüm, tarayıcı…); aramanın ve **Etki** sekmesinin kaynağı. |
@@ -59,6 +62,8 @@
 | `integrations`, `project_repositories` | GitHub bağlantıları (şifreli anahtarlar) ve proje-depo eşlemesi. |
 | `ai_runs`, `ai_run_logs` | Yapay zekâ analizleri, sonuçları, diff'leri ve günlükleri. |
 | `invitations`, `audit_log`, `usage_daily` | Davetler, denetim kaydı ve günlük kullanım. |
+| `project_rejected_hourly` | Hız sınırı ya da kota yüzünden kaydedilmeyen olaylar; proje, saat ve neden başına. |
+| `usage_alerts` | Gönderilen [kota ve kayıp uyarıları](bildirimler.md#kota-ve-kayıp-uyarıları); aynı durum yeniden bildirilmesin diye. |
 | `saved_searches`, `dashboards` | [Kayıtlı aramalar ve panolar](arama.md#kayıtlı-aramalar); kişisel ya da paylaşılan. |
 
 ## Olaylar ve bölümleme

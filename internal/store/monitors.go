@@ -136,7 +136,9 @@ type MonitorEnv struct {
 	NextCheckinLatest *time.Time
 	Failures          int
 	Successes         int
-	IssueID           *uuid.UUID
+	// FailingSince is when the current streak of failed runs began.
+	FailingSince *time.Time
+	IssueID      *uuid.UUID
 	// IssueSeq is the short sequence of the issue (see ingest.ShortID),
 	// filled by ListMonitorEnvs.
 	IssueSeq  int32
@@ -144,12 +146,13 @@ type MonitorEnv struct {
 }
 
 const monitorEnvColumns = `me.id, me.org_id, me.monitor_id, me.environment, me.status, me.last_checkin_at,
-	me.next_checkin_at, me.next_checkin_latest, me.failures, me.successes, me.issue_id, me.updated_at`
+	me.next_checkin_at, me.next_checkin_latest, me.failures, me.successes, me.failing_since, me.issue_id,
+	me.updated_at`
 
 func scanMonitorEnv(row pgx.Row, extra ...any) (*MonitorEnv, error) {
 	var e MonitorEnv
 	dest := append([]any{&e.ID, &e.OrgID, &e.MonitorID, &e.Environment, &e.Status, &e.LastCheckinAt, &e.NextCheckinAt,
-		&e.NextCheckinLatest, &e.Failures, &e.Successes, &e.IssueID, &e.UpdatedAt}, extra...)
+		&e.NextCheckinLatest, &e.Failures, &e.Successes, &e.FailingSince, &e.IssueID, &e.UpdatedAt}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return nil, notFound(err)
 	}
@@ -171,9 +174,11 @@ func LockMonitorEnv(ctx context.Context, q Querier, orgID, monitorID uuid.UUID, 
 func SaveMonitorEnv(ctx context.Context, q Querier, e *MonitorEnv) error {
 	_, err := q.Exec(ctx, `
 		UPDATE monitor_environments SET status = $2, last_checkin_at = $3, next_checkin_at = $4,
-		  next_checkin_latest = $5, failures = $6, successes = $7, issue_id = $8, updated_at = now()
+		  next_checkin_latest = $5, failures = $6, successes = $7, issue_id = $8, failing_since = $9,
+		  updated_at = now()
 		WHERE id = $1`,
-		e.ID, e.Status, e.LastCheckinAt, e.NextCheckinAt, e.NextCheckinLatest, e.Failures, e.Successes, e.IssueID)
+		e.ID, e.Status, e.LastCheckinAt, e.NextCheckinAt, e.NextCheckinLatest, e.Failures, e.Successes, e.IssueID,
+		e.FailingSince)
 	return err
 }
 

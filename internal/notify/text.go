@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/mcihad/kentos-izci/internal/store"
 )
@@ -11,7 +12,15 @@ import (
 // Headline is the first line of a notification per outbox kind.
 func Headline(kind int16, payload map[string]any) string {
 	switch kind {
-	case store.NotifyRegression:
+	case store.NotifyRecovered:
+		return recovery(payload)
+	case store.NotifyNewIssue, store.NotifyRegression:
+		if s := sourceHeadlines[source(payload)]; s != "" {
+			return s
+		}
+		if kind == store.NotifyNewIssue {
+			return "Yeni hata"
+		}
 		return "Çözülmüş hata geri döndü"
 	case store.NotifyFrequency:
 		n, _ := payload["threshold"].(float64)
@@ -24,6 +33,63 @@ func Headline(kind int16, payload map[string]any) string {
 	}
 }
 
+// sourceHeadlines announce the issues izci's own monitoring opens.
+var sourceHeadlines = map[string]string{
+	store.SourceCron:        "Zamanlanmış görev başarısız",
+	store.SourceUptime:      "Siteye erişilemiyor",
+	store.SourceCertificate: "Sertifikanın süresi doluyor",
+}
+
+func source(payload map[string]any) string {
+	s, _ := payload["source"].(string)
+	return s
+}
+
+// recovery is the headline when what an issue reported is over.
+func recovery(payload map[string]any) string {
+	secs, _ := payload["duration_seconds"].(float64)
+	lasted := ""
+	if secs > 0 {
+		lasted = Lasted(time.Duration(secs) * time.Second)
+	}
+	switch source(payload) {
+	case store.SourceCertificate:
+		return "Sertifika yenilendi"
+	case store.SourceUptime:
+		if lasted != "" {
+			return "Site yeniden erişilebilir, kesinti " + lasted + " sürdü"
+		}
+		return "Site yeniden erişilebilir"
+	}
+	if lasted != "" {
+		return "Görev yeniden çalışıyor, sorun " + lasted + " sürdü"
+	}
+	return "Görev yeniden çalışıyor"
+}
+
+// Lasted names a duration in Turkish with at most two units: "45 saniye",
+// "12 dakika", "3 saat 5 dakika", "2 gün 4 saat".
+func Lasted(d time.Duration) string {
+	if d < time.Minute {
+		return fmt.Sprintf("%d saniye", max(1, int(d.Seconds())))
+	}
+	mins := int(d.Round(time.Minute).Minutes())
+	big, bigName, small, smallName := 0, "", mins, "dakika"
+	switch {
+	case mins >= 24*60:
+		big, bigName, small, smallName = mins/(24*60), "gün", mins%(24*60)/60, "saat"
+	case mins >= 60:
+		big, bigName, small = mins/60, "saat", mins%60
+	}
+	switch {
+	case big == 0:
+		return fmt.Sprintf("%d %s", small, smallName)
+	case small == 0:
+		return fmt.Sprintf("%d %s", big, bigName)
+	}
+	return fmt.Sprintf("%d %s %d %s", big, bigName, small, smallName)
+}
+
 // Window names a frequency window in Turkish ("15 dakika", "1 saat").
 func Window(seconds int) string {
 	switch {
@@ -34,6 +100,18 @@ func Window(seconds int) string {
 	default:
 		return fmt.Sprintf("%d dakika", max(1, seconds/60))
 	}
+}
+
+// Mark is the emoji a notification starts with: the level of an issue, a
+// check mark when it is over, a warning sign for notices.
+func Mark(n *Notification) string {
+	switch {
+	case n.Test(), n.Recovered():
+		return "✅"
+	case n.Notice != nil:
+		return "⚠️"
+	}
+	return LevelMark(n.Issue.Level)
 }
 
 // LevelMark is the colored mark of a level, as in Telegram messages.
@@ -75,6 +153,15 @@ func StatusName(status int16) string {
 		return "ignored"
 	}
 	return "unresolved"
+}
+
+// statusLine is the status under a notification's headline; a recovery says
+// it in the headline.
+func statusLine(n *Notification) string {
+	if n.Recovered() {
+		return ""
+	}
+	return StatusText(n.Issue)
 }
 
 // StatusText describes a triaged issue ("Çözüldü (Ayşe Yılmaz)"); empty
@@ -158,6 +245,9 @@ func Stats(v *IssueView) string {
 func Subject(n *Notification) string {
 	if n.Test() {
 		return "[İzci] Test bildirimi"
+	}
+	if n.Notice != nil {
+		return "[İzci] " + n.OrgName + ": " + n.Notice.Headline
 	}
 	return fmt.Sprintf("[İzci] %s: %s %s", Headline(n.Item.Kind, n.Item.Payload), n.Issue.ShortID, Truncate(Summary(n.Issue), 140))
 }

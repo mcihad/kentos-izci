@@ -203,6 +203,32 @@ message DailyUsage {
   uint64 filtered = 4;
 }
 
+// RejectionReason is why izci did not store an event it received.
+enum RejectionReason {
+  // Not set.
+  REJECTION_REASON_UNSPECIFIED = 0;
+  // The project or the API key sent more events per minute than allowed.
+  REJECTION_REASON_RATE_LIMIT = 1;
+  // The organization's monthly event quota was used up.
+  REJECTION_REASON_QUOTA = 2;
+}
+
+// ProjectRejections counts the events a project lost for one reason. SDKs
+// stay silent for a while after a rejection, so the real loss is larger.
+message ProjectRejections {
+  // The project.
+  ProjectRef project = 1;
+
+  // Why the events were rejected.
+  RejectionReason reason = 2;
+
+  // Events rejected.
+  uint64 count = 3;
+
+  // Hour of the last rejection.
+  google.protobuf.Timestamp last_at = 4;
+}
+
 // AuditLogEntry records one security-relevant change.
 message AuditLogEntry {
   // Entry id (UUID).
@@ -380,6 +406,10 @@ message GetUsageResponse {
 
   // Per-day breakdown, oldest first.
   repeated DailyUsage days = 7;
+
+  // Events of this month dropped by rate limits or quota, by project and
+  // reason, largest loss first.
+  repeated ProjectRejections rejections = 8;
 }
 
 // ListAuditLogRequest pages through the audit log.

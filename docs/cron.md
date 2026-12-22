@@ -36,7 +36,7 @@ Kontrol yarım dakikada bir yapılır. Birden çok İzci sunucusu aynı veritaba
 
 Bu kayıtlar diğer hatalar gibi aranır (`monitor.slug:gunluk-tahsilat`), uyarı kurallarına girer ve Telegram'a bildirilir. Varsayılan kural `production` ortamındaki yeni ve geri dönen hataları bildirir.
 
-Art arda **toparlanma eşiği** kadar başarılı çalışmadan sonra kayıt kendiliğinden çözülür; hatanın etkinlik akışında görünür.
+Art arda **toparlanma eşiği** kadar başarılı çalışmadan sonra kayıt kendiliğinden çözülür ve sorunu duyuran kanallara [düzelme bildirimi](bildirimler.md#düzelme-bildirimi) gider: *"Görev yeniden çalışıyor, sorun 3 saat 5 dakika sürdü"*. Görev daha sonra yeniden bozulursa **Yeni bir hata çıktığında** kuralı onu da bildirir.
 
 **Duraklatma:** Duraklatılan izleyici check-in'leri kaydetmeyi sürdürür, ama kaçırılan çalışma saymaz ve hata kaydı açmaz. Sürdürüldüğünde sonraki çalışma şimdiden itibaren beklenir. Bakım çalışmaları sırasında işe yarar.
 

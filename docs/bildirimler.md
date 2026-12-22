@@ -15,11 +15,34 @@ Kanal eklemek ve düzenlemek yönetici rolü ister. Organizasyonun ilk kanalıyl
 
 ## Kurallar
 
-Kurallar kanal türünden bağımsızdır: bir kural, seçilen bütün kanallara bildirir. Tetikleyiciler (yeni hata, geri dönen hata, sıklık), filtreler (proje, seviye, ortam, müşteri, yalnız işlenmemiş istisnalar) ve **Aynı hata için en fazla** ayarı [Telegram rehberinde](telegram.md#kurallar) anlatılır.
+Kurallar kanal türünden bağımsızdır: bir kural, seçilen bütün kanallara bildirir. Tetikleyiciler (yeni hata, geri dönen hata, sıklık, kota ve kayıp), filtreler (proje, seviye, ortam, müşteri, yalnız işlenmemiş istisnalar) ve **Aynı hata için en fazla** ayarı [Telegram rehberinde](telegram.md#kurallar) anlatılır.
 
 Kurallar olay kaydıyla aynı veritabanı işleminde değerlendirilir ve bildirim kuyruğuna yazılır; sunucu yeniden başlasa bile bildirim kaybolmaz. Birden çok İzci sunucusu varsa kuyruğu birlikte boşaltırlar.
 
 Bildirimler proje, müşteri, kiracı, ortam, sürüm ve kullanıcının yanında hatanın **atandığı kişiyi** de yazar; yeni hatalar [sahiplik kurallarıyla](sahiplik.md#otomatik-atama) bildirim gitmeden atanabilir.
+
+### Düzelme bildirimi
+
+[Zamanlanmış görev](cron.md) ve [sistem durumu](sistem-durumu.md) sorunları kendiliğinden bitebilir: görev yeniden çalışır, site yeniden yanıt verir, sertifika yenilenir. O zaman sorunu duyuran kanallara bir de düzelme bildirimi gider, ör. *"✅ Site yeniden erişilebilir, kesinti 12 dakika sürdü"*. Ayrı bir kural gerekmez. Sorunu hiç duymamış, sessize alınmış ya da bildirimi iletilememiş kanallara düzelme de gitmez; yoksayılan hatalar için bildirim gönderilmez.
+
+Uygulamalardan gelen hatalarda düzelme bildirimi yoktur: bir hatanın artık görülmemesi, düzeldiği anlamına gelmez.
+
+### Kota ve kayıp uyarıları
+
+Aylık olay kotası dolduğunda ya da bir proje hız sınırını aştığında İzci olayları kaydetmez. Bunun sessizce olmaması için dört durumda uyarır:
+
+| Durum | Ne sıklıkla |
+|---|---|
+| Kotanın %80'i kullanıldı (bu hızla ne zaman dolacağıyla) | Ayda bir |
+| Kota doldu | Ayda bir |
+| Kota değişti ve yeni sınırda yine %80 ya da %100 aşıldı | Her yeni sınır için bir |
+| Bir proje hız sınırı yüzünden olay kaybediyor | Proje başına 6 saatte bir |
+
+Organizasyonun **sahipleri ve yöneticileri** uyarıyı kural olmadan, [kişisel bildirim](#kişisel-bildirimler) olarak alır. Ekibin kanalına da gitsin isterseniz tetikleyicisi **Kota ve olay kaybı uyarısı** olan bir kural ekleyin. Proje seçilirse kural yalnız o projenin kayıplarını bildirir. Bu bildirimler bir hatayla ilgili olmadığı için Jira kanalları seçilemez.
+
+Hangi projenin neden ve ne kadar olay kaybettiği **Organizasyon ayarları › Kullanım** sayfasındaki **Kaybolan olaylar** tablosunda görünür. SDK'lar bir ret aldıktan sonra bir süre göndermeyi bıraktığı için gerçek kayıp tablodakinden büyüktür.
+
+### Deneme
 
 Her kanalın menüsündeki **Test bildirimi gönder**, gerçek bir hata beklemeden kurulumu sınar. Jira'da test yalnız bağlantıyı ve projeyi kontrol eder, iş kaydı açmaz.
 
@@ -87,7 +110,13 @@ Kendi sistemleriniz (olay yönetimi, nöbet çizelgesi, iç panolar) için. İzc
 | `issue.created` | Yeni hata kuralı |
 | `issue.regressed` | Geri dönen hata kuralı |
 | `issue.frequency` | Sıklık kuralı; gövdede `trigger.threshold` ve `trigger.window_seconds` |
+| `issue.recovered` | [Düzelme](#düzelme-bildirimi); gövdede `recovery.duration_seconds` |
+| `usage.quota_warning` | Kotanın %80'i kullanıldı; gövdede `issue` yerine `message`, `url` ve `usage` (`used`, `limit`, `month`, varsa `fills_at`) |
+| `usage.quota_exhausted` | Kota doldu; `usage` içinde `used`, `limit`, `month` |
+| `usage.rate_limited` | Bir proje olay kaybediyor; `usage` içinde `project`, `count`, `since` |
 | `test` | **Test bildirimi gönder**; gövdede yalnız `message` |
+
+İzci'nin kendi açtığı hatalarda gövdede `source` da bulunur: `cron`, `uptime` ya da `certificate`.
 
 Başlıklar: `X-Izci-Event` (olay türü), `X-Izci-Delivery` (bildirimin kimliği; yeniden denemelerde aynıdır), `X-Izci-Timestamp` (Unix saniyesi) ve `X-Izci-Signature`.
 
@@ -148,7 +177,7 @@ Yanıt olarak herhangi bir `2xx` durumu yeterlidir. `429`, `408` ve `5xx` yanıt
 
 Hesabın projede iş kaydı oluşturma ve yorum yapma izni olmalıdır. **Kayıt türü**, Jira'daki adıyla yazılır (ör. `Bug`, Türkçe arayüzlü Jira'larda `Hata` olabilir). Kaydederken İzci Jira'ya bağlanıp hesabı ve projeyi kontrol eder; anahtar şifreli saklanır ve bir daha gösterilmez.
 
-**Kurallarla:** Bir kural Jira kanalına bildirdiğinde hata için bir iş kaydı açılır: başlık `KALEM-16: TahsilatException: …`, açıklamada hatanın mesajı, konumu, müşteri, ortam, sürüm, sayılar ve İzci bağlantısı bulunur; `izci` etiketi ve kanalda tanımlı etiketler eklenir. Aynı hatanın sonraki bildirimleri (geri dönüş, sıklık) yeni kayıt açmaz, mevcut kayda yorum ekler.
+**Kurallarla:** Bir kural Jira kanalına bildirdiğinde hata için bir iş kaydı açılır: başlık `KALEM-16: TahsilatException: …`, açıklamada hatanın mesajı, konumu, müşteri, ortam, sürüm, sayılar ve İzci bağlantısı bulunur; `izci` etiketi ve kanalda tanımlı etiketler eklenir. Aynı hatanın sonraki bildirimleri (geri dönüş, sıklık, düzelme) yeni kayıt açmaz, mevcut kayda yorum ekler.
 
 **Elle:** Hata sayfasının yan panelindeki **Jira'da kayıt aç** düğmesi (üye rolü) hatayı seçilen Jira kanalının projesine gönderir. Bir hata için her kanalda tek kayıt açılır; açılan kayıtlar aynı panelde **İş kayıtları** başlığı altında ve hatanın etkinlik akışında görünür.
 
@@ -162,11 +191,12 @@ Kanallar ekibin ortak bildirimleridir. Bunların yanında her üye, kendisini il
 | Bir yorumda `@` ile anıldığında | Anılan üye |
 | Takip edilen bir hata çözüldükten sonra yeniden görüldüğünde | Hatayı takip edenler |
 | Takip edilen bir hataya yorum yazıldığında | Hatayı takip edenler (yazan hariç) |
+| [Kota dolarken ya da olay kaybolurken](#kota-ve-kayıp-uyarıları) | Organizasyonun sahipleri ve yöneticileri |
 
 - **Anma:** yorumda `@` ve üyenin e-posta adresinin `@` öncesi yazılır (ör. `@ayse`); aynı öncekiyle iki üye varsa adresin tamamı (`@ayse@kentos.com.tr`). Yorum kutusu `@` yazınca üyeleri önerir.
 - **Takip:** atanan, yorum yazan ve anılan üyeler hatayı kendiliğinden takip eder. Hata sayfasındaki **Takip et** düğmesiyle istenen hata takip edilir ya da takip bırakılır; izleyici rolündekiler de takip edebilir.
 - **Bildirim kutusu:** üst çubuktaki zil, üyenin bütün organizasyonlarındaki bildirimleri gösterir; okunmamışların sayısı zilde görünür. Kayıtlar 90 gün (saklama süresi daha kısaysa o kadar) tutulur.
-- **E-posta ve Telegram:** **Hesabım › Bildirimler** sayfasında her bildirim türü için e-posta ve Telegram ayrı ayrı açılıp kapatılır. Varsayılan olarak atama, anma ve geri dönme e-postayla ve Telegram'la gelir, takip edilen hatalara yazılan yorumlar yalnız bildirim kutusuna düşer. E-posta için sunucuda SMTP, Telegram için **Hesabım › Telegram**'dan bağlanmış bir hesap gerekir. Aynı anda biriken bildirimler tek e-postada ve tek Telegram mesajında toplanır; gönderilemeyenler artan aralıklarla bir gün boyunca yeniden denenir.
+- **E-posta ve Telegram:** **Hesabım › Bildirimler** sayfasında her bildirim türü için e-posta ve Telegram ayrı ayrı açılıp kapatılır. Varsayılan olarak atama, anma, geri dönme ve kota uyarıları e-postayla ve Telegram'la gelir, takip edilen hatalara yazılan yorumlar yalnız bildirim kutusuna düşer. E-posta için sunucuda SMTP, Telegram için **Hesabım › Telegram**'dan bağlanmış bir hesap gerekir. Aynı anda biriken bildirimler tek e-postada ve tek Telegram mesajında toplanır; gönderilemeyenler artan aralıklarla bir gün boyunca yeniden denenir.
 
 API: `UserService.ListNotifications`, `MarkNotificationsRead`, `GetNotificationSettings`, `UpdateNotificationSettings` ve `IssueService.FollowIssue`. Bir organizasyona bağlı erişim anahtarı yalnız o organizasyonun bildirimlerini görür.
 

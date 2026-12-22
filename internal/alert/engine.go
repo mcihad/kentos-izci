@@ -123,6 +123,12 @@ func (e *Engine) Evaluate(ctx context.Context, tx pgx.Tx, b *ingest.Batch) (int,
 			events := o.Events
 			switch r.Trigger.Kind {
 			case TriggerNewIssue:
+				// A job or a site that fails again after it recovered is as
+				// new as the first time: rules for new issues cover it.
+				if o.Regressed && o.Latest().Source != "" {
+					kind = store.NotifyRegression
+					break
+				}
 				// With an environment filter "new" means new in that
 				// environment: an error that reached production after
 				// staging is news for a production rule.
@@ -168,13 +174,26 @@ func (e *Engine) Evaluate(ctx context.Context, tx pgx.Tx, b *ingest.Batch) (int,
 
 	var items []store.OutboxItem
 	var fired []uuid.UUID
+	told := map[[2]uuid.UUID]bool{}
 	for _, c := range cands {
 		payload := map[string]any{"event_id": c.event.ID.String(), "rule": c.rule.Name}
 		if c.kind == store.NotifyFrequency {
 			payload["threshold"] = c.rule.Trigger.Threshold
 			payload["window_seconds"] = c.rule.Trigger.WindowSeconds
 		}
+		if c.event.Source != "" {
+			payload["source"] = c.event.Source
+		}
 		for _, ch := range c.rule.ChannelIDs {
+			// Rules for new and for returning issues both match when a job
+			// or a site fails again: once per channel is enough.
+			if c.event.Source != "" {
+				key := [2]uuid.UUID{ch, c.issue.ID}
+				if told[key] {
+					continue
+				}
+				told[key] = true
+			}
 			items = append(items, store.OutboxItem{
 				OrgID: c.issue.OrgID, ChannelID: ch, RuleID: &c.rule.ID, IssueID: &c.issue.ID, Kind: c.kind, Payload: payload,
 			})

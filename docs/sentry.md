@@ -208,7 +208,9 @@ Anahtar şu sırayla aranır: `X-Sentry-Auth` başlığındaki `sentry_key`, `Au
 
 ## Hız sınırı
 
-Sınır aşılırsa İzci `429` ile birlikte Sentry SDK'larının anladığı başlıkları döner: `Retry-After` ve `X-Sentry-Rate-Limits`. Başlık hata ve ek kategorilerini kapsar; SDK'lar bu süre boyunca gönderimi kendiliğinden erteler.
+Sınır aşılırsa İzci `429` ile birlikte Sentry SDK'larının anladığı başlıkları döner: `Retry-After` ve `X-Sentry-Rate-Limits`. Başlık hata ve ek kategorilerini kapsar; SDK'lar bu süre boyunca gönderimi kendiliğinden erteler ve o sırada oluşan olayları atar.
+
+Organizasyonun aylık kotası dolduğunda bekleme süresi en çok bir saattir. Yönetici kotayı yükseltirse uygulamalar en geç bir saat içinde yeniden göndermeye başlar; yeniden başlatmak gerekmez. Kayıplar [bildirilir](bildirimler.md#kota-ve-kayıp-uyarıları).
 
 ## Sınırlamalar
 

@@ -1,0 +1,514 @@
+syntax = "proto3";
+
+package izci.api.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "izci/api/v1/common.proto";
+
+// UptimeService manages uptime checks: addresses izci requests at an
+// interval to see whether they answer as expected. An address that keeps
+// failing is an outage; it raises an issue in the check's project, which
+// alert rules notify about like any other, and resolves it when the address
+// answers again. An expiring TLS certificate raises an issue of its own.
+service UptimeService {
+  // ListUptimeChecks returns the checks of the current organization with
+  // their state, ordered by project and name. Requires ROLE_VIEWER.
+  rpc ListUptimeChecks(ListUptimeChecksRequest) returns (ListUptimeChecksResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // GetUptimeCheck returns one check. Requires ROLE_VIEWER.
+  rpc GetUptimeCheck(GetUptimeCheckRequest) returns (GetUptimeCheckResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // CreateUptimeCheck adds a check to a project; the first request follows
+  // within seconds. Requires ROLE_ADMIN. Fails with
+  // ERROR_REASON_LIMIT_REACHED when the organization has 500 checks.
+  rpc CreateUptimeCheck(CreateUptimeCheckRequest) returns (CreateUptimeCheckResponse);
+
+  // UpdateUptimeCheck changes the settings or the paused state of a check.
+  // Pausing a check or giving it another address ends an open outage
+  // without a recovery notice. Requires ROLE_ADMIN.
+  rpc UpdateUptimeCheck(UpdateUptimeCheckRequest) returns (UpdateUptimeCheckResponse);
+
+  // DeleteUptimeCheck deletes a check with its history. Its issues stay.
+  // Requires ROLE_ADMIN.
+  rpc DeleteUptimeCheck(DeleteUptimeCheckRequest) returns (DeleteUptimeCheckResponse);
+
+  // SetUptimeMaintenance starts or ends planned maintenance: meanwhile the
+  // address is still requested, but failures raise nothing and do not count
+  // against the availability. Requires ROLE_MEMBER.
+  rpc SetUptimeMaintenance(SetUptimeMaintenanceRequest) returns (SetUptimeMaintenanceResponse);
+
+  // RunUptimeCheck makes a check due now instead of at its next interval.
+  // The result follows within seconds. Requires ROLE_MEMBER.
+  rpc RunUptimeCheck(RunUptimeCheckRequest) returns (RunUptimeCheckResponse);
+
+  // GetUptimeSeries returns the availability and response times of a check
+  // over a period. Requires ROLE_VIEWER.
+  rpc GetUptimeSeries(GetUptimeSeriesRequest) returns (GetUptimeSeriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // ListUptimeOutages returns outages, newest first. Requires ROLE_VIEWER.
+  rpc ListUptimeOutages(ListUptimeOutagesRequest) returns (ListUptimeOutagesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// UptimeCheck is an address izci requests at an interval.
+message UptimeCheck {
+  // Check id (UUID).
+  string id = 1;
+
+  // Project the check belongs to.
+  ProjectRef project = 2;
+
+  // Display name, e.g. "Vatandaş portalı".
+  string name = 3;
+
+  // Address that is requested, e.g. "https://portal.example.com/health".
+  string url = 4;
+
+  // How the address is requested.
+  UptimeMethod method = 5;
+
+  // Status codes that count as up: codes and ranges, e.g. "200-299,401".
+  string expected_status = 6;
+
+  // Text the page must contain; empty when any page will do.
+  string expected_text = 7;
+
+  // Environment of the issues the check raises, e.g. "production".
+  string environment = 8;
+
+  // Seconds between two requests.
+  uint32 interval_seconds = 9;
+
+  // Seconds the address may take to answer.
+  uint32 timeout_seconds = 10;
+
+  // Failed requests in a row that make an outage.
+  uint32 failure_threshold = 11;
+
+  // A paused check makes no requests.
+  bool paused = 12;
+
+  // End of the maintenance under way; unset when there is none.
+  google.protobuf.Timestamp maintenance_until = 13;
+
+  // Whether the address is up.
+  UptimeStatus status = 14;
+
+  // Since when it has that status.
+  google.protobuf.Timestamp status_since = 15;
+
+  // While down: since when requests succeed again. An address that keeps
+  // going down has to answer for five minutes before it counts as up.
+  google.protobuf.Timestamp recovering_since = 16;
+
+  // Failed requests in a row.
+  uint32 failures = 17;
+
+  // Result of the last request; unset before the first one.
+  UptimeResult last_result = 18;
+
+  // When the next request is due.
+  google.protobuf.Timestamp next_check_at = 19;
+
+  // When the TLS certificate of the address expires; unset without TLS.
+  google.protobuf.Timestamp certificate_expires_at = 20;
+
+  // Issue of the open outage, if any.
+  IssueRef issue = 21;
+
+  // Issue about the expiring certificate, if any.
+  IssueRef certificate_issue = 22;
+
+  // Share of the measured time of the last 30 days the address was up,
+  // between 0 and 1; unset when nothing was measured.
+  optional double availability = 23;
+
+  // The last 24 hours, one bucket per hour, oldest first.
+  repeated UptimeBucket last_day = 24;
+
+  // When the check was created.
+  google.protobuf.Timestamp created_at = 25;
+
+  // When its settings were last changed.
+  google.protobuf.Timestamp updated_at = 26;
+}
+
+// UptimeMethod is the HTTP method of the requests.
+enum UptimeMethod {
+  // Not set; treated as GET.
+  UPTIME_METHOD_UNSPECIFIED = 0;
+  // GET, which every server answers.
+  UPTIME_METHOD_GET = 1;
+  // HEAD, which asks for no page.
+  UPTIME_METHOD_HEAD = 2;
+}
+
+// UptimeStatus says whether an address is up.
+enum UptimeStatus {
+  // Not set.
+  UPTIME_STATUS_UNSPECIFIED = 0;
+  // Not known yet: no request finished since the check was created, resumed
+  // or changed.
+  UPTIME_STATUS_PENDING = 1;
+  // The address answers as expected.
+  UPTIME_STATUS_UP = 2;
+  // The address is in an outage.
+  UPTIME_STATUS_DOWN = 3;
+}
+
+// UptimeOutcome is the outcome of one request.
+enum UptimeOutcome {
+  // Not set.
+  UPTIME_OUTCOME_UNSPECIFIED = 0;
+  // The address answered as expected.
+  UPTIME_OUTCOME_UP = 1;
+  // The request failed.
+  UPTIME_OUTCOME_DOWN = 2;
+  // The request failed because izci itself had no connection; it does not
+  // count.
+  UPTIME_OUTCOME_UNKNOWN = 3;
+  // The request failed during planned maintenance; it does not count.
+  UPTIME_OUTCOME_MAINTENANCE = 4;
+}
+
+// UptimeReason says why a request failed.
+enum UptimeReason {
+  // Not set: the request did not fail.
+  UPTIME_REASON_UNSPECIFIED = 0;
+  // The host name does not resolve.
+  UPTIME_REASON_DNS = 1;
+  // The server refused the connection.
+  UPTIME_REASON_REFUSED = 2;
+  // The server cannot be reached.
+  UPTIME_REASON_CONNECT = 3;
+  // There was no answer in time.
+  UPTIME_REASON_TIMEOUT = 4;
+  // The TLS certificate expired or is not valid yet.
+  UPTIME_REASON_CERTIFICATE_EXPIRED = 5;
+  // The TLS certificate belongs to another host.
+  UPTIME_REASON_CERTIFICATE_HOST = 6;
+  // The TLS certificate is not signed by a trusted authority, or the server
+  // does not send the certificates in between.
+  UPTIME_REASON_CERTIFICATE_UNTRUSTED = 7;
+  // No TLS connection could be established for another reason.
+  UPTIME_REASON_TLS = 8;
+  // The status code is not an expected one.
+  UPTIME_REASON_STATUS = 9;
+  // The page does not contain the expected text.
+  UPTIME_REASON_TEXT = 10;
+  // The address redirects more than five times.
+  UPTIME_REASON_REDIRECTS = 11;
+  // The answer is not valid HTTP.
+  UPTIME_REASON_PROTOCOL = 12;
+  // The address is in a private network the server administrator did not
+  // allow (UPTIME_ALLOWED_NETWORKS).
+  UPTIME_REASON_BLOCKED = 13;
+}
+
+// UptimeResult is the result of one request.
+message UptimeResult {
+  // When the request was made.
+  google.protobuf.Timestamp checked_at = 1;
+
+  // How it went.
+  UptimeOutcome outcome = 2;
+
+  // Why it failed; unspecified when it did not.
+  UptimeReason reason = 3;
+
+  // Status code of the answer; 0 without an answer.
+  uint32 status_code = 4;
+
+  // Time until the answer began, redirects included; unset without an
+  // answer.
+  google.protobuf.Duration latency = 5;
+}
+
+// UptimeBucket sums up the requests of a stretch of time. Requests without a
+// known result (see UptimeOutcome) are left out.
+message UptimeBucket {
+  // Time covered by requests; 0 in the last-hour period, whose buckets hold
+  // single requests.
+  google.protobuf.Duration measured = 1;
+
+  // The part of it that belongs to outages.
+  google.protobuf.Duration down = 2;
+
+  // Number of requests.
+  uint32 checks = 3;
+
+  // Number of failed requests.
+  uint32 failed = 4;
+
+  // Average time until an answer; unset without answers.
+  google.protobuf.Duration average_latency = 5;
+
+  // Longest time until an answer; unset without answers.
+  google.protobuf.Duration max_latency = 6;
+}
+
+// UptimeOutage is a stretch of time an address did not answer as expected.
+message UptimeOutage {
+  // Outage id (UUID).
+  string id = 1;
+
+  // Check id (UUID).
+  string check_id = 2;
+
+  // Name of the check.
+  string check_name = 3;
+
+  // Project of the check.
+  ProjectRef project = 4;
+
+  // When the first request failed.
+  google.protobuf.Timestamp started_at = 5;
+
+  // When the address answered again; unset while it is down.
+  google.protobuf.Timestamp ended_at = 6;
+
+  // Why the last failed request failed.
+  UptimeReason reason = 7;
+
+  // Its status code; 0 without an answer.
+  uint32 status_code = 8;
+
+  // Issue the outage raised, if it still exists.
+  IssueRef issue = 9;
+}
+
+// ListUptimeChecksRequest is the request of UptimeService.ListUptimeChecks.
+message ListUptimeChecksRequest {
+  // Only checks of this project (slug); empty for every project.
+  string project = 1 [(buf.validate.field).string.max_len = 100];
+
+  // Text to find in the name or address.
+  string query = 2 [(buf.validate.field).string.max_len = 200];
+}
+
+// ListUptimeChecksResponse is the response of
+// UptimeService.ListUptimeChecks.
+message ListUptimeChecksResponse {
+  // Matching checks.
+  repeated UptimeCheck checks = 1;
+}
+
+// GetUptimeCheckRequest is the request of UptimeService.GetUptimeCheck.
+message GetUptimeCheckRequest {
+  // Check id (UUID).
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// GetUptimeCheckResponse is the response of UptimeService.GetUptimeCheck.
+message GetUptimeCheckResponse {
+  // The check.
+  UptimeCheck check = 1;
+}
+
+// CreateUptimeCheckRequest is the request of
+// UptimeService.CreateUptimeCheck.
+message CreateUptimeCheckRequest {
+  // Slug of the project the check belongs to.
+  string project = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // Display name.
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // Address to request; http:// or https://.
+  string url = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+
+  // How to request it; unspecified means GET.
+  UptimeMethod method = 4 [(buf.validate.field).enum.defined_only = true];
+
+  // Status codes that count as up; empty means "200-299".
+  string expected_status = 5 [(buf.validate.field).string.max_len = 200];
+
+  // Text the page must contain, within its first 2 MB; needs GET.
+  string expected_text = 6 [(buf.validate.field).string.max_len = 200];
+
+  // Environment of the issues; empty means "production".
+  string environment = 7 [(buf.validate.field).string.max_len = 64];
+
+  // Seconds between two requests, 60–3600; 0 means 60.
+  uint32 interval_seconds = 8 [(buf.validate.field).uint32.lte = 3600];
+
+  // Seconds the address may take to answer, 1–30; 0 means 10.
+  uint32 timeout_seconds = 9 [(buf.validate.field).uint32.lte = 30];
+
+  // Failed requests in a row that make an outage, 1–10; 0 means 3. A
+  // failure is confirmed every 20 seconds, whatever the interval.
+  uint32 failure_threshold = 10 [(buf.validate.field).uint32.lte = 10];
+}
+
+// CreateUptimeCheckResponse is the response of
+// UptimeService.CreateUptimeCheck.
+message CreateUptimeCheckResponse {
+  // The new check.
+  UptimeCheck check = 1;
+}
+
+// UpdateUptimeCheckRequest is the request of
+// UptimeService.UpdateUptimeCheck. Unset fields stay as they are.
+message UpdateUptimeCheckRequest {
+  // Check id (UUID).
+  string id = 1 [(buf.validate.field).string.uuid = true];
+
+  // New name.
+  optional string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 100
+  }];
+
+  // New address.
+  optional string url = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2000
+  }];
+
+  // New method.
+  optional UptimeMethod method = 4 [(buf.validate.field).enum.defined_only = true];
+
+  // New status codes; empty means "200-299".
+  optional string expected_status = 5 [(buf.validate.field).string.max_len = 200];
+
+  // New text to find; empty accepts any page.
+  optional string expected_text = 6 [(buf.validate.field).string.max_len = 200];
+
+  // New environment.
+  optional string environment = 7 [(buf.validate.field).string.max_len = 64];
+
+  // New interval in seconds.
+  optional uint32 interval_seconds = 8 [(buf.validate.field).uint32 = {
+    gte: 60
+    lte: 3600
+  }];
+
+  // New time limit in seconds.
+  optional uint32 timeout_seconds = 9 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 30
+  }];
+
+  // New number of failed requests that make an outage.
+  optional uint32 failure_threshold = 10 [(buf.validate.field).uint32 = {
+    gte: 1
+    lte: 10
+  }];
+
+  // Pause or resume the check.
+  optional bool paused = 11;
+}
+
+// UpdateUptimeCheckResponse is the response of
+// UptimeService.UpdateUptimeCheck.
+message UpdateUptimeCheckResponse {
+  // The check after the change.
+  UptimeCheck check = 1;
+}
+
+// DeleteUptimeCheckRequest is the request of
+// UptimeService.DeleteUptimeCheck.
+message DeleteUptimeCheckRequest {
+  // Check id (UUID).
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// DeleteUptimeCheckResponse is the response of
+// UptimeService.DeleteUptimeCheck.
+message DeleteUptimeCheckResponse {}
+
+// SetUptimeMaintenanceRequest is the request of
+// UptimeService.SetUptimeMaintenance.
+message SetUptimeMaintenanceRequest {
+  // Check id (UUID).
+  string id = 1 [(buf.validate.field).string.uuid = true];
+
+  // How long the maintenance lasts from now on, at most 7 days; unset or 0
+  // ends it.
+  google.protobuf.Duration duration = 2 [(buf.validate.field).duration = {
+    gte: {}
+    lte: {seconds: 604800}
+  }];
+}
+
+// SetUptimeMaintenanceResponse is the response of
+// UptimeService.SetUptimeMaintenance.
+message SetUptimeMaintenanceResponse {
+  // The check after the change.
+  UptimeCheck check = 1;
+}
+
+// RunUptimeCheckRequest is the request of UptimeService.RunUptimeCheck.
+message RunUptimeCheckRequest {
+  // Check id (UUID).
+  string id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+// RunUptimeCheckResponse is the response of UptimeService.RunUptimeCheck.
+message RunUptimeCheckResponse {}
+
+// GetUptimeSeriesRequest is the request of UptimeService.GetUptimeSeries.
+message GetUptimeSeriesRequest {
+  // Check id (UUID).
+  string id = 1 [(buf.validate.field).string.uuid = true];
+
+  // Period to return; unspecified means the last 24 hours.
+  StatsPeriod period = 2 [(buf.validate.field).enum.defined_only = true];
+}
+
+// GetUptimeSeriesResponse is the response of UptimeService.GetUptimeSeries.
+message GetUptimeSeriesResponse {
+  // Start of the first bucket.
+  google.protobuf.Timestamp start = 1;
+
+  // Width of every bucket.
+  google.protobuf.Duration interval = 2;
+
+  // Buckets, oldest first.
+  repeated UptimeBucket buckets = 3;
+
+  // Share of the measured time of the period the address was up, between 0
+  // and 1; unset when nothing was measured or for the last hour.
+  optional double availability = 4;
+}
+
+// ListUptimeOutagesRequest is the request of
+// UptimeService.ListUptimeOutages.
+message ListUptimeOutagesRequest {
+  // Only outages of this check (UUID); empty for every check.
+  string check_id = 1 [(buf.validate.field).string.max_len = 36];
+
+  // Outages per page; 0 means 50, at most 100.
+  uint32 page_size = 2 [(buf.validate.field).uint32.lte = 100];
+
+  // Token of the previous page; empty for the first.
+  string page_token = 3 [(buf.validate.field).string.max_len = 500];
+}
+
+// ListUptimeOutagesResponse is the response of
+// UptimeService.ListUptimeOutages.
+message ListUptimeOutagesResponse {
+  // Outages, newest first.
+  repeated UptimeOutage outages = 1;
+
+  // Token of the next page; empty on the last.
+  string next_page_token = 2;
+}

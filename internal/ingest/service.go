@@ -254,13 +254,13 @@ func (s *Service) Accept(ctx context.Context, c *Caller, events []*ingestv1.Even
 		if ok, d := s.limits.Allow(rk, 1); !ok {
 			results[i].Outcome, results[i].Error = ingestv1.EventOutcome_EVENT_OUTCOME_RATE_LIMITED, "rate limit exceeded"
 			retry = max(retry, d)
-			s.usage.RateLimited(rk.Key.OrgID, 1)
+			s.usage.Rejected(rk.Key.OrgID, rk.Key.ProjectID, store.RejectedByRateLimit)
 			continue
 		}
 		if !s.quota.Allow(ctx, rk.Key.OrgID, rk.OrgLimits.GetMonthlyEvents(), 1) {
 			results[i].Outcome, results[i].Error = ingestv1.EventOutcome_EVENT_OUTCOME_RATE_LIMITED, "monthly event quota exhausted"
-			retry = max(retry, untilNextMonth())
-			s.usage.RateLimited(rk.Key.OrgID, 1)
+			retry = max(retry, quotaRetry(time.Now()))
+			s.usage.Rejected(rk.Key.OrgID, rk.Key.ProjectID, store.RejectedByQuota)
 			continue
 		}
 		ResetDerived(ev)
@@ -384,10 +384,17 @@ func publicError(err error) string {
 	return "storage error"
 }
 
-func untilNextMonth() time.Duration {
-	now := time.Now().UTC()
+// maxQuotaRetry bounds how long clients are told to wait when the monthly
+// quota is used up. SDKs send nothing until then, not even after an
+// administrator raised the quota, so the wait must stay short.
+const maxQuotaRetry = time.Hour
+
+// quotaRetry is how long a client waits when the monthly quota is used up:
+// until the next month begins, at most maxQuotaRetry.
+func quotaRetry(now time.Time) time.Duration {
+	now = now.UTC()
 	next := time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, time.UTC)
-	return next.Sub(now)
+	return min(next.Sub(now), maxQuotaRetry)
 }
 
 // retryError builds an error with a google.rpc.RetryInfo detail.

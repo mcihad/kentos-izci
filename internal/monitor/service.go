@@ -245,7 +245,7 @@ func (s *Service) Process(ctx context.Context, t Target, in CheckIn) (uuid.UUID,
 		}
 		switch outcome {
 		case StatusOK:
-			if err := s.success(ctx, tx, e, m); err != nil {
+			if err := s.success(ctx, tx, e, m, now); err != nil {
 				return err
 			}
 		case StatusError:
@@ -320,12 +320,12 @@ func (s *Service) findRun(ctx context.Context, tx pgx.Tx, m *store.Monitor, env 
 	return run, err
 }
 
-// success applies a successful run: it resolves the monitor's issue once
-// enough runs in a row succeeded.
-func (s *Service) success(ctx context.Context, tx pgx.Tx, e *store.MonitorEnv, m *store.Monitor) error {
+// success applies a successful run: once enough runs in a row succeeded it
+// resolves the monitor's issue and queues the recovery notice.
+func (s *Service) success(ctx context.Context, tx pgx.Tx, e *store.MonitorEnv, m *store.Monitor, now time.Time) error {
 	e.Status = StatusOK
 	if e.IssueID == nil {
-		e.Failures, e.Successes = 0, 0
+		e.Failures, e.Successes, e.FailingSince = 0, 0, nil
 		return nil
 	}
 	e.Successes++
@@ -339,8 +339,17 @@ func (s *Service) success(ctx context.Context, tx pgx.Tx, e *store.MonitorEnv, m
 	if resolved {
 		metrics.MonitorRecoveries.Inc()
 	}
+	// The channels that heard about the failure hear that it is over, also
+	// when someone resolved the issue by hand meanwhile.
+	var lasted time.Duration
+	if e.FailingSince != nil {
+		lasted = now.Sub(*e.FailingSince)
+	}
+	if _, err := store.EnqueueRecovery(ctx, tx, m.OrgID, *e.IssueID, store.SourceCron, lasted); err != nil {
+		return err
+	}
 	e.IssueID = nil
-	e.Failures, e.Successes = 0, 0
+	e.Failures, e.Successes, e.FailingSince = 0, 0, nil
 	return nil
 }
 
@@ -350,6 +359,9 @@ func failure(e *store.MonitorEnv, m *store.Monitor, reason string, run uuid.UUID
 	e.Status = reason
 	e.Failures++
 	e.Successes = 0
+	if e.FailingSince == nil {
+		e.FailingSince = &now
+	}
 	if m.Paused || (e.IssueID == nil && e.Failures < m.FailureThreshold) {
 		return nil
 	}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"github.com/mcihad/kentos-izci/internal/metrics"
 	"github.com/mcihad/kentos-izci/internal/monitor"
 	"github.com/mcihad/kentos-izci/internal/store"
+	"github.com/mcihad/kentos-izci/internal/uptime"
 	ingestv1 "github.com/mcihad/kentos-izci/sdk/go/proto/izci/ingest/v1"
 )
 
@@ -129,9 +131,10 @@ func checkInFromProto(p *ingestv1.CheckIn) (monitor.CheckIn, error) {
 	return in, nil
 }
 
-// IncidentEmitter turns failed monitor runs into events, so that they are
-// grouped into one issue per monitor and environment and alert rules notify
-// about them like about any other error.
+// IncidentEmitter turns failed monitor runs, outages and expiring
+// certificates into events, so that they are grouped into one issue per
+// monitor or check and alert rules notify about them like about any other
+// error.
 type IncidentEmitter struct {
 	db        *db.DB
 	pipeline  *Pipeline
@@ -143,7 +146,10 @@ func NewIncidentEmitter(database *db.DB, pipeline *Pipeline, retention time.Dura
 	return &IncidentEmitter{db: database, pipeline: pipeline, retention: retention}
 }
 
-var _ monitor.Emitter = (*IncidentEmitter)(nil)
+var (
+	_ monitor.Emitter = (*IncidentEmitter)(nil)
+	_ uptime.Emitter  = (*IncidentEmitter)(nil)
+)
 
 // incidentReasons are the Turkish explanations shown with the event.
 var incidentReasons = map[string]string{
@@ -155,29 +161,40 @@ var incidentReasons = map[string]string{
 // EmitIncident stores the event of a failed run and waits for the issue it
 // was grouped into.
 func (e *IncidentEmitter) EmitIncident(ctx context.Context, inc monitor.Incident) (uuid.UUID, error) {
+	return e.store(ctx, inc.OrgID, inc.ProjectID, incidentEvent(inc), store.SourceCron)
+}
+
+// EmitUptime stores the event of an outage or an expiring certificate and
+// waits for the issue it was grouped into.
+func (e *IncidentEmitter) EmitUptime(ctx context.Context, inc uptime.Incident) (uuid.UUID, error) {
+	return e.store(ctx, inc.Check.OrgID, inc.Check.ProjectID, uptimeEvent(inc), inc.Source)
+}
+
+func (e *IncidentEmitter) store(ctx context.Context, orgID, projectID uuid.UUID, event *ingestv1.Event, source string) (uuid.UUID, error) {
 	var (
 		p   *store.Project
 		org *store.Organization
 	)
-	err := e.db.InOrg(ctx, inc.OrgID, func(tx pgx.Tx) error {
+	err := e.db.InOrg(ctx, orgID, func(tx pgx.Tx) error {
 		var err error
-		if p, err = store.GetProject(ctx, tx, inc.ProjectID); err != nil {
+		if p, err = store.GetProject(ctx, tx, projectID); err != nil {
 			return err
 		}
-		org, err = store.GetOrganization(ctx, tx, inc.OrgID)
+		org, err = store.GetOrganization(ctx, tx, orgID)
 		return err
 	})
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("load project: %w", err)
 	}
-	processed, err := Normalize(incidentEvent(inc), NormalizeOptions{
-		Project: ProjectContext{OrgID: inc.OrgID, OrgSlug: org.Slug, ProjectID: p.ID, ProjectSlug: p.Slug,
+	processed, err := Normalize(event, NormalizeOptions{
+		Project: ProjectContext{OrgID: orgID, OrgSlug: org.Slug, ProjectID: p.ID, ProjectSlug: p.Slug,
 			Platform: p.Platform, Settings: p.Settings},
 		Retention: e.retention,
 	})
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("normalize incident event: %w", err)
 	}
+	processed.Source = source
 	chans, err := e.pipeline.Submit(processed)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("submit incident event: %w", err)
@@ -225,4 +242,63 @@ func incidentEvent(inc monitor.Incident) *ingestv1.Event {
 		Extra:       st,
 		Fingerprint: []string{"izci-cron", inc.MonitorID.String(), inc.Environment},
 	}
+}
+
+// uptimeReasons are the Turkish explanations of failed requests.
+var uptimeReasons = map[string]string{
+	uptime.ReasonDNS:         "Alan adı çözümlenemedi.",
+	uptime.ReasonRefused:     "Sunucu bağlantıyı reddetti.",
+	uptime.ReasonConnect:     "Sunucuya bağlanılamadı.",
+	uptime.ReasonTimeout:     "Sunucu zamanında yanıt vermedi.",
+	uptime.ReasonCertExpired: "TLS sertifikasının süresi dolmuş.",
+	uptime.ReasonCertHost:    "TLS sertifikası bu alan adına ait değil.",
+	uptime.ReasonCertUntrust: "TLS sertifikasını güvenilir bir kurum imzalamamış.",
+	uptime.ReasonTLS:         "TLS bağlantısı kurulamadı.",
+	uptime.ReasonStatus:      "Sunucu beklenmeyen bir durum kodu döndürdü.",
+	uptime.ReasonText:        "Sayfada beklenen metin bulunamadı.",
+	uptime.ReasonRedirects:   "Adres çok fazla yönlendirme yapıyor.",
+	uptime.ReasonProtocol:    "Sunucunun yanıtı geçerli bir HTTP yanıtı değil.",
+	uptime.ReasonBlocked:     "Adres, izci'nin denetlemesine izin verilmeyen bir ağda.",
+}
+
+// uptimeEvent builds the event of an outage or an expiring certificate: one
+// issue per check and kind. The query of the address stays out, it may hold
+// a token.
+func uptimeEvent(inc uptime.Incident) *ingestv1.Event {
+	c := inc.Check
+	address, host := c.URL, ""
+	if u, err := url.Parse(c.URL); err == nil {
+		u.RawQuery, host = "", u.Hostname()
+		address = u.String()
+	}
+	ev := &ingestv1.Event{
+		EventId:     strings.ReplaceAll(uuid.New().String(), "-", ""),
+		Timestamp:   timestamppb.New(inc.At),
+		Level:       ingestv1.Level_LEVEL_ERROR,
+		Platform:    "other",
+		Logger:      "izci.uptime",
+		Transaction: address,
+		Environment: c.Environment,
+	}
+	extra := map[string]any{"check": c.ID.String(), "url": address}
+	if inc.Source == store.SourceCertificate {
+		days := max(int(inc.Expires.Sub(inc.At).Hours()/24), 0)
+		extra["expires_at"] = inc.Expires.UTC().Format(time.RFC3339)
+		extra["days_left"] = days
+		ev.Message = &ingestv1.Message{Formatted: "Sertifikanın süresi doluyor: " + c.Name}
+		ev.Tags = map[string]string{"uptime.host": host, "uptime.reason": "certificate"}
+		ev.Fingerprint = []string{"izci-uptime-cert", c.ID.String()}
+	} else {
+		extra["reason"] = inc.Reason
+		extra["summary"] = uptimeReasons[inc.Reason]
+		extra["down_since"] = inc.Since.UTC().Format(time.RFC3339)
+		if inc.StatusCode != 0 {
+			extra["status_code"] = inc.StatusCode
+		}
+		ev.Message = &ingestv1.Message{Formatted: "Siteye erişilemiyor: " + c.Name}
+		ev.Tags = map[string]string{"uptime.host": host, "uptime.reason": inc.Reason}
+		ev.Fingerprint = []string{"izci-uptime", c.ID.String()}
+	}
+	ev.Extra, _ = structpb.NewStruct(extra)
+	return ev
 }

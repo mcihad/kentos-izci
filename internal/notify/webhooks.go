@@ -89,10 +89,17 @@ func SlackMessage(n *Notification) map[string]any {
 		text := "✅ *Test bildirimi*\n" + slackEscape(testText(n.Channel.Name, n.OrgName))
 		return map[string]any{"text": "Test bildirimi", "blocks": []any{map[string]any{"type": "section", "text": mrkdwn(text)}}}
 	}
+	if n.Notice != nil {
+		text := fmt.Sprintf("%s *%s*\n%s\n<%s|%s>", Mark(n), slackEscape(n.Notice.Headline), slackEscape(n.Notice.Text), n.Link,
+			slackEscape(n.Notice.LinkText))
+		return map[string]any{"text": slackEscape(n.Notice.Headline),
+			"blocks": []any{map[string]any{"type": "section", "text": mrkdwn(text)},
+				map[string]any{"type": "context", "elements": []any{mrkdwn(slackEscape(n.OrgName))}}}}
+	}
 	v := n.Issue
-	head := fmt.Sprintf("%s *%s*  <%s|%s>", LevelMark(v.Level), slackEscape(Headline(n.Item.Kind, n.Item.Payload)), n.Link,
+	head := fmt.Sprintf("%s *%s*  <%s|%s>", Mark(n), slackEscape(Headline(n.Item.Kind, n.Item.Payload)), n.Link,
 		slackEscape(v.ShortID))
-	if s := StatusText(v); s != "" {
+	if s := statusLine(n); s != "" {
 		head += "\n_" + slackEscape(s) + "_"
 	}
 	body := "*" + slackEscape(Truncate(firstNonEmpty(v.Type, v.Title), 200)) + "*"
@@ -158,11 +165,18 @@ func TeamsMessage(n *Notification) map[string]any {
 			teamsText("✅ Test bildirimi", map[string]any{"weight": "Bolder", "size": "Medium"}, nil),
 			teamsText(testText(n.Channel.Name, n.OrgName), nil, nil),
 		}
+	} else if n.Notice != nil {
+		body = []any{
+			teamsText(Mark(n)+" "+n.Notice.Headline, map[string]any{"weight": "Bolder", "size": "Medium"}, nil),
+			teamsText(n.Notice.Text, nil, nil),
+			teamsText(n.OrgName, map[string]any{"isSubtle": true, "size": "Small"}, nil),
+		}
+		actions = append(actions, map[string]any{"type": "Action.OpenUrl", "title": n.Notice.LinkText, "url": n.Link})
 	} else {
 		v := n.Issue
-		body = append(body, teamsText(fmt.Sprintf("%s %s: %s", LevelMark(v.Level), Headline(n.Item.Kind, n.Item.Payload), v.ShortID),
+		body = append(body, teamsText(fmt.Sprintf("%s %s: %s", Mark(n), Headline(n.Item.Kind, n.Item.Payload), v.ShortID),
 			map[string]any{"weight": "Bolder", "size": "Medium"}, nil))
-		if s := StatusText(v); s != "" {
+		if s := statusLine(n); s != "" {
 			body = append(body, teamsText(s, map[string]any{"isSubtle": true}, map[string]any{"spacing": "None"}))
 		}
 		body = append(body, teamsText(Truncate(firstNonEmpty(v.Type, v.Title), 200), map[string]any{"weight": "Bolder"}, nil))
@@ -227,16 +241,26 @@ func WebhookEvent(kind int16) string {
 		return "issue.regressed"
 	case store.NotifyFrequency:
 		return "issue.frequency"
+	case store.NotifyRecovered:
+		return "issue.recovered"
 	case store.NotifyTest:
 		return "test"
 	}
 	return "issue.created"
 }
 
+// webhookEvent is the event of a notification: notices name their own.
+func webhookEvent(n *Notification) string {
+	if n.Notice != nil {
+		return n.Notice.Event
+	}
+	return WebhookEvent(n.Item.Kind)
+}
+
 // WebhookPayload is the JSON a webhook receives.
 func WebhookPayload(n *Notification, sentAt time.Time) map[string]any {
 	out := map[string]any{
-		"event":        WebhookEvent(n.Item.Kind),
+		"event":        webhookEvent(n),
 		"delivery_id":  n.Item.ID.String(),
 		"sent_at":      sentAt.UTC().Format(time.RFC3339),
 		"channel":      map[string]any{"id": n.Channel.ID.String(), "name": n.Channel.Name},
@@ -244,6 +268,26 @@ func WebhookPayload(n *Notification, sentAt time.Time) map[string]any {
 	}
 	if n.Test() {
 		out["message"] = testText(n.Channel.Name, n.OrgName)
+		return out
+	}
+	if n.Item.RuleID != nil {
+		out["rule_id"] = n.Item.RuleID.String()
+	}
+	if n.Notice != nil {
+		out["message"], out["url"] = n.Notice.Headline+". "+n.Notice.Text, n.Link
+		usage := map[string]any{}
+		for _, k := range []string{"used", "limit", "count"} {
+			raw, _ := n.Item.Payload[k].(string)
+			if v, err := strconv.ParseInt(raw, 10, 64); err == nil {
+				usage[k] = v
+			}
+		}
+		for _, k := range []string{"month", "fills_at", "project", "since"} {
+			if v, ok := n.Item.Payload[k]; ok {
+				usage[k] = v
+			}
+		}
+		out["usage"] = usage
 		return out
 	}
 	v := n.Issue
@@ -272,8 +316,12 @@ func WebhookPayload(n *Notification, sentAt time.Time) map[string]any {
 		window, _ := n.Item.Payload["window_seconds"].(float64)
 		out["trigger"] = map[string]any{"threshold": int(threshold), "window_seconds": int(window)}
 	}
-	if n.Item.RuleID != nil {
-		out["rule_id"] = n.Item.RuleID.String()
+	if s := source(n.Item.Payload); s != "" {
+		out["source"] = s
+	}
+	if n.Recovered() {
+		secs, _ := n.Item.Payload["duration_seconds"].(float64)
+		out["recovery"] = map[string]any{"duration_seconds": int64(secs)}
 	}
 	return out
 }
@@ -296,7 +344,7 @@ func (w *Webhooks) generic(ctx context.Context, n *Notification) (*Receipt, erro
 	now := time.Now()
 	body, _ := json.Marshal(WebhookPayload(n, now))
 	header := http.Header{
-		"X-Izci-Event":    {WebhookEvent(n.Item.Kind)},
+		"X-Izci-Event":    {webhookEvent(n)},
 		"X-Izci-Delivery": {n.Item.ID.String()},
 	}
 	if cfg.SecretSealed != "" {

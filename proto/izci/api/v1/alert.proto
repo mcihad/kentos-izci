@@ -126,6 +126,12 @@ enum TriggerKind {
   TRIGGER_KIND_REGRESSION = 2;
   // An issue received at least threshold events within window.
   TRIGGER_KIND_FREQUENCY = 3;
+  // The monthly event quota is nearly (80 %) or fully used, or a project
+  // loses events to its rate limit. Filters and the throttle do not apply:
+  // quota notices come once per month and limit, lost events at most every
+  // 6 hours per project. A rule with a project only reports that project's
+  // losses. Jira channels cannot receive them.
+  TRIGGER_KIND_USAGE = 4;
 }
 
 // AlertFilters restrict which events can trigger a rule.

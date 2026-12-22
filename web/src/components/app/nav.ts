@@ -1,4 +1,5 @@
 import {
+  ActivityIcon,
   BellRingIcon,
   BoxesIcon,
   BugIcon,
@@ -22,6 +23,7 @@ export type NavItem = {
     | "/o/$org/customers"
     | "/o/$org/live"
     | "/o/$org/monitors"
+    | "/o/$org/status"
     | "/o/$org/projects"
     | "/o/$org/alerts"
     | "/o/$org/ai";
@@ -56,6 +58,13 @@ export const primaryNav: NavItem[] = [
     icon: RadioIcon,
     group: "İzleme",
     keywords: ["live", "olaylar"],
+  },
+  {
+    label: "Sistem durumu",
+    to: "/o/$org/status",
+    icon: ActivityIcon,
+    group: "İzleme",
+    keywords: ["uptime", "erişilebilirlik", "kesinti", "sertifika"],
   },
   {
     label: "Zamanlanmış görevler",

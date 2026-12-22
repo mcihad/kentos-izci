@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"testing"
 
 	"connectrpc.com/connect"
@@ -12,7 +13,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 
+	apiv1 "github.com/mcihad/kentos-izci/gen/izci/api/v1"
 	"github.com/mcihad/kentos-izci/internal/ingest/ingesttest"
+	"github.com/mcihad/kentos-izci/internal/store"
 	ingestv1 "github.com/mcihad/kentos-izci/sdk/go/proto/izci/ingest/v1"
 	"github.com/mcihad/kentos-izci/sdk/go/proto/izci/ingest/v1/ingestv1connect"
 )
@@ -323,6 +326,48 @@ func TestRateLimit(t *testing.T) {
 	}
 	if limited < 15 {
 		t.Fatalf("expected most of the events beyond the burst to be limited, got %d", limited)
+	}
+	// What was lost is known per project.
+	f.Service.FlushUsage(ctx)
+	var lost int
+	f.Scalar(t, &lost, `SELECT count FROM project_rejected_hourly WHERE project_id = $1 AND reason = $2`, f.Project.ID,
+		store.RejectedByRateLimit)
+	if lost != limited {
+		t.Fatalf("%d events recorded as lost, want %d", lost, limited)
+	}
+}
+
+// TestFullQuotaRetry: a full quota must not silence SDKs until the end of
+// the month, or raising it would have no effect.
+func TestFullQuotaRetry(t *testing.T) {
+	f := newFixture(t, 0)
+	ctx := context.Background()
+	if err := f.DB.InSystem(ctx, func(tx pgx.Tx) error {
+		_, err := store.UpdateOrganizationPlan(ctx, tx, f.Org.ID, "", &apiv1.OrganizationLimits{MonthlyEvents: 2})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 2 {
+		if _, err := f.connect.SendEvent(ctx, f.authed(&ingestv1.SendEventRequest{Event: orderEvent(i, "x")})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := f.connect.SendEvent(ctx, f.authed(&ingestv1.SendEventRequest{Event: orderEvent(3, "x")}))
+	var cerr *connect.Error
+	if !errors.As(err, &cerr) || cerr.Code() != connect.CodeResourceExhausted {
+		t.Fatalf("over the quota: %v", err)
+	}
+	secs, _ := strconv.Atoi(cerr.Meta().Get("Retry-After"))
+	if secs <= 0 || secs > 3600 {
+		t.Fatalf("Retry-After: %q", cerr.Meta().Get("Retry-After"))
+	}
+	f.Service.FlushUsage(ctx)
+	var lost int
+	f.Scalar(t, &lost, `SELECT count FROM project_rejected_hourly WHERE project_id = $1 AND reason = $2`, f.Project.ID,
+		store.RejectedByQuota)
+	if lost != 1 {
+		t.Fatalf("lost to the quota: %d", lost)
 	}
 }
 

@@ -43,6 +43,7 @@ Düğmeler yalnız bağlı ve organizasyonda en az `member` rolündeki kişiler 
 |---|---|
 | Yeni hata | Hata ilk kez görüldüğünde. Ortam filtresi varsa, hatanın **o ortamda** ilk kez görüldüğü an da sayılır. |
 | Geri dönen hata | Çözülmüş bir hata yeniden olay aldığında. |
+| Kota ve kayıp | Aylık olay kotası dolarken ya da bir proje hız sınırı yüzünden olay kaybederken ([ayrıntılar](bildirimler.md#kota-ve-kayıp-uyarıları)). Yalnız proje filtresi vardır. |
 | Sıklık | Bir hata, belirlenen süre içinde eşik kadar olay aldığında (ör. 15 dakikada 100). |
 
 Filtreler: proje, en düşük seviye, ortamlar, müşteriler ve yalnız yakalanmamış istisnalar. API ile etiket filtresi (`anahtar=değer`) de verilebilir. **Aynı hata için en fazla** ayarı iki bildirim arasındaki en kısa süredir. Yoksayılan hatalar bildirim üretmez.
@@ -59,7 +60,7 @@ Bildirim şunları gösterir: seviye, kısa kimlik ve başlık, dosya:satır ve 
 | **✅ Çöz**, **🔕 Yoksay**, **↩️ Yeniden aç** | Durumu değiştirir; değişiklik arayüze anında yansır ve etkinliğe "Telegram'dan" notuyla yazılır. |
 | **🤖 Yapay zekâ ile analiz et** | Yapay zekâ analizini başlatır (yalnız `AI_ENABLED=true` iken). |
 
-Aynı hata 12 saat içinde sıklık kuralını yeniden tetiklerse yeni mesaj atılmaz; mevcut mesaj güncellenir. Geri dönen hatalar her zaman yeni mesajla bildirilir.
+Aynı hata 12 saat içinde sıklık kuralını yeniden tetiklerse yeni mesaj atılmaz; mevcut mesaj güncellenir. Geri dönen hatalar ve [düzelmeler](bildirimler.md#düzelme-bildirimi) her zaman yeni mesajla bildirilir.
 
 ## Gönderim ve hatalar
 

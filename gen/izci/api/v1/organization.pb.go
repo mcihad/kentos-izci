@@ -23,6 +23,59 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// RejectionReason is why izci did not store an event it received.
+type RejectionReason int32
+
+const (
+	// Not set.
+	RejectionReason_REJECTION_REASON_UNSPECIFIED RejectionReason = 0
+	// The project or the API key sent more events per minute than allowed.
+	RejectionReason_REJECTION_REASON_RATE_LIMIT RejectionReason = 1
+	// The organization's monthly event quota was used up.
+	RejectionReason_REJECTION_REASON_QUOTA RejectionReason = 2
+)
+
+// Enum value maps for RejectionReason.
+var (
+	RejectionReason_name = map[int32]string{
+		0: "REJECTION_REASON_UNSPECIFIED",
+		1: "REJECTION_REASON_RATE_LIMIT",
+		2: "REJECTION_REASON_QUOTA",
+	}
+	RejectionReason_value = map[string]int32{
+		"REJECTION_REASON_UNSPECIFIED": 0,
+		"REJECTION_REASON_RATE_LIMIT":  1,
+		"REJECTION_REASON_QUOTA":       2,
+	}
+)
+
+func (x RejectionReason) Enum() *RejectionReason {
+	p := new(RejectionReason)
+	*p = x
+	return p
+}
+
+func (x RejectionReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RejectionReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_izci_api_v1_organization_proto_enumTypes[0].Descriptor()
+}
+
+func (RejectionReason) Type() protoreflect.EnumType {
+	return &file_izci_api_v1_organization_proto_enumTypes[0]
+}
+
+func (x RejectionReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RejectionReason.Descriptor instead.
+func (RejectionReason) EnumDescriptor() ([]byte, []int) {
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{0}
+}
+
 // Organization is a tenant of izci.
 type Organization struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -514,6 +567,80 @@ func (x *DailyUsage) GetFiltered() uint64 {
 	return 0
 }
 
+// ProjectRejections counts the events a project lost for one reason. SDKs
+// stay silent for a while after a rejection, so the real loss is larger.
+type ProjectRejections struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The project.
+	Project *ProjectRef `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	// Why the events were rejected.
+	Reason RejectionReason `protobuf:"varint,2,opt,name=reason,proto3,enum=izci.api.v1.RejectionReason" json:"reason,omitempty"`
+	// Events rejected.
+	Count uint64 `protobuf:"varint,3,opt,name=count,proto3" json:"count,omitempty"`
+	// Hour of the last rejection.
+	LastAt        *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=last_at,json=lastAt,proto3" json:"last_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectRejections) Reset() {
+	*x = ProjectRejections{}
+	mi := &file_izci_api_v1_organization_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectRejections) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectRejections) ProtoMessage() {}
+
+func (x *ProjectRejections) ProtoReflect() protoreflect.Message {
+	mi := &file_izci_api_v1_organization_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectRejections.ProtoReflect.Descriptor instead.
+func (*ProjectRejections) Descriptor() ([]byte, []int) {
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ProjectRejections) GetProject() *ProjectRef {
+	if x != nil {
+		return x.Project
+	}
+	return nil
+}
+
+func (x *ProjectRejections) GetReason() RejectionReason {
+	if x != nil {
+		return x.Reason
+	}
+	return RejectionReason_REJECTION_REASON_UNSPECIFIED
+}
+
+func (x *ProjectRejections) GetCount() uint64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+func (x *ProjectRejections) GetLastAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastAt
+	}
+	return nil
+}
+
 // AuditLogEntry records one security-relevant change.
 type AuditLogEntry struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -542,7 +669,7 @@ type AuditLogEntry struct {
 
 func (x *AuditLogEntry) Reset() {
 	*x = AuditLogEntry{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[5]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -554,7 +681,7 @@ func (x *AuditLogEntry) String() string {
 func (*AuditLogEntry) ProtoMessage() {}
 
 func (x *AuditLogEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[5]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -567,7 +694,7 @@ func (x *AuditLogEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditLogEntry.ProtoReflect.Descriptor instead.
 func (*AuditLogEntry) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{5}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *AuditLogEntry) GetId() string {
@@ -643,7 +770,7 @@ type GetOrganizationRequest struct {
 
 func (x *GetOrganizationRequest) Reset() {
 	*x = GetOrganizationRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[6]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -655,7 +782,7 @@ func (x *GetOrganizationRequest) String() string {
 func (*GetOrganizationRequest) ProtoMessage() {}
 
 func (x *GetOrganizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[6]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -668,7 +795,7 @@ func (x *GetOrganizationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrganizationRequest.ProtoReflect.Descriptor instead.
 func (*GetOrganizationRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{6}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{7}
 }
 
 // GetOrganizationResponse returns the organization.
@@ -684,7 +811,7 @@ type GetOrganizationResponse struct {
 
 func (x *GetOrganizationResponse) Reset() {
 	*x = GetOrganizationResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[7]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -696,7 +823,7 @@ func (x *GetOrganizationResponse) String() string {
 func (*GetOrganizationResponse) ProtoMessage() {}
 
 func (x *GetOrganizationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[7]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -709,7 +836,7 @@ func (x *GetOrganizationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOrganizationResponse.ProtoReflect.Descriptor instead.
 func (*GetOrganizationResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{7}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetOrganizationResponse) GetOrganization() *Organization {
@@ -739,7 +866,7 @@ type CreateOrganizationRequest struct {
 
 func (x *CreateOrganizationRequest) Reset() {
 	*x = CreateOrganizationRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[8]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -751,7 +878,7 @@ func (x *CreateOrganizationRequest) String() string {
 func (*CreateOrganizationRequest) ProtoMessage() {}
 
 func (x *CreateOrganizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[8]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -764,7 +891,7 @@ func (x *CreateOrganizationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOrganizationRequest.ProtoReflect.Descriptor instead.
 func (*CreateOrganizationRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{8}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateOrganizationRequest) GetName() string {
@@ -792,7 +919,7 @@ type CreateOrganizationResponse struct {
 
 func (x *CreateOrganizationResponse) Reset() {
 	*x = CreateOrganizationResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[9]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -804,7 +931,7 @@ func (x *CreateOrganizationResponse) String() string {
 func (*CreateOrganizationResponse) ProtoMessage() {}
 
 func (x *CreateOrganizationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[9]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -817,7 +944,7 @@ func (x *CreateOrganizationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOrganizationResponse.ProtoReflect.Descriptor instead.
 func (*CreateOrganizationResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{9}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateOrganizationResponse) GetOrganization() *Organization {
@@ -840,7 +967,7 @@ type UpdateOrganizationRequest struct {
 
 func (x *UpdateOrganizationRequest) Reset() {
 	*x = UpdateOrganizationRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[10]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -852,7 +979,7 @@ func (x *UpdateOrganizationRequest) String() string {
 func (*UpdateOrganizationRequest) ProtoMessage() {}
 
 func (x *UpdateOrganizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[10]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -865,7 +992,7 @@ func (x *UpdateOrganizationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOrganizationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateOrganizationRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{10}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateOrganizationRequest) GetName() string {
@@ -893,7 +1020,7 @@ type UpdateOrganizationResponse struct {
 
 func (x *UpdateOrganizationResponse) Reset() {
 	*x = UpdateOrganizationResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[11]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -905,7 +1032,7 @@ func (x *UpdateOrganizationResponse) String() string {
 func (*UpdateOrganizationResponse) ProtoMessage() {}
 
 func (x *UpdateOrganizationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[11]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -918,7 +1045,7 @@ func (x *UpdateOrganizationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOrganizationResponse.ProtoReflect.Descriptor instead.
 func (*UpdateOrganizationResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{11}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UpdateOrganizationResponse) GetOrganization() *Organization {
@@ -937,7 +1064,7 @@ type ListMembersRequest struct {
 
 func (x *ListMembersRequest) Reset() {
 	*x = ListMembersRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[12]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -949,7 +1076,7 @@ func (x *ListMembersRequest) String() string {
 func (*ListMembersRequest) ProtoMessage() {}
 
 func (x *ListMembersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[12]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -962,7 +1089,7 @@ func (x *ListMembersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMembersRequest.ProtoReflect.Descriptor instead.
 func (*ListMembersRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{12}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{13}
 }
 
 // ListMembersResponse lists members and invitations.
@@ -978,7 +1105,7 @@ type ListMembersResponse struct {
 
 func (x *ListMembersResponse) Reset() {
 	*x = ListMembersResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[13]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -990,7 +1117,7 @@ func (x *ListMembersResponse) String() string {
 func (*ListMembersResponse) ProtoMessage() {}
 
 func (x *ListMembersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[13]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1003,7 +1130,7 @@ func (x *ListMembersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMembersResponse.ProtoReflect.Descriptor instead.
 func (*ListMembersResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{13}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListMembersResponse) GetMembers() []*Member {
@@ -1035,7 +1162,7 @@ type InviteMemberRequest struct {
 
 func (x *InviteMemberRequest) Reset() {
 	*x = InviteMemberRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[14]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1047,7 +1174,7 @@ func (x *InviteMemberRequest) String() string {
 func (*InviteMemberRequest) ProtoMessage() {}
 
 func (x *InviteMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[14]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1060,7 +1187,7 @@ func (x *InviteMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InviteMemberRequest.ProtoReflect.Descriptor instead.
 func (*InviteMemberRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{14}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *InviteMemberRequest) GetEmail() string {
@@ -1097,7 +1224,7 @@ type InviteMemberResponse struct {
 
 func (x *InviteMemberResponse) Reset() {
 	*x = InviteMemberResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[15]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1109,7 +1236,7 @@ func (x *InviteMemberResponse) String() string {
 func (*InviteMemberResponse) ProtoMessage() {}
 
 func (x *InviteMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[15]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1122,7 +1249,7 @@ func (x *InviteMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InviteMemberResponse.ProtoReflect.Descriptor instead.
 func (*InviteMemberResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{15}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *InviteMemberResponse) GetInvitation() *Invitation {
@@ -1150,7 +1277,7 @@ type RevokeInvitationRequest struct {
 
 func (x *RevokeInvitationRequest) Reset() {
 	*x = RevokeInvitationRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[16]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1162,7 +1289,7 @@ func (x *RevokeInvitationRequest) String() string {
 func (*RevokeInvitationRequest) ProtoMessage() {}
 
 func (x *RevokeInvitationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[16]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1175,7 +1302,7 @@ func (x *RevokeInvitationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeInvitationRequest.ProtoReflect.Descriptor instead.
 func (*RevokeInvitationRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{16}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RevokeInvitationRequest) GetInvitationId() string {
@@ -1194,7 +1321,7 @@ type RevokeInvitationResponse struct {
 
 func (x *RevokeInvitationResponse) Reset() {
 	*x = RevokeInvitationResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[17]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1206,7 +1333,7 @@ func (x *RevokeInvitationResponse) String() string {
 func (*RevokeInvitationResponse) ProtoMessage() {}
 
 func (x *RevokeInvitationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[17]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1219,7 +1346,7 @@ func (x *RevokeInvitationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeInvitationResponse.ProtoReflect.Descriptor instead.
 func (*RevokeInvitationResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{17}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{18}
 }
 
 // UpdateMemberRequest changes a member's role.
@@ -1235,7 +1362,7 @@ type UpdateMemberRequest struct {
 
 func (x *UpdateMemberRequest) Reset() {
 	*x = UpdateMemberRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[18]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1247,7 +1374,7 @@ func (x *UpdateMemberRequest) String() string {
 func (*UpdateMemberRequest) ProtoMessage() {}
 
 func (x *UpdateMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[18]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1260,7 +1387,7 @@ func (x *UpdateMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMemberRequest.ProtoReflect.Descriptor instead.
 func (*UpdateMemberRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{18}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UpdateMemberRequest) GetUserId() string {
@@ -1288,7 +1415,7 @@ type UpdateMemberResponse struct {
 
 func (x *UpdateMemberResponse) Reset() {
 	*x = UpdateMemberResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[19]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1300,7 +1427,7 @@ func (x *UpdateMemberResponse) String() string {
 func (*UpdateMemberResponse) ProtoMessage() {}
 
 func (x *UpdateMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[19]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1313,7 +1440,7 @@ func (x *UpdateMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMemberResponse.ProtoReflect.Descriptor instead.
 func (*UpdateMemberResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{19}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UpdateMemberResponse) GetMember() *Member {
@@ -1334,7 +1461,7 @@ type RemoveMemberRequest struct {
 
 func (x *RemoveMemberRequest) Reset() {
 	*x = RemoveMemberRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[20]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1346,7 +1473,7 @@ func (x *RemoveMemberRequest) String() string {
 func (*RemoveMemberRequest) ProtoMessage() {}
 
 func (x *RemoveMemberRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[20]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1359,7 +1486,7 @@ func (x *RemoveMemberRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveMemberRequest.ProtoReflect.Descriptor instead.
 func (*RemoveMemberRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{20}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *RemoveMemberRequest) GetUserId() string {
@@ -1378,7 +1505,7 @@ type RemoveMemberResponse struct {
 
 func (x *RemoveMemberResponse) Reset() {
 	*x = RemoveMemberResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[21]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1390,7 +1517,7 @@ func (x *RemoveMemberResponse) String() string {
 func (*RemoveMemberResponse) ProtoMessage() {}
 
 func (x *RemoveMemberResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[21]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1403,7 +1530,7 @@ func (x *RemoveMemberResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveMemberResponse.ProtoReflect.Descriptor instead.
 func (*RemoveMemberResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{21}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{22}
 }
 
 // GetUsageRequest selects a month.
@@ -1417,7 +1544,7 @@ type GetUsageRequest struct {
 
 func (x *GetUsageRequest) Reset() {
 	*x = GetUsageRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[22]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1429,7 +1556,7 @@ func (x *GetUsageRequest) String() string {
 func (*GetUsageRequest) ProtoMessage() {}
 
 func (x *GetUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[22]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1442,7 +1569,7 @@ func (x *GetUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUsageRequest.ProtoReflect.Descriptor instead.
 func (*GetUsageRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{22}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetUsageRequest) GetMonth() string {
@@ -1468,14 +1595,17 @@ type GetUsageResponse struct {
 	// Plan limits.
 	Limits *OrganizationLimits `protobuf:"bytes,6,opt,name=limits,proto3" json:"limits,omitempty"`
 	// Per-day breakdown, oldest first.
-	Days          []*DailyUsage `protobuf:"bytes,7,rep,name=days,proto3" json:"days,omitempty"`
+	Days []*DailyUsage `protobuf:"bytes,7,rep,name=days,proto3" json:"days,omitempty"`
+	// Events of this month dropped by rate limits or quota, by project and
+	// reason, largest loss first.
+	Rejections    []*ProjectRejections `protobuf:"bytes,8,rep,name=rejections,proto3" json:"rejections,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetUsageResponse) Reset() {
 	*x = GetUsageResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[23]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1487,7 +1617,7 @@ func (x *GetUsageResponse) String() string {
 func (*GetUsageResponse) ProtoMessage() {}
 
 func (x *GetUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[23]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1500,7 +1630,7 @@ func (x *GetUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUsageResponse.ProtoReflect.Descriptor instead.
 func (*GetUsageResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{23}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetUsageResponse) GetMonth() string {
@@ -1552,6 +1682,13 @@ func (x *GetUsageResponse) GetDays() []*DailyUsage {
 	return nil
 }
 
+func (x *GetUsageResponse) GetRejections() []*ProjectRejections {
+	if x != nil {
+		return x.Rejections
+	}
+	return nil
+}
+
 // ListAuditLogRequest pages through the audit log.
 type ListAuditLogRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1565,7 +1702,7 @@ type ListAuditLogRequest struct {
 
 func (x *ListAuditLogRequest) Reset() {
 	*x = ListAuditLogRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[24]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1577,7 +1714,7 @@ func (x *ListAuditLogRequest) String() string {
 func (*ListAuditLogRequest) ProtoMessage() {}
 
 func (x *ListAuditLogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[24]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1590,7 +1727,7 @@ func (x *ListAuditLogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditLogRequest.ProtoReflect.Descriptor instead.
 func (*ListAuditLogRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{24}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ListAuditLogRequest) GetPageSize() uint32 {
@@ -1620,7 +1757,7 @@ type ListAuditLogResponse struct {
 
 func (x *ListAuditLogResponse) Reset() {
 	*x = ListAuditLogResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[25]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1632,7 +1769,7 @@ func (x *ListAuditLogResponse) String() string {
 func (*ListAuditLogResponse) ProtoMessage() {}
 
 func (x *ListAuditLogResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[25]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1645,7 +1782,7 @@ func (x *ListAuditLogResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAuditLogResponse.ProtoReflect.Descriptor instead.
 func (*ListAuditLogResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{25}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ListAuditLogResponse) GetEntries() []*AuditLogEntry {
@@ -1675,7 +1812,7 @@ type DeleteOrganizationRequest struct {
 
 func (x *DeleteOrganizationRequest) Reset() {
 	*x = DeleteOrganizationRequest{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[26]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1687,7 +1824,7 @@ func (x *DeleteOrganizationRequest) String() string {
 func (*DeleteOrganizationRequest) ProtoMessage() {}
 
 func (x *DeleteOrganizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[26]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1700,7 +1837,7 @@ func (x *DeleteOrganizationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOrganizationRequest.ProtoReflect.Descriptor instead.
 func (*DeleteOrganizationRequest) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{26}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *DeleteOrganizationRequest) GetConfirmSlug() string {
@@ -1719,7 +1856,7 @@ type DeleteOrganizationResponse struct {
 
 func (x *DeleteOrganizationResponse) Reset() {
 	*x = DeleteOrganizationResponse{}
-	mi := &file_izci_api_v1_organization_proto_msgTypes[27]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1731,7 +1868,7 @@ func (x *DeleteOrganizationResponse) String() string {
 func (*DeleteOrganizationResponse) ProtoMessage() {}
 
 func (x *DeleteOrganizationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_izci_api_v1_organization_proto_msgTypes[27]
+	mi := &file_izci_api_v1_organization_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1744,7 +1881,7 @@ func (x *DeleteOrganizationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOrganizationResponse.ProtoReflect.Descriptor instead.
 func (*DeleteOrganizationResponse) Descriptor() ([]byte, []int) {
-	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{27}
+	return file_izci_api_v1_organization_proto_rawDescGZIP(), []int{28}
 }
 
 var File_izci_api_v1_organization_proto protoreflect.FileDescriptor
@@ -1794,7 +1931,12 @@ const file_izci_api_v1_organization_proto_rawDesc = "" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12\x1a\n" +
 	"\baccepted\x18\x02 \x01(\x04R\baccepted\x12!\n" +
 	"\frate_limited\x18\x03 \x01(\x04R\vrateLimited\x12\x1a\n" +
-	"\bfiltered\x18\x04 \x01(\x04R\bfiltered\"\x9f\x03\n" +
+	"\bfiltered\x18\x04 \x01(\x04R\bfiltered\"\xc7\x01\n" +
+	"\x11ProjectRejections\x121\n" +
+	"\aproject\x18\x01 \x01(\v2\x17.izci.api.v1.ProjectRefR\aproject\x124\n" +
+	"\x06reason\x18\x02 \x01(\x0e2\x1c.izci.api.v1.RejectionReasonR\x06reason\x12\x14\n" +
+	"\x05count\x18\x03 \x01(\x04R\x05count\x123\n" +
+	"\alast_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x06lastAt\"\x9f\x03\n" +
 	"\rAuditLogEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
 	"\x05actor\x18\x02 \x01(\v2\x14.izci.api.v1.UserRefR\x05actor\x12\x16\n" +
@@ -1855,7 +1997,7 @@ const file_izci_api_v1_organization_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06userId\"\x16\n" +
 	"\x14RemoveMemberResponse\"M\n" +
 	"\x0fGetUsageRequest\x12:\n" +
-	"\x05month\x18\x01 \x01(\tB$\xbaH!r\x1f2\x1d^$|^[0-9]{4}-(0[1-9]|1[0-2])$R\x05month\"\xa9\x02\n" +
+	"\x05month\x18\x01 \x01(\tB$\xbaH!r\x1f2\x1d^$|^[0-9]{4}-(0[1-9]|1[0-2])$R\x05month\"\xe9\x02\n" +
 	"\x10GetUsageResponse\x12\x14\n" +
 	"\x05month\x18\x01 \x01(\tR\x05month\x12'\n" +
 	"\x0fevents_accepted\x18\x02 \x01(\x04R\x0eeventsAccepted\x12.\n" +
@@ -1863,7 +2005,10 @@ const file_izci_api_v1_organization_proto_rawDesc = "" +
 	"\x0fevents_filtered\x18\x04 \x01(\x04R\x0eeventsFiltered\x12\x17\n" +
 	"\aai_runs\x18\x05 \x01(\rR\x06aiRuns\x127\n" +
 	"\x06limits\x18\x06 \x01(\v2\x1f.izci.api.v1.OrganizationLimitsR\x06limits\x12+\n" +
-	"\x04days\x18\a \x03(\v2\x17.izci.api.v1.DailyUsageR\x04days\"Z\n" +
+	"\x04days\x18\a \x03(\v2\x17.izci.api.v1.DailyUsageR\x04days\x12>\n" +
+	"\n" +
+	"rejections\x18\b \x03(\v2\x1e.izci.api.v1.ProjectRejectionsR\n" +
+	"rejections\"Z\n" +
 	"\x13ListAuditLogRequest\x12$\n" +
 	"\tpage_size\x18\x01 \x01(\rB\a\xbaH\x04*\x02\x18dR\bpageSize\x12\x1d\n" +
 	"\n" +
@@ -1873,7 +2018,11 @@ const file_izci_api_v1_organization_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"G\n" +
 	"\x19DeleteOrganizationRequest\x12*\n" +
 	"\fconfirm_slug\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x182R\vconfirmSlug\"\x1c\n" +
-	"\x1aDeleteOrganizationResponse2\x8c\b\n" +
+	"\x1aDeleteOrganizationResponse*p\n" +
+	"\x0fRejectionReason\x12 \n" +
+	"\x1cREJECTION_REASON_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bREJECTION_REASON_RATE_LIMIT\x10\x01\x12\x1a\n" +
+	"\x16REJECTION_REASON_QUOTA\x10\x022\x8c\b\n" +
 	"\x13OrganizationService\x12a\n" +
 	"\x0fGetOrganization\x12#.izci.api.v1.GetOrganizationRequest\x1a$.izci.api.v1.GetOrganizationResponse\"\x03\x90\x02\x01\x12e\n" +
 	"\x12CreateOrganization\x12&.izci.api.v1.CreateOrganizationRequest\x1a'.izci.api.v1.CreateOrganizationResponse\x12e\n" +
@@ -1900,95 +2049,103 @@ func file_izci_api_v1_organization_proto_rawDescGZIP() []byte {
 	return file_izci_api_v1_organization_proto_rawDescData
 }
 
-var file_izci_api_v1_organization_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_izci_api_v1_organization_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_izci_api_v1_organization_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_izci_api_v1_organization_proto_goTypes = []any{
-	(*Organization)(nil),               // 0: izci.api.v1.Organization
-	(*OrganizationSettings)(nil),       // 1: izci.api.v1.OrganizationSettings
-	(*OrganizationLimits)(nil),         // 2: izci.api.v1.OrganizationLimits
-	(*Member)(nil),                     // 3: izci.api.v1.Member
-	(*DailyUsage)(nil),                 // 4: izci.api.v1.DailyUsage
-	(*AuditLogEntry)(nil),              // 5: izci.api.v1.AuditLogEntry
-	(*GetOrganizationRequest)(nil),     // 6: izci.api.v1.GetOrganizationRequest
-	(*GetOrganizationResponse)(nil),    // 7: izci.api.v1.GetOrganizationResponse
-	(*CreateOrganizationRequest)(nil),  // 8: izci.api.v1.CreateOrganizationRequest
-	(*CreateOrganizationResponse)(nil), // 9: izci.api.v1.CreateOrganizationResponse
-	(*UpdateOrganizationRequest)(nil),  // 10: izci.api.v1.UpdateOrganizationRequest
-	(*UpdateOrganizationResponse)(nil), // 11: izci.api.v1.UpdateOrganizationResponse
-	(*ListMembersRequest)(nil),         // 12: izci.api.v1.ListMembersRequest
-	(*ListMembersResponse)(nil),        // 13: izci.api.v1.ListMembersResponse
-	(*InviteMemberRequest)(nil),        // 14: izci.api.v1.InviteMemberRequest
-	(*InviteMemberResponse)(nil),       // 15: izci.api.v1.InviteMemberResponse
-	(*RevokeInvitationRequest)(nil),    // 16: izci.api.v1.RevokeInvitationRequest
-	(*RevokeInvitationResponse)(nil),   // 17: izci.api.v1.RevokeInvitationResponse
-	(*UpdateMemberRequest)(nil),        // 18: izci.api.v1.UpdateMemberRequest
-	(*UpdateMemberResponse)(nil),       // 19: izci.api.v1.UpdateMemberResponse
-	(*RemoveMemberRequest)(nil),        // 20: izci.api.v1.RemoveMemberRequest
-	(*RemoveMemberResponse)(nil),       // 21: izci.api.v1.RemoveMemberResponse
-	(*GetUsageRequest)(nil),            // 22: izci.api.v1.GetUsageRequest
-	(*GetUsageResponse)(nil),           // 23: izci.api.v1.GetUsageResponse
-	(*ListAuditLogRequest)(nil),        // 24: izci.api.v1.ListAuditLogRequest
-	(*ListAuditLogResponse)(nil),       // 25: izci.api.v1.ListAuditLogResponse
-	(*DeleteOrganizationRequest)(nil),  // 26: izci.api.v1.DeleteOrganizationRequest
-	(*DeleteOrganizationResponse)(nil), // 27: izci.api.v1.DeleteOrganizationResponse
-	nil,                                // 28: izci.api.v1.AuditLogEntry.MetadataEntry
-	(*timestamppb.Timestamp)(nil),      // 29: google.protobuf.Timestamp
-	(Role)(0),                          // 30: izci.api.v1.Role
-	(*UserRef)(nil),                    // 31: izci.api.v1.UserRef
-	(*Invitation)(nil),                 // 32: izci.api.v1.Invitation
+	(RejectionReason)(0),               // 0: izci.api.v1.RejectionReason
+	(*Organization)(nil),               // 1: izci.api.v1.Organization
+	(*OrganizationSettings)(nil),       // 2: izci.api.v1.OrganizationSettings
+	(*OrganizationLimits)(nil),         // 3: izci.api.v1.OrganizationLimits
+	(*Member)(nil),                     // 4: izci.api.v1.Member
+	(*DailyUsage)(nil),                 // 5: izci.api.v1.DailyUsage
+	(*ProjectRejections)(nil),          // 6: izci.api.v1.ProjectRejections
+	(*AuditLogEntry)(nil),              // 7: izci.api.v1.AuditLogEntry
+	(*GetOrganizationRequest)(nil),     // 8: izci.api.v1.GetOrganizationRequest
+	(*GetOrganizationResponse)(nil),    // 9: izci.api.v1.GetOrganizationResponse
+	(*CreateOrganizationRequest)(nil),  // 10: izci.api.v1.CreateOrganizationRequest
+	(*CreateOrganizationResponse)(nil), // 11: izci.api.v1.CreateOrganizationResponse
+	(*UpdateOrganizationRequest)(nil),  // 12: izci.api.v1.UpdateOrganizationRequest
+	(*UpdateOrganizationResponse)(nil), // 13: izci.api.v1.UpdateOrganizationResponse
+	(*ListMembersRequest)(nil),         // 14: izci.api.v1.ListMembersRequest
+	(*ListMembersResponse)(nil),        // 15: izci.api.v1.ListMembersResponse
+	(*InviteMemberRequest)(nil),        // 16: izci.api.v1.InviteMemberRequest
+	(*InviteMemberResponse)(nil),       // 17: izci.api.v1.InviteMemberResponse
+	(*RevokeInvitationRequest)(nil),    // 18: izci.api.v1.RevokeInvitationRequest
+	(*RevokeInvitationResponse)(nil),   // 19: izci.api.v1.RevokeInvitationResponse
+	(*UpdateMemberRequest)(nil),        // 20: izci.api.v1.UpdateMemberRequest
+	(*UpdateMemberResponse)(nil),       // 21: izci.api.v1.UpdateMemberResponse
+	(*RemoveMemberRequest)(nil),        // 22: izci.api.v1.RemoveMemberRequest
+	(*RemoveMemberResponse)(nil),       // 23: izci.api.v1.RemoveMemberResponse
+	(*GetUsageRequest)(nil),            // 24: izci.api.v1.GetUsageRequest
+	(*GetUsageResponse)(nil),           // 25: izci.api.v1.GetUsageResponse
+	(*ListAuditLogRequest)(nil),        // 26: izci.api.v1.ListAuditLogRequest
+	(*ListAuditLogResponse)(nil),       // 27: izci.api.v1.ListAuditLogResponse
+	(*DeleteOrganizationRequest)(nil),  // 28: izci.api.v1.DeleteOrganizationRequest
+	(*DeleteOrganizationResponse)(nil), // 29: izci.api.v1.DeleteOrganizationResponse
+	nil,                                // 30: izci.api.v1.AuditLogEntry.MetadataEntry
+	(*timestamppb.Timestamp)(nil),      // 31: google.protobuf.Timestamp
+	(Role)(0),                          // 32: izci.api.v1.Role
+	(*UserRef)(nil),                    // 33: izci.api.v1.UserRef
+	(*ProjectRef)(nil),                 // 34: izci.api.v1.ProjectRef
+	(*Invitation)(nil),                 // 35: izci.api.v1.Invitation
 }
 var file_izci_api_v1_organization_proto_depIdxs = []int32{
-	1,  // 0: izci.api.v1.Organization.settings:type_name -> izci.api.v1.OrganizationSettings
-	2,  // 1: izci.api.v1.Organization.limits:type_name -> izci.api.v1.OrganizationLimits
-	29, // 2: izci.api.v1.Organization.created_at:type_name -> google.protobuf.Timestamp
-	30, // 3: izci.api.v1.OrganizationSettings.auto_join_role:type_name -> izci.api.v1.Role
-	31, // 4: izci.api.v1.Member.user:type_name -> izci.api.v1.UserRef
-	30, // 5: izci.api.v1.Member.role:type_name -> izci.api.v1.Role
-	29, // 6: izci.api.v1.Member.joined_at:type_name -> google.protobuf.Timestamp
-	29, // 7: izci.api.v1.Member.last_seen_at:type_name -> google.protobuf.Timestamp
-	31, // 8: izci.api.v1.AuditLogEntry.actor:type_name -> izci.api.v1.UserRef
-	28, // 9: izci.api.v1.AuditLogEntry.metadata:type_name -> izci.api.v1.AuditLogEntry.MetadataEntry
-	29, // 10: izci.api.v1.AuditLogEntry.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 11: izci.api.v1.GetOrganizationResponse.organization:type_name -> izci.api.v1.Organization
-	30, // 12: izci.api.v1.GetOrganizationResponse.role:type_name -> izci.api.v1.Role
-	0,  // 13: izci.api.v1.CreateOrganizationResponse.organization:type_name -> izci.api.v1.Organization
-	1,  // 14: izci.api.v1.UpdateOrganizationRequest.settings:type_name -> izci.api.v1.OrganizationSettings
-	0,  // 15: izci.api.v1.UpdateOrganizationResponse.organization:type_name -> izci.api.v1.Organization
-	3,  // 16: izci.api.v1.ListMembersResponse.members:type_name -> izci.api.v1.Member
-	32, // 17: izci.api.v1.ListMembersResponse.invitations:type_name -> izci.api.v1.Invitation
-	30, // 18: izci.api.v1.InviteMemberRequest.role:type_name -> izci.api.v1.Role
-	32, // 19: izci.api.v1.InviteMemberResponse.invitation:type_name -> izci.api.v1.Invitation
-	30, // 20: izci.api.v1.UpdateMemberRequest.role:type_name -> izci.api.v1.Role
-	3,  // 21: izci.api.v1.UpdateMemberResponse.member:type_name -> izci.api.v1.Member
-	2,  // 22: izci.api.v1.GetUsageResponse.limits:type_name -> izci.api.v1.OrganizationLimits
-	4,  // 23: izci.api.v1.GetUsageResponse.days:type_name -> izci.api.v1.DailyUsage
-	5,  // 24: izci.api.v1.ListAuditLogResponse.entries:type_name -> izci.api.v1.AuditLogEntry
-	6,  // 25: izci.api.v1.OrganizationService.GetOrganization:input_type -> izci.api.v1.GetOrganizationRequest
-	8,  // 26: izci.api.v1.OrganizationService.CreateOrganization:input_type -> izci.api.v1.CreateOrganizationRequest
-	10, // 27: izci.api.v1.OrganizationService.UpdateOrganization:input_type -> izci.api.v1.UpdateOrganizationRequest
-	12, // 28: izci.api.v1.OrganizationService.ListMembers:input_type -> izci.api.v1.ListMembersRequest
-	14, // 29: izci.api.v1.OrganizationService.InviteMember:input_type -> izci.api.v1.InviteMemberRequest
-	16, // 30: izci.api.v1.OrganizationService.RevokeInvitation:input_type -> izci.api.v1.RevokeInvitationRequest
-	18, // 31: izci.api.v1.OrganizationService.UpdateMember:input_type -> izci.api.v1.UpdateMemberRequest
-	20, // 32: izci.api.v1.OrganizationService.RemoveMember:input_type -> izci.api.v1.RemoveMemberRequest
-	22, // 33: izci.api.v1.OrganizationService.GetUsage:input_type -> izci.api.v1.GetUsageRequest
-	24, // 34: izci.api.v1.OrganizationService.ListAuditLog:input_type -> izci.api.v1.ListAuditLogRequest
-	26, // 35: izci.api.v1.OrganizationService.DeleteOrganization:input_type -> izci.api.v1.DeleteOrganizationRequest
-	7,  // 36: izci.api.v1.OrganizationService.GetOrganization:output_type -> izci.api.v1.GetOrganizationResponse
-	9,  // 37: izci.api.v1.OrganizationService.CreateOrganization:output_type -> izci.api.v1.CreateOrganizationResponse
-	11, // 38: izci.api.v1.OrganizationService.UpdateOrganization:output_type -> izci.api.v1.UpdateOrganizationResponse
-	13, // 39: izci.api.v1.OrganizationService.ListMembers:output_type -> izci.api.v1.ListMembersResponse
-	15, // 40: izci.api.v1.OrganizationService.InviteMember:output_type -> izci.api.v1.InviteMemberResponse
-	17, // 41: izci.api.v1.OrganizationService.RevokeInvitation:output_type -> izci.api.v1.RevokeInvitationResponse
-	19, // 42: izci.api.v1.OrganizationService.UpdateMember:output_type -> izci.api.v1.UpdateMemberResponse
-	21, // 43: izci.api.v1.OrganizationService.RemoveMember:output_type -> izci.api.v1.RemoveMemberResponse
-	23, // 44: izci.api.v1.OrganizationService.GetUsage:output_type -> izci.api.v1.GetUsageResponse
-	25, // 45: izci.api.v1.OrganizationService.ListAuditLog:output_type -> izci.api.v1.ListAuditLogResponse
-	27, // 46: izci.api.v1.OrganizationService.DeleteOrganization:output_type -> izci.api.v1.DeleteOrganizationResponse
-	36, // [36:47] is the sub-list for method output_type
-	25, // [25:36] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	2,  // 0: izci.api.v1.Organization.settings:type_name -> izci.api.v1.OrganizationSettings
+	3,  // 1: izci.api.v1.Organization.limits:type_name -> izci.api.v1.OrganizationLimits
+	31, // 2: izci.api.v1.Organization.created_at:type_name -> google.protobuf.Timestamp
+	32, // 3: izci.api.v1.OrganizationSettings.auto_join_role:type_name -> izci.api.v1.Role
+	33, // 4: izci.api.v1.Member.user:type_name -> izci.api.v1.UserRef
+	32, // 5: izci.api.v1.Member.role:type_name -> izci.api.v1.Role
+	31, // 6: izci.api.v1.Member.joined_at:type_name -> google.protobuf.Timestamp
+	31, // 7: izci.api.v1.Member.last_seen_at:type_name -> google.protobuf.Timestamp
+	34, // 8: izci.api.v1.ProjectRejections.project:type_name -> izci.api.v1.ProjectRef
+	0,  // 9: izci.api.v1.ProjectRejections.reason:type_name -> izci.api.v1.RejectionReason
+	31, // 10: izci.api.v1.ProjectRejections.last_at:type_name -> google.protobuf.Timestamp
+	33, // 11: izci.api.v1.AuditLogEntry.actor:type_name -> izci.api.v1.UserRef
+	30, // 12: izci.api.v1.AuditLogEntry.metadata:type_name -> izci.api.v1.AuditLogEntry.MetadataEntry
+	31, // 13: izci.api.v1.AuditLogEntry.created_at:type_name -> google.protobuf.Timestamp
+	1,  // 14: izci.api.v1.GetOrganizationResponse.organization:type_name -> izci.api.v1.Organization
+	32, // 15: izci.api.v1.GetOrganizationResponse.role:type_name -> izci.api.v1.Role
+	1,  // 16: izci.api.v1.CreateOrganizationResponse.organization:type_name -> izci.api.v1.Organization
+	2,  // 17: izci.api.v1.UpdateOrganizationRequest.settings:type_name -> izci.api.v1.OrganizationSettings
+	1,  // 18: izci.api.v1.UpdateOrganizationResponse.organization:type_name -> izci.api.v1.Organization
+	4,  // 19: izci.api.v1.ListMembersResponse.members:type_name -> izci.api.v1.Member
+	35, // 20: izci.api.v1.ListMembersResponse.invitations:type_name -> izci.api.v1.Invitation
+	32, // 21: izci.api.v1.InviteMemberRequest.role:type_name -> izci.api.v1.Role
+	35, // 22: izci.api.v1.InviteMemberResponse.invitation:type_name -> izci.api.v1.Invitation
+	32, // 23: izci.api.v1.UpdateMemberRequest.role:type_name -> izci.api.v1.Role
+	4,  // 24: izci.api.v1.UpdateMemberResponse.member:type_name -> izci.api.v1.Member
+	3,  // 25: izci.api.v1.GetUsageResponse.limits:type_name -> izci.api.v1.OrganizationLimits
+	5,  // 26: izci.api.v1.GetUsageResponse.days:type_name -> izci.api.v1.DailyUsage
+	6,  // 27: izci.api.v1.GetUsageResponse.rejections:type_name -> izci.api.v1.ProjectRejections
+	7,  // 28: izci.api.v1.ListAuditLogResponse.entries:type_name -> izci.api.v1.AuditLogEntry
+	8,  // 29: izci.api.v1.OrganizationService.GetOrganization:input_type -> izci.api.v1.GetOrganizationRequest
+	10, // 30: izci.api.v1.OrganizationService.CreateOrganization:input_type -> izci.api.v1.CreateOrganizationRequest
+	12, // 31: izci.api.v1.OrganizationService.UpdateOrganization:input_type -> izci.api.v1.UpdateOrganizationRequest
+	14, // 32: izci.api.v1.OrganizationService.ListMembers:input_type -> izci.api.v1.ListMembersRequest
+	16, // 33: izci.api.v1.OrganizationService.InviteMember:input_type -> izci.api.v1.InviteMemberRequest
+	18, // 34: izci.api.v1.OrganizationService.RevokeInvitation:input_type -> izci.api.v1.RevokeInvitationRequest
+	20, // 35: izci.api.v1.OrganizationService.UpdateMember:input_type -> izci.api.v1.UpdateMemberRequest
+	22, // 36: izci.api.v1.OrganizationService.RemoveMember:input_type -> izci.api.v1.RemoveMemberRequest
+	24, // 37: izci.api.v1.OrganizationService.GetUsage:input_type -> izci.api.v1.GetUsageRequest
+	26, // 38: izci.api.v1.OrganizationService.ListAuditLog:input_type -> izci.api.v1.ListAuditLogRequest
+	28, // 39: izci.api.v1.OrganizationService.DeleteOrganization:input_type -> izci.api.v1.DeleteOrganizationRequest
+	9,  // 40: izci.api.v1.OrganizationService.GetOrganization:output_type -> izci.api.v1.GetOrganizationResponse
+	11, // 41: izci.api.v1.OrganizationService.CreateOrganization:output_type -> izci.api.v1.CreateOrganizationResponse
+	13, // 42: izci.api.v1.OrganizationService.UpdateOrganization:output_type -> izci.api.v1.UpdateOrganizationResponse
+	15, // 43: izci.api.v1.OrganizationService.ListMembers:output_type -> izci.api.v1.ListMembersResponse
+	17, // 44: izci.api.v1.OrganizationService.InviteMember:output_type -> izci.api.v1.InviteMemberResponse
+	19, // 45: izci.api.v1.OrganizationService.RevokeInvitation:output_type -> izci.api.v1.RevokeInvitationResponse
+	21, // 46: izci.api.v1.OrganizationService.UpdateMember:output_type -> izci.api.v1.UpdateMemberResponse
+	23, // 47: izci.api.v1.OrganizationService.RemoveMember:output_type -> izci.api.v1.RemoveMemberResponse
+	25, // 48: izci.api.v1.OrganizationService.GetUsage:output_type -> izci.api.v1.GetUsageResponse
+	27, // 49: izci.api.v1.OrganizationService.ListAuditLog:output_type -> izci.api.v1.ListAuditLogResponse
+	29, // 50: izci.api.v1.OrganizationService.DeleteOrganization:output_type -> izci.api.v1.DeleteOrganizationResponse
+	40, // [40:51] is the sub-list for method output_type
+	29, // [29:40] is the sub-list for method input_type
+	29, // [29:29] is the sub-list for extension type_name
+	29, // [29:29] is the sub-list for extension extendee
+	0,  // [0:29] is the sub-list for field type_name
 }
 
 func init() { file_izci_api_v1_organization_proto_init() }
@@ -2003,13 +2160,14 @@ func file_izci_api_v1_organization_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_izci_api_v1_organization_proto_rawDesc), len(file_izci_api_v1_organization_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   29,
+			NumEnums:      1,
+			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_izci_api_v1_organization_proto_goTypes,
 		DependencyIndexes: file_izci_api_v1_organization_proto_depIdxs,
+		EnumInfos:         file_izci_api_v1_organization_proto_enumTypes,
 		MessageInfos:      file_izci_api_v1_organization_proto_msgTypes,
 	}.Build()
 	File_izci_api_v1_organization_proto = out.File

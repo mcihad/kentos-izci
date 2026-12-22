@@ -20,7 +20,7 @@ import {
 import { baseTransport } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 
-type Kind = "assigned" | "mentioned" | "regressed" | "commented";
+type Kind = "assigned" | "mentioned" | "regressed" | "commented" | "usage";
 
 type KindRow = { key: Kind; title: string; detail: string };
 
@@ -41,6 +41,11 @@ const kinds: KindRow[] = [
     detail: "Çözülen hata yeniden görüldüğünde.",
   },
   { key: "commented", title: "Takip ettiğim hataya yorum yazıldığında", detail: "Kendi yorumlarınız hariç." },
+  {
+    key: "usage",
+    title: "Kota dolarken ya da olay kaybolurken",
+    detail: "Yalnız sahibi ya da yöneticisi olduğunuz organizasyonlar için.",
+  },
 ];
 
 /** Account tab: where personal notifications go besides the inbox. */
@@ -162,6 +167,7 @@ function PreferencesForm({
         >
           <Field
             label="Sıklık"
+            span="full"
             htmlFor="digest"
             hint="Günlük özet her sabah 08.00'de son 24 saati, haftalık özet pazartesi sabahı geçen haftayı kapsar."
           >

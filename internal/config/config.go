@@ -16,17 +16,21 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/mail"
 	"net/netip"
 	"net/url"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
 
 	"github.com/caarlos0/env/v11"
 	"github.com/joho/godotenv"
+
+	"github.com/mcihad/kentos-izci/internal/netguard"
 )
 
 // DefaultEnvFile is loaded when no explicit env file is given. A missing
@@ -63,6 +67,7 @@ type Config struct {
 	Telegram  TelegramConfig
 	SMTP      SMTPConfig
 	Notify    NotifyConfig
+	Uptime    UptimeConfig
 	Audit     AuditConfig
 	GitHub    GitHubConfig
 	AI        AIConfig
@@ -223,6 +228,21 @@ type NotifyConfig struct {
 	// loopback and link-local networks, e.g. an internal Jira. Keep it off
 	// when organization admins are not trusted with the server's network.
 	AllowPrivateNetworks bool `env:"NOTIFY_ALLOW_PRIVATE_NETWORKS" envDefault:"false"`
+}
+
+// UptimeConfig configures uptime checks: the addresses izci calls to see
+// whether they answer.
+type UptimeConfig struct {
+	// AllowedNetworks are private networks checks may reach, e.g.
+	// "10.20.0.0/16,192.168.5.10". Organization admins choose the addresses,
+	// so by default checks only reach the public internet. Link-local
+	// addresses (cloud metadata) stay blocked in any case.
+	AllowedNetworks PrefixList `env:"UPTIME_ALLOWED_NETWORKS"`
+	// ReferenceAddresses (host:port) tell izci's own connection problems
+	// from outages: when a check cannot connect and none of them can be
+	// reached either, the result is "not measured". izci only opens a
+	// connection to them. "off" turns the test off.
+	ReferenceAddresses []string `env:"UPTIME_REFERENCE_ADDRESSES" envDefault:"one.one.one.one:443,dns.google:443"`
 }
 
 // AuditConfig forwards the audit log to a SIEM.
@@ -548,6 +568,22 @@ func (c *Config) finalize() error {
 	}
 	if c.Self.Environment == "" {
 		c.Self.Environment = string(c.Env)
+	}
+
+	for _, n := range c.Uptime.AllowedNetworks {
+		if netguard.Forbidden(n.Addr()) && n.Bits() > 0 {
+			errs = append(errs, fmt.Errorf("UPTIME_ALLOWED_NETWORKS must not contain link-local or multicast networks (got %s)", n))
+		}
+	}
+	if slices.Equal(c.Uptime.ReferenceAddresses, []string{"off"}) {
+		c.Uptime.ReferenceAddresses = nil
+	}
+	for i, a := range c.Uptime.ReferenceAddresses {
+		a = strings.TrimSpace(a)
+		c.Uptime.ReferenceAddresses[i] = a
+		if host, port, err := net.SplitHostPort(a); err != nil || host == "" || port == "" {
+			errs = append(errs, fmt.Errorf("UPTIME_REFERENCE_ADDRESSES must be a list of host:port, or off (got %q)", a))
+		}
 	}
 
 	if c.Ingest.Ack != "durable" && c.Ingest.Ack != "async" {

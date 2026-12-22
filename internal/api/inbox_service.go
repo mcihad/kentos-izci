@@ -64,8 +64,10 @@ func toUserNotification(e *store.InboxEntry) *apiv1.UserNotification {
 	n := &apiv1.UserNotification{
 		Id: e.ID.String(), Kind: apiv1.UserNotificationKind(e.Kind),
 		Organization: &apiv1.OrganizationRef{Id: e.OrgID.String(), Slug: e.OrgSlug, Name: e.OrgName},
-		Issue:        &apiv1.IssueRef{Id: e.IssueID.String(), ShortId: ingest.ShortID(e.ProjectSlug, e.IssueSeq), Title: e.IssueTitle},
-		Text:         e.Data["text"], CreatedAt: ts(e.CreatedAt), Read: e.ReadAt != nil,
+		Text:         e.Data["text"], Title: e.Data["headline"], CreatedAt: ts(e.CreatedAt), Read: e.ReadAt != nil,
+	}
+	if e.IssueID != uuid.Nil {
+		n.Issue = &apiv1.IssueRef{Id: e.IssueID.String(), ShortId: ingest.ShortID(e.ProjectSlug, e.IssueSeq), Title: e.IssueTitle}
 	}
 	if e.ActorID != nil {
 		n.Actor = &apiv1.UserRef{Id: e.ActorID.String(), Name: e.ActorName, Email: e.ActorEmail}

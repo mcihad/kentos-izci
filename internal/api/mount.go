@@ -83,6 +83,7 @@ type Servers struct {
 	Ai           *AiServer
 	Feedback     *FeedbackServer
 	Monitor      *MonitorServer
+	Uptime       *UptimeServer
 	Symbol       *SymbolServer
 	Ownership    *OwnershipServer
 	Privacy      *PrivacyServer
@@ -99,6 +100,7 @@ var ServiceNames = []string{
 	apiv1connect.IntegrationServiceName, apiv1connect.AiServiceName, apiv1connect.AdminServiceName,
 	apiv1connect.FeedbackServiceName, apiv1connect.MonitorServiceName, apiv1connect.SymbolServiceName,
 	apiv1connect.OwnershipServiceName, apiv1connect.PrivacyServiceName, apiv1connect.ViewServiceName,
+	apiv1connect.UptimeServiceName,
 }
 
 // Mount registers every izci.api.v1 service on handle. Services that are
@@ -149,6 +151,7 @@ func Mount(handle func(string, http.Handler), d Deps) (*Servers, error) {
 		Ai:           &AiServer{base: b},
 		Feedback:     &FeedbackServer{base: b},
 		Monitor:      &MonitorServer{base: b},
+		Uptime:       &UptimeServer{base: b},
 		Symbol:       &SymbolServer{base: b, symbols: d.Symbols},
 		Ownership:    &OwnershipServer{base: b, ownership: d.Ownership},
 		Privacy:      &PrivacyServer{base: b},
@@ -171,6 +174,7 @@ func Mount(handle func(string, http.Handler), d Deps) (*Servers, error) {
 	handle(apiv1connect.NewAiServiceHandler(s.Ai, opts...))
 	handle(apiv1connect.NewFeedbackServiceHandler(s.Feedback, opts...))
 	handle(apiv1connect.NewMonitorServiceHandler(s.Monitor, opts...))
+	handle(apiv1connect.NewUptimeServiceHandler(s.Uptime, opts...))
 	handle(apiv1connect.NewSymbolServiceHandler(s.Symbol, opts...))
 	handle(apiv1connect.NewOwnershipServiceHandler(s.Ownership, opts...))
 	handle(apiv1connect.NewPrivacyServiceHandler(s.Privacy, opts...))

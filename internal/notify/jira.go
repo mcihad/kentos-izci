@@ -203,7 +203,7 @@ func (c *jiraClient) comment(ctx context.Context, key, text string) error {
 }
 
 // Send creates a ticket for an issue's first notification in the channel
-// and comments on it for regressions and frequency alerts. A test checks
+// and comments on it for regressions, frequency alerts and recoveries. A test checks
 // the credentials and the project without creating anything.
 func (j *Jira) Send(ctx context.Context, n *Notification) (*Receipt, error) {
 	c, err := j.client(n.Channel)
@@ -212,6 +212,9 @@ func (j *Jira) Send(ctx context.Context, n *Notification) (*Receipt, error) {
 	}
 	if n.Test() {
 		return nil, c.check(ctx)
+	}
+	if n.Notice != nil {
+		return nil, Permanent("Jira channels only take notifications about issues")
 	}
 	v := n.Issue
 	if n.Thread != nil {
@@ -227,6 +230,9 @@ func (j *Jira) Send(ctx context.Context, n *Notification) (*Receipt, error) {
 			t.LastSentAt, t.LastCount, t.Kind = time.Now(), v.TimesSeen, n.Item.Kind
 			return &Receipt{Thread: &t}, nil
 		}
+	}
+	if n.Recovered() {
+		return nil, nil // nothing to comment on
 	}
 	ticket, err := c.create(ctx, v, n.Link)
 	if err != nil {

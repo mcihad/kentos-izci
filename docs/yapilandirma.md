@@ -129,6 +129,15 @@ Ayrıntılar: [Telegram bildirimleri](telegram.md).
 
 Ayrıntılar: [Bildirim kanalları](bildirimler.md).
 
+## Sistem durumu
+
+[Adres denetimlerinin](sistem-durumu.md) sunucu ayarları.
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `UPTIME_ALLOWED_NETWORKS` | (boş) | Denetlenebilecek özel ağlar, virgülle: `10.20.0.0/16,192.168.5.10`. Boşken yalnız internetteki adresler denetlenir, çünkü adresleri organizasyon yöneticileri seçer. Bağlantı-yerel adresler (`169.254.x`) açılamaz. |
+| `UPTIME_REFERENCE_ADDRESSES` | `one.one.one.one:443,dns.google:443` | İzci'nin kendi bağlantı sorununu kesintiden ayırmak için denediği adresler (`sunucu:port`). Bir adrese bağlanılamadığında bunlara da ulaşılamıyorsa kesinti açılmaz. Yalnız bağlantı açılır, veri gönderilmez. `off` sınamayı kapatır. İnternete çıkışı kısıtlı sunucularda, güvenlik duvarının izin verdiği güvenilir bir adres yazın. |
+
 ## Denetim kaydı aktarımı
 
 [Denetim kaydı](guvenlik.md#siem-aktarımı) bir SIEM'e aktarılabilir. İkisi birlikte de kullanılabilir.
