@@ -185,7 +185,7 @@ check: help-check lint typecheck test ## Run every quality gate
 #? the container image (Trivy) and records its SBOM.
 #> make audit
 audit: ## Scan dependencies for known vulnerabilities
-	$(GO) run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+	$(GO) run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 	$(PNPM) -C web audit --prod --audit-level high
 
 #? Fuzzes the parsers of untrusted input: Sentry envelopes and events,

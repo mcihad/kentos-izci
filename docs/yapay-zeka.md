@@ -64,7 +64,7 @@ Kurulumu doğrulayın (modele istek göndermez):
 izci ai doctor
 # ok    AI analysis     enabled (AI_ENABLED=true)
 # ok    git             git version 2.54.0
-# ok    opencode        version 1.18.31
+# ok    opencode        version 1.19.6
 # ok    model           anthropic/claude-sonnet-5
 # ok    data directory  /var/lib/izci/ai
 # ok    GitHub          tokens and GitHub App izci-kentos

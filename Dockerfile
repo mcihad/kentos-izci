@@ -21,7 +21,7 @@ ARG WITH_OPENCODE=false
 
 # --- Web UI ------------------------------------------------------------------
 FROM node:${NODE_VERSION}-${DEBIAN_VERSION}-slim AS web
-ARG PNPM_VERSION=11.17.0
+ARG PNPM_VERSION=12.30.1
 RUN npm install --global --no-fund --no-audit "pnpm@${PNPM_VERSION}"
 WORKDIR /src/web
 # web/package.json refers to file:../../kentos-components/packages/components.
@@ -54,7 +54,7 @@ RUN --mount=type=cache,id=izci-gomod,target=/go/pkg/mod \
 
 # --- opencode (only built with WITH_OPENCODE=true) ---------------------------
 FROM node:${NODE_VERSION}-${DEBIAN_VERSION}-slim AS opencode
-ARG OPENCODE_VERSION=1.18.31
+ARG OPENCODE_VERSION=1.19.6
 # npm verifies the package checksums; the platform package carries a
 # standalone binary, so the runtime image needs no Node.js.
 RUN npm install --global --ignore-scripts --no-fund --no-audit "opencode-ai@${OPENCODE_VERSION}" \
