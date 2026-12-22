@@ -203,14 +203,14 @@ function IssuesPage() {
             ))}
           </TabStrip>
 
-          <div className="flex flex-col gap-2.5 border-b px-4 py-3 md:flex-row md:items-center">
+          <div className="flex flex-col gap-2.5 border-b px-4 py-3 xl:flex-row xl:items-center">
             <SearchBar
               ref={searchRef}
               value={query}
               onSubmit={(q) => setSearch({ query: q === defaultQuery ? undefined : q || undefined })}
-              className="flex-1"
+              className="xl:flex-1"
             />
-            <div className="scrollbar-none -mx-4 flex items-center gap-2 overflow-x-auto px-4 *:shrink-0 md:mx-0 md:overflow-visible md:px-0">
+            <div className="scrollbar-none relative -mx-4 flex items-center gap-2 overflow-x-auto px-4 *:shrink-0 xl:mx-0 xl:overflow-visible xl:px-0">
               <ProjectFilter
                 value={projects}
                 onChange={(p) => setSearch({ projects: p.length ? p.join(",") : undefined })}
