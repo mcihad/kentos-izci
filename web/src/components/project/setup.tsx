@@ -14,6 +14,16 @@ import { canWrite } from "@/lib/session";
 import { SnippetTabs } from "./snippet-tabs";
 import { setupSnippets } from "./snippets";
 
+/** The snippet that fits the platform chosen for the project. */
+const snippetOf: Record<string, string> = {
+  go: "go",
+  dotnet: "dotnet",
+  node: "node",
+  javascript: "browser",
+  python: "python",
+  flutter: "flutter",
+};
+
 export function ProjectSetup({ project }: { project: Project }) {
   const org = useOrg();
   const navigate = useNavigate();
@@ -90,7 +100,7 @@ export function ProjectSetup({ project }: { project: Project }) {
         <SnippetTabs
           label="Dil"
           snippets={setupSnippets(ep.data)}
-          initial={project.platform === "go" ? "go" : project.platform === "dotnet" ? "dotnet" : "curl"}
+          initial={snippetOf[project.platform] ?? "curl"}
         />
         <p className="text-muted-foreground text-sm leading-relaxed">
           Küçültülmüş JavaScript ya da karıştırılmış Flutter kodunun yığın izlerini okunur yapmak için{" "}
