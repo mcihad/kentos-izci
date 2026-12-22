@@ -117,6 +117,32 @@ func TestCronCheckInsFromSentryGoSDK(t *testing.T) {
 	}
 }
 
+// TestEndOfFirstRunArrivesFirst sends the two requests of a run in the wrong
+// order, as @sentry/node does for a job that takes a millisecond. The start
+// creates the monitor, so the end has to wait for it.
+func TestEndOfFirstRunArrivesFirst(t *testing.T) {
+	e := newEnv(t, 0)
+	send := func(payload string) {
+		expectOK(t, post(t, envelopeURL(e), "application/x-sentry-envelope", "",
+			[]byte(`{"sdk":{"name":"sentry.javascript.node","version":"11.29.0"}}`+"\n"+`{"type":"check_in"}`+"\n"+payload), nil))
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		send(`{"check_in_id":"df796c7331174bb886fac27d233c5aac","monitor_slug":"kisa-gorev","status":"ok","duration":0.001}`)
+	}()
+	time.Sleep(50 * time.Millisecond)
+	send(`{"check_in_id":"df796c7331174bb886fac27d233c5aac","monitor_slug":"kisa-gorev","status":"in_progress",` +
+		`"monitor_config":{"schedule":{"type":"crontab","value":"0 3 * * *"},"checkin_margin":5,"max_runtime":30}}`)
+	<-done
+	var runs, finished int
+	e.Scalar(t, &runs, `SELECT count(*) FROM monitor_checkins`)
+	e.Scalar(t, &finished, `SELECT count(*) FROM monitor_checkins WHERE status = 'ok' AND duration_ms = 1`)
+	if runs != 1 || finished != 1 {
+		t.Fatalf("%d runs, %d finished; want 1 finished run", runs, finished)
+	}
+}
+
 func uuidFromEventID(t *testing.T, id string) uuid.UUID {
 	t.Helper()
 	u, err := uuid.Parse(id)

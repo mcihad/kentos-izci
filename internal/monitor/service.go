@@ -148,6 +148,34 @@ func NormalizeEnvironment(env string) string {
 // schedule, and raises or resolves the monitor's issue. It returns the id of
 // the run.
 func (s *Service) Process(ctx context.Context, t Target, in CheckIn) (uuid.UUID, error) {
+	id, err := s.process(ctx, t, in)
+	// SDKs send the start and the end of a run in requests of their own, and
+	// the end of a short one may overtake the start. For the first run the
+	// monitor does not exist until the start, which carries its config, is
+	// here; without waiting the run would count as one that never ended.
+	if in.ID != uuid.Nil && in.Status != StatusInProgress {
+		for _, wait := range startWaits {
+			if !errors.Is(err, ErrUnknownMonitor) {
+				break
+			}
+			select {
+			case <-ctx.Done():
+				return uuid.Nil, ctx.Err()
+			case <-time.After(wait):
+			}
+			id, err = s.process(ctx, t, in)
+		}
+	}
+	if errors.Is(err, ErrUnknownMonitor) {
+		metrics.CheckInsUnknown.Inc()
+	}
+	return id, err
+}
+
+// startWaits are the pauses in which the end of a run waits for its start.
+var startWaits = []time.Duration{100 * time.Millisecond, 300 * time.Millisecond, 600 * time.Millisecond}
+
+func (s *Service) process(ctx context.Context, t Target, in CheckIn) (uuid.UUID, error) {
 	slug := NormalizeSlug(in.MonitorSlug)
 	if slug == "" {
 		metrics.CheckInsInvalid.Inc()
@@ -256,9 +284,6 @@ func (s *Service) Process(ctx context.Context, t Target, in CheckIn) (uuid.UUID,
 		return store.SaveMonitorEnv(ctx, tx, e)
 	})
 	if err != nil {
-		if errors.Is(err, ErrUnknownMonitor) {
-			metrics.CheckInsUnknown.Inc()
-		}
 		return uuid.Nil, err
 	}
 	metrics.CheckInsAccepted.Inc()

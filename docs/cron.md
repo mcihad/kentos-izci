@@ -70,7 +70,7 @@ Bir çalışma, beklenen zamandan gecikme payından daha erken gelirse (elle ba�
 
 ## İzleyici oluşturma
 
-**Kendiliğinden:** `monitor_config` taşıyan ilk check-in izleyiciyi oluşturur. Sonraki check-in'lerdeki değişiklikler izleyiciyi günceller; böylece zamanlama kodla birlikte değişir. `monitor_config` olmadan, var olmayan bir izleyiciye gelen check-in reddedilir (HTTP 404, gRPC `NOT_FOUND`).
+**Kendiliğinden:** `monitor_config` taşıyan ilk check-in izleyiciyi oluşturur. Sonraki check-in'lerdeki değişiklikler izleyiciyi günceller; böylece zamanlama kodla birlikte değişir. `monitor_config` olmadan, var olmayan bir izleyiciye gelen check-in reddedilir (HTTP 404, gRPC `NOT_FOUND`). Çok kısa süren bir işin bitişi başlangıcından önce ulaşabilir; ilk çalışmada İzci başlangıcı bir saniyeye kadar bekler.
 
 **Arayüzden:** **Zamanlanmış görevler › Yeni izleyici** (yönetici rolü). Kısa ad boş bırakılırsa addan üretilir: *Günlük tahsilat* → `gunluk-tahsilat`.
 
