@@ -149,12 +149,13 @@ await SentryFlutter.init(
     options.environment = 'production';
     options.release = '1.4.2';
     options.tracesSampleRate = 1.0; // screen loads and requests
-    options.enableLogs = true;
   },
   appRunner: () => runApp(const App()),
 );
 
-Sentry.configureScope((scope) => scope.setTag('customer', 'sivas-belediyesi'));`,
+Sentry.configureScope((scope) => scope.setTag('customer', 'sivas-belediyesi'));
+// For timings and logs:
+Sentry.setAttributes({'customer': SentryAttribute.string('sivas-belediyesi')});`,
     },
     {
       id: "curl",

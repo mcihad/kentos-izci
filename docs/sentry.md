@@ -11,9 +11,9 @@ Uyumluluk, gerçek SDK'ların gönderdiği zarflarla denenir. Bu zarflar depoda 
 | SDK | Sürüm | Denenenler |
 |---|---|---|
 | Sentry .NET (konsol, ASP.NET Core) | 6.11.1, 7.0.1 | istisna zinciri, `AggregateException`, `ILogger` hataları, istek bilgisi, ek, geri bildirim, oturum, yakalanmamış çökme, cron kontrolü, işlem ve span'ler, loglar |
-| `@sentry/browser` | 11.0.0 | yakalanan ve yakalanmamış hata, reddedilen promise, geri bildirim, oturum |
-| `@sentry/node` | 11.0.0 | hata, ek, geri bildirim, oturum, span |
-| `sentry-python` | 2.70.0 | hata (kod bağlamı ve yerel değişkenlerle), ek, işlem |
+| `@sentry/browser` | 11.0.0, 11.29.0 | yakalanan ve yakalanmamış hata, reddedilen promise, geri bildirim, oturum, span, log |
+| `@sentry/node` | 10.78.2, 11.0.0, 11.29.0 | hata, ek, geri bildirim, oturum, işlem ve span'ler, log |
+| `sentry-python` | 2.70.0, 3.1.0 | hata (kod bağlamı ve yerel değişkenlerle), ek, işlem ve span'ler, log |
 | `sentry` (Dart, Flutter'ın temeli) | 9.30.1 | hata, ek, geri bildirim, işlem ve span'ler, log |
 | `sentry` (Rust) | 0.49.3 | hata, mesaj, panic |
 | `sentry-go` | 0.50.1 | hata, mesaj, panic, işlem ve span'ler, log |
@@ -107,9 +107,12 @@ sentry_sdk.set_attribute("customer", "sivas-belediyesi")  # istek süreleri ve l
 await SentryFlutter.init((o) {
   o.dsn = 'https://izk_…@izci.example.com/6';
   o.environment = 'production';
+  o.release = 'saha@1.4.2+88';
+  o.tracesSampleRate = 1.0;  // istek akışı ve Performans sayfası
   o.attachScreenshot = true; // hata anının ekran görüntüsü, olayın eki olarak
 }, appRunner: () => runApp(const App()));
 Sentry.configureScope((s) => s.setTag('customer', 'yozgat-belediyesi'));
+Sentry.setAttributes({'customer': SentryAttribute.string('yozgat-belediyesi')}); // istek süreleri ve loglar için
 ```
 
 **Rust**
