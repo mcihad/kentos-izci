@@ -22,7 +22,7 @@ importers:
         version: 2.4.2(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.4.2(@bufbuild/protobuf@2.17.0))
       '@kentos/components':
         specifier: file:../../kentos-components/packages/components
-        version: '@mcihad/kentos-components@file:../../kentos-components/packages/components(cmdk@1.1.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.94.0(@types/react@19.3.4)(react@19.3.1))(radix-ui@1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(tailwindcss@4.3.5)(uqr@0.1.3)'
+        version: '@mcihad/kentos-components@file:../../kentos-components/packages/components(cmdk@1.1.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.95.0(@types/react@19.3.4)(react@19.3.1))(radix-ui@1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(tailwindcss@4.3.5)(uqr@0.1.3)'
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
@@ -36,8 +36,8 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react:
-        specifier: ^1.94.0
-        version: 1.94.0(@types/react@19.3.4)(react@19.3.1)
+        specifier: ^1.95.0
+        version: 1.95.0(@types/react@19.3.4)(react@19.3.1)
       radix-ui:
         specifier: ^1.9.1
         version: 1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -287,23 +287,23 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/fira-code@5.3.0':
-    resolution: {integrity: sha512-ZhvHeknlicraKVSJBa1NrJnXDVByUkC407zwgELYfmnx3p9g8vwIPfQCxx8YD3K7dAeCdLuHJOHlpMfRsIcApQ==}
+  '@fontsource-variable/fira-code@5.3.1':
+    resolution: {integrity: sha512-oAo260uOuppbU9jM3fHISk7EFMiV2Rl9s1Lfd5NGVS9yJIUAjdtraTTz1iCL/glrum7T8oWOuiqj2MnoSdBIrg==}
 
-  '@fontsource-variable/ibm-plex-sans@5.3.0':
-    resolution: {integrity: sha512-agG8tXFEo0hD9+J7npa4vbbWult52eMLVaQ6WQRlhs/iCAojrMAoejru85W9HTVXHfyUj96KM7gp/KGAS87XaQ==}
+  '@fontsource-variable/ibm-plex-sans@5.3.1':
+    resolution: {integrity: sha512-q1+RXYULMId4Bi579nef8g5v1frmpfniMguOQrVzENha/xDrXlwP2WNl6hkZuNm0lLfHKHIaxVpZX85TKnaoyw==}
 
-  '@fontsource-variable/inter@5.3.0':
-    resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
 
-  '@fontsource-variable/jetbrains-mono@5.3.0':
-    resolution: {integrity: sha512-F32xpS2NsGYoQi2ADSkKTgpJj7ozajsGgDJ8woTnqjmIB+dxDIqImjl4pXZVEExu8UFZ2ndhmX18EBS/hdz3Lw==}
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
-  '@fontsource-variable/plus-jakarta-sans@5.3.0':
-    resolution: {integrity: sha512-/l/4r0yyWK9JzAlmA0LiYgGgmJe/Gswt4jTJEzr5QhJfwMbvJZDmYWyW0M4X7yCK69BajMVlV/Lx8g7WDc1+sw==}
+  '@fontsource-variable/plus-jakarta-sans@5.3.1':
+    resolution: {integrity: sha512-gAU0yNCltN+rvUKNdc5KkVfI8fli4yNd9LFvxQd+EQ7qArbV9CmcfrrDQMZvKYQat6XDqpQSOVZr0OKOJopqEg==}
 
-  '@fontsource/ibm-plex-mono@5.3.0':
-    resolution: {integrity: sha512-eTgnZjZEGk1QtD3ZstF+Vclo2HLAni8YMy34/DxllwZvyz1lR/1RF/xTiAquOBO7MvqBx8D2Ig2WCPMVfdZu7Q==}
+  '@fontsource/ibm-plex-mono@5.3.2':
+    resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1890,8 +1890,8 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
-  lucide-react@1.94.0:
-    resolution: {integrity: sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ==}
+  lucide-react@1.95.0:
+    resolution: {integrity: sha512-fPg1dm4dSJH0dxfjPSm08KfAXWxOm4p/uUJABiN4usg3fYueVD7pMkp7ndtHigv84aKGSTQFnpdN41f8cP0Bfg==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -2045,8 +2045,8 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
-  tailwind-merge@3.7.1:
-    resolution: {integrity: sha512-v7y4BV4FUlO8exj/4M5UXKeoowDiuugVUg3tkMNIyOUCOHy5xp8+5aWQeXCtZ2491sUV1YPsVeM9EveZ6/xuZQ==}
+  tailwind-merge@3.7.3:
+    resolution: {integrity: sha512-mso1nJGehpi+6B8vjy21KqSBRiH07O2gTohSaf7TjbNTYRtT8CHqKJ+6IykDEhfE8e1UpKX7Cx5WjL3QI7jbrQ==}
 
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
@@ -2073,9 +2073,8 @@ packages:
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
-  tw-animate-css@1.4.0:
-    resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
-    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
+  tw-animate-css@1.5.0:
+    resolution: {integrity: sha512-t3zACF31P7/cJrlEHJH+aDuUQi36PoSWOlzZ4Purw+omgPcLBFOxa50ZCnflMVvcHPNajI7C/UGE1u6e/cRzWA==}
 
   typescript@5.4.5:
     resolution: {integrity: sha512-vcI4UpRgg81oIRUFwR0WSIHKt11nJ7SAVlYNIu+QpqeyXP+gpQJy/Z4+F0aGxSE4MqwjyXvW/TzgkLAx2AGHwQ==}
@@ -2467,17 +2466,17 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/fira-code@5.3.0': {}
+  '@fontsource-variable/fira-code@5.3.1': {}
 
-  '@fontsource-variable/ibm-plex-sans@5.3.0': {}
+  '@fontsource-variable/ibm-plex-sans@5.3.1': {}
 
-  '@fontsource-variable/inter@5.3.0': {}
+  '@fontsource-variable/inter@5.3.2': {}
 
-  '@fontsource-variable/jetbrains-mono@5.3.0': {}
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
-  '@fontsource-variable/plus-jakarta-sans@5.3.0': {}
+  '@fontsource-variable/plus-jakarta-sans@5.3.1': {}
 
-  '@fontsource/ibm-plex-mono@5.3.0': {}
+  '@fontsource/ibm-plex-mono@5.3.2': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -2498,25 +2497,25 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@mcihad/kentos-components@file:../../kentos-components/packages/components(cmdk@1.1.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.94.0(@types/react@19.3.4)(react@19.3.1))(radix-ui@1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(tailwindcss@4.3.5)(uqr@0.1.3)':
+  '@mcihad/kentos-components@file:../../kentos-components/packages/components(cmdk@1.1.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(lucide-react@1.95.0(@types/react@19.3.4)(react@19.3.1))(radix-ui@1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sonner@2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(tailwindcss@4.3.5)(uqr@0.1.3)':
     dependencies:
-      '@fontsource-variable/fira-code': 5.3.0
-      '@fontsource-variable/ibm-plex-sans': 5.3.0
-      '@fontsource-variable/inter': 5.3.0
-      '@fontsource-variable/jetbrains-mono': 5.3.0
-      '@fontsource-variable/plus-jakarta-sans': 5.3.0
-      '@fontsource/ibm-plex-mono': 5.3.0
+      '@fontsource-variable/fira-code': 5.3.1
+      '@fontsource-variable/ibm-plex-sans': 5.3.1
+      '@fontsource-variable/inter': 5.3.2
+      '@fontsource-variable/jetbrains-mono': 5.3.1
+      '@fontsource-variable/plus-jakarta-sans': 5.3.1
+      '@fontsource/ibm-plex-mono': 5.3.2
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       cmdk: 1.1.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      lucide-react: 1.94.0(@types/react@19.3.4)(react@19.3.1)
+      lucide-react: 1.95.0(@types/react@19.3.4)(react@19.3.1)
       radix-ui: 1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       sonner: 2.0.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      tailwind-merge: 3.7.1
+      tailwind-merge: 3.7.3
       tailwindcss: 4.3.5
-      tw-animate-css: 1.4.0
+      tw-animate-css: 1.5.0
     optionalDependencies:
       uqr: 0.1.3
 
@@ -3905,7 +3904,7 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
-  lucide-react@1.94.0(@types/react@19.3.4)(react@19.3.1):
+  lucide-react@1.95.0(@types/react@19.3.4)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
@@ -4088,7 +4087,7 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  tailwind-merge@3.7.1: {}
+  tailwind-merge@3.7.3: {}
 
   tailwindcss@4.3.5: {}
 
@@ -4107,7 +4106,7 @@ snapshots:
 
   tslib@2.9.1: {}
 
-  tw-animate-css@1.4.0: {}
+  tw-animate-css@1.5.0: {}
 
   typescript@5.4.5: {}
 

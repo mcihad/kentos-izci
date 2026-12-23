@@ -59,6 +59,13 @@
   --color-highlight: var(--highlight);
 }
 
+/* A monospaced value stands on the line of its label. The kit sets it in the
+   next smaller size with that size's own, lower line, which lifts it by two
+   pixels where label and value share a row. */
+[data-slot="description-list"][data-layout="rows"] > [data-slot="description-item"] > dd.font-mono {
+  line-height: inherit;
+}
+
 /* A new live row fades from the selection tint to the normal background. */
 @keyframes izci-arrive {
   from {

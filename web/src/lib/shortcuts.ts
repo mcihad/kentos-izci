@@ -1,3 +1,4 @@
+import { hasAppleKeys } from "@kentos/components/lib/shortcut";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 type Handler = (e: KeyboardEvent) => void;
@@ -74,12 +75,15 @@ export function useShortcutHelp() {
   return () => shortcutHelpFlag.set(true);
 }
 
+/** The modifier as the keyboard of this computer names it, like the search box of the kit. */
+const modKey = hasAppleKeys() ? "⌘" : "Ctrl";
+
 /** Shortcut reference shown in the help dialog. */
 export const shortcutGroups: { title: string; items: [string[], string][] }[] = [
   {
     title: "Her yerde",
     items: [
-      [["⌘", "K"], "Arama ve komutlar"],
+      [[modKey, "K"], "Arama ve komutlar"],
       [["?"], "Bu listeyi göster"],
     ],
   },
