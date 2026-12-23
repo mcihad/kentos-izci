@@ -187,9 +187,9 @@ function CustomerReport() {
               <thead className="border-b text-left text-muted-foreground text-xs">
                 <tr>
                   <th className="py-2 pr-3 font-medium">Hata</th>
-                  <th className="py-2 pr-3 font-medium">Proje</th>
+                  <th className="py-2 pr-3 font-medium max-sm:hidden">Proje</th>
                   <th className="py-2 pr-3 text-right font-medium">Olay</th>
-                  <th className="py-2 pr-3 text-right font-medium">Kullanıcı</th>
+                  <th className="py-2 pr-3 text-right font-medium max-sm:hidden">Kullanıcı</th>
                   <th className="py-2 font-medium">Son görülme</th>
                 </tr>
               </thead>
@@ -200,9 +200,11 @@ function CustomerReport() {
                       <span className="font-mono text-muted-foreground text-xs">{i.shortId}</span>
                       <span className="block">{i.title}</span>
                     </td>
-                    <td className="py-2 pr-3">{i.project?.name}</td>
+                    <td className="py-2 pr-3 max-sm:hidden">{i.project?.name}</td>
                     <td className="py-2 pr-3 text-right tabular">{formatNumber(i.periodCount)}</td>
-                    <td className="py-2 pr-3 text-right tabular">{formatNumber(i.usersCount)}</td>
+                    <td className="py-2 pr-3 text-right tabular max-sm:hidden">
+                      {formatNumber(i.usersCount)}
+                    </td>
                     <td className="whitespace-nowrap py-2">{formatDate(i.lastSeen)}</td>
                   </tr>
                 ))}

@@ -31,44 +31,46 @@ export function Impact({ facets }: { facets: TagFacet[] | undefined }) {
   if (facets.length === 0)
     return <EmptyState title="Dağılım bilgisi yok">Bu hatanın olaylarında etiket bulunmuyor.</EmptyState>;
   return (
-    <div className="grid gap-x-8 gap-y-7 py-5 md:grid-cols-2">
-      {facets.map((f) => (
-        <section key={f.key} className="min-w-0">
-          <div className="mb-2 flex items-baseline justify-between gap-3">
-            <h3 className="font-medium text-sm">{facetLabels[f.key] ?? f.key}</h3>
-            <span className="text-xs text-muted-foreground tabular">
-              {f.uniqueValues > f.values.length ? `${f.uniqueValues} farklı değer` : null}
-            </span>
-          </div>
-          <ul className="grid gap-1">
-            {f.values.map((v) => {
-              const share = f.total > 0n ? Number(v.count) / Number(f.total) : 0;
-              const key = searchKeys[f.key] ?? f.key;
-              return (
-                <li key={v.value}>
-                  <Link
-                    to="/o/$org/issues"
-                    params={{ org: org.slug }}
-                    search={{
-                      query: `is:unresolved ${key}:${/[\s"]/.test(v.value) ? JSON.stringify(v.value) : v.value}`,
-                    }}
-                    className="group relative flex h-7 items-center gap-3 overflow-hidden rounded px-2 text-sm"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-0 rounded bg-primary/12 transition-colors group-hover:bg-primary/20"
-                      style={{ width: `${Math.max(share * 100, 1.5)}%` }}
-                    />
-                    <span className="relative min-w-0 flex-1 truncate">{v.label || v.value}</span>
-                    <span className="relative text-muted-foreground tabular">{formatPercent(share)}</span>
-                    <span className="relative w-12 text-right tabular">{formatCompact(v.count)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+    <div className="@container py-5">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-7 @xl:grid-cols-2">
+        {facets.map((f) => (
+          <section key={f.key} className="min-w-0">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <h3 className="font-medium text-sm">{facetLabels[f.key] ?? f.key}</h3>
+              <span className="text-xs text-muted-foreground tabular">
+                {f.uniqueValues > f.values.length ? `${f.uniqueValues} farklı değer` : null}
+              </span>
+            </div>
+            <ul className="grid grid-cols-1 gap-1">
+              {f.values.map((v) => {
+                const share = f.total > 0n ? Number(v.count) / Number(f.total) : 0;
+                const key = searchKeys[f.key] ?? f.key;
+                return (
+                  <li key={v.value}>
+                    <Link
+                      to="/o/$org/issues"
+                      params={{ org: org.slug }}
+                      search={{
+                        query: `is:unresolved ${key}:${/[\s"]/.test(v.value) ? JSON.stringify(v.value) : v.value}`,
+                      }}
+                      className="group relative flex h-7 items-center gap-3 overflow-hidden rounded px-2 text-sm"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 rounded bg-primary/12 transition-colors group-hover:bg-primary/20"
+                        style={{ width: `${Math.max(share * 100, 1.5)}%` }}
+                      />
+                      <span className="relative min-w-0 flex-1 truncate">{v.label || v.value}</span>
+                      <span className="relative text-muted-foreground tabular">{formatPercent(share)}</span>
+                      <span className="relative w-12 text-right tabular">{formatCompact(v.count)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
