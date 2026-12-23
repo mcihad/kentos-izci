@@ -37,6 +37,11 @@ func probe(t *testing.T, p *uptime.Prober, url string, change func(*uptime.Targe
 	return p.Probe(context.Background(), target)
 }
 
+// unknownHost never resolves: its label is longer than names may be, so it
+// fails without asking a server. Some networks answer every unknown name,
+// "….invalid" too, with an address of their own.
+var unknownHost = "http://" + strings.Repeat("yok", 22) + ".invalid/"
+
 func TestProbe(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ok", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "<h1>Açık</h1> şehir") })
@@ -95,7 +100,7 @@ func TestProbe(t *testing.T) {
 		{"redirect to a metadata service", srv.URL + "/ic-ag", nil, uptime.ReasonBlocked, 0},
 		{"not http", srv.URL + "/bozuk", nil, uptime.ReasonProtocol, 0},
 		{"refused", refused, nil, uptime.ReasonRefused, 0},
-		{"unknown host", "http://yok.invalid/", nil, uptime.ReasonDNS, 0},
+		{"unknown host", unknownHost, nil, uptime.ReasonDNS, 0},
 		{"other private network", "http://10.255.255.1/", nil, uptime.ReasonBlocked, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

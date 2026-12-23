@@ -332,7 +332,7 @@ func TestOwnConnection(t *testing.T) {
 	reference := uptime.NewReference([]string{ln.Addr().String()}, slog.New(slog.DiscardHandler))
 	reference.Fresh()
 	e.svc = e.service(reference)
-	id := e.add(t, func(c *store.UptimeCheck) { c.URL, c.FailureThreshold = "http://yok.invalid/", 2 })
+	id := e.add(t, func(c *store.UptimeCheck) { c.URL, c.FailureThreshold = unknownHost, 2 })
 	if c := e.run(t, id, 1); c.Failures != 1 || c.LastOutcome != uptime.OutcomeDown {
 		t.Fatalf("izci is online, the address fails: %+v", c)
 	}
