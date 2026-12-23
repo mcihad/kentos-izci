@@ -41,15 +41,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # The web UI uses the KentOS component kit from the sibling repository
-      # (web/package.json: file:../../kentos-components/...). A token with read
-      # access goes in KENTOS_COMPONENTS_TOKEN when that repository is private.
+      # (web/package.json: file:../../kentos-components/...) at the commit in
+      # web/kentos-components.ref. A token with read access goes in
+      # KENTOS_COMPONENTS_TOKEN when that repository is private.
       - name: Check out the KentOS component kit
         env:
           TOKEN: ${{ secrets.KENTOS_COMPONENTS_TOKEN }}
-        run: |
-          auth=""
-          if [ -n "$TOKEN" ]; then auth="x-access-token:${TOKEN}@"; fi
-          git clone --depth 1 "https://${auth}github.com/${{ github.repository_owner }}/kentos-components.git" ../kentos-components
+          KIT_REPOSITORY: github.com/${{ github.repository_owner }}/kentos-components
+        run: scripts/fetch-kit.sh
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -89,15 +88,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # The web UI uses the KentOS component kit from the sibling repository
-      # (web/package.json: file:../../kentos-components/...). A token with read
-      # access goes in KENTOS_COMPONENTS_TOKEN when that repository is private.
+      # (web/package.json: file:../../kentos-components/...) at the commit in
+      # web/kentos-components.ref. A token with read access goes in
+      # KENTOS_COMPONENTS_TOKEN when that repository is private.
       - name: Check out the KentOS component kit
         env:
           TOKEN: ${{ secrets.KENTOS_COMPONENTS_TOKEN }}
-        run: |
-          auth=""
-          if [ -n "$TOKEN" ]; then auth="x-access-token:${TOKEN}@"; fi
-          git clone --depth 1 "https://${auth}github.com/${{ github.repository_owner }}/kentos-components.git" ../kentos-components
+          KIT_REPOSITORY: github.com/${{ github.repository_owner }}/kentos-components
+        run: scripts/fetch-kit.sh
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:

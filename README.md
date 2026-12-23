@@ -48,6 +48,7 @@ Gereksinimler: Go 1.26+, Node 24+, pnpm 11+, buf, PostgreSQL 18+ ve arayüzün k
 
 ```bash
 git clone https://github.com/mcihad/kentos-components ../kentos-components
+git -C ../kentos-components checkout "$(cat web/kentos-components.ref)"
 cp .env.example .env
 make setup        # Go ve web bağımlılıkları
 make db-setup     # izci rolü ve izci / izci_test veritabanları

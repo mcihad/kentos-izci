@@ -16,7 +16,7 @@
 Kaynaktan derlemek için arayüzün kullandığı KentOS bileşen seti ([kentos-components](https://github.com/mcihad/kentos-components)) izci deposunun **yanındaki** klasörde olmalıdır (`../kentos-components`):
 
 ```bash
-git clone https://github.com/mcihad/kentos-components ../kentos-components
+scripts/fetch-kit.sh   # bileşen setini ../kentos-components klasörüne, bu sürümün beklediği commit'te indirir
 make setup     # Go ve web bağımlılıkları
 make build     # bin/izci (arayüz gömülü, CGO kapalı)
 ./bin/izci version

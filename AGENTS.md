@@ -102,7 +102,7 @@ commit message and the phase table in `docs/mimari.md` (once written).
 | `web` | Vite + React + TypeScript UI; `web/embed.go` embeds `web/dist` |
 | `docs` | Turkish user guides (embedded by `docs/embed.go`: in-app docs, `/llms.txt`, MCP resources; `go test ./docs` checks every link and heading anchor); `docs/api` English reference generated from proto |
 | `examples` | Dependency-free clients (curl, .NET, Node, Python, Dart) and Sentry SDK samples; each must keep working against a local server |
-| `scripts` | build helpers (`make-help.awk`) |
+| `scripts` | build helpers (`make-help.awk`), `fetch-kit.sh` (component kit at the pinned commit) |
 | `Dockerfile`, `.github/workflows/ci.yml` | multi-stage image (`make docker`, optional opencode, non-root, `izci healthcheck`); CI: generated code current, `make check` on PostgreSQL 18, binary and image build |
 | `.github/workflows/security.yml`, `.github/dependabot.yml` | govulncheck, `pnpm audit`, Trivy image scan and SBOM on pushes, pull requests and weekly; weekly fuzzing of the parsers; weekly Dependabot updates |
 
@@ -182,7 +182,10 @@ A change is done when:
   and showcase). `web/package.json` depends on it with
   `file:../../kentos-components/packages/components`, so pnpm hard-links its
   files into `node_modules`: edits to existing kit files show up at once; after
-  adding or deleting kit files run `pnpm -C web components:sync`. Import
+  adding or deleting kit files run `pnpm -C web components:sync`. CI and the
+  image build use the kit commit in `web/kentos-components.ref`
+  (`scripts/fetch-kit.sh`): after moving to a newer kit, push the kit, write
+  its commit there and commit it together with `web/pnpm-lock.yaml`. Import
   primitives from `@kentos/components/ui/<name>` (button, dialog, select, …),
   generic pieces from `@kentos/components/common/<name>` (data-table,
   record-list, description-list, form-layout, action-menu, dialogs, field,
