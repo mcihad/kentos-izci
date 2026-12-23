@@ -1,6 +1,7 @@
 package trace
 
 import (
+	"maps"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -95,6 +96,30 @@ func TestCleanSpan(t *testing.T) {
 	}
 	if l, _ := s.Attributes["list"].([]any); len(l) != 2 {
 		t.Errorf("list = %v", s.Attributes["list"])
+	}
+}
+
+// Sentry SDKs send bound values, bodies and prompts unless they are told not
+// to; none of them may be kept beside the masked query.
+func TestCleanDropsContent(t *testing.T) {
+	c := cleaner{scrub: ingest.NewScrubber(nil, nil)}
+	in := func() map[string]any {
+		return map[string]any{"db.query.text": "SELECT * FROM t WHERE ad = $1", "db.query.parameter.0": "Ayşe Yılmaz", "db.query.parameter.ad": "Ayşe Yılmaz",
+			"db.operation.parameter.ad": "Ayşe Yılmaz", "db.sql.bindings": []any{"Ayşe Yılmaz"}, "db.params": "Ayşe Yılmaz",
+			"http.request.body.data": `{"ad":"Ayşe Yılmaz"}`, "http.response.body.data": `{"ad":"Ayşe Yılmaz"}`, "http.request.body.size": int64(20),
+			"gen_ai.input.messages": "Ayşe Yılmaz", "gen_ai.tool.call.arguments": "Ayşe Yılmaz", "gen_ai.usage.input_tokens": int64(12),
+			"db.response.returned_rows": int64(1)}
+	}
+	s := &Span{Op: "db", Name: "SELECT * FROM t WHERE ad = $1", Attributes: in(), Events: []Event{{Name: "e", Attributes: in()}}}
+	c.span(s)
+	l := &Log{Body: "x", Attributes: in()}
+	c.log(l)
+	for where, got := range map[string]map[string]any{"span": s.Attributes, "event": s.Events[0].Attributes, "log": l.Attributes} {
+		keys := slices.Sorted(maps.Keys(got))
+		want := []string{"db.query.text", "db.response.returned_rows", "gen_ai.usage.input_tokens", "http.request.body.size"}
+		if !slices.Equal(keys, want) {
+			t.Errorf("%s keeps %q, want %q", where, keys, want)
+		}
 	}
 }
 

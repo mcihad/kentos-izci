@@ -150,7 +150,8 @@ Sınıra takılan bir adım ya da log paketi bütün olarak atılır. Bu sırada
 
 Adımlar ve loglar saklanmadan önce sunucuda temizlenir:
 
-- **Sorgulardaki değerler** `?` olur: `WHERE tckn = '…'` yerine `WHERE tckn = ?` saklanır.
+- **Sorgulardaki değerler** `?` olur: `WHERE tckn = '…'` yerine `WHERE tckn = ?` saklanır. Sorguya ayrıca bağlanan değerler (`db.query.parameter.*`) hiç saklanmaz.
+- **İstek ve yanıt gövdeleri** ile yapay zekâ modellerine gönderilen metinler izlerde saklanmaz; yalnız boyutları ve sayıları kalır. Hata olayındaki istek gövdesi ayrıdır, [maskelenerek](guvenlik.md#maskeleme) saklanır.
 - **Adresler** adım adında sorgu dizesi olmadan durur; ayrıntılarındaki [hassas alanlar](guvenlik.md#maskeleme) maskelenir, adres içindeki parolalar çıkarılır.
 - **Kişiyi tanıtan öznitelikler** (`user.*`, `enduser.*`, istemci IP'si, konum) hiç saklanmaz.
 - Diğer öznitelikler ve log metinleri hatalardaki maskeleme kurallarından geçer; projenin **Ek olarak gizlenecek alanlar** ayarı da uygulanır.

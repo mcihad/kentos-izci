@@ -40,6 +40,16 @@ const (
 var personalKeys = []string{"user.", "enduser.", "client.address", "client.port", "client.geo.", "geo.", "http.client_ip", "net.peer.ip",
 	"net.sock.peer.", "network.peer.", "source.address", "source.port"}
 
+// contentKeys carry the data an application works with: the values bound to
+// queries, bodies of requests and conversations with language models. Query
+// texts lose their values, so the values must not come back beside them.
+// Sizes and counts ("http.request.body.size") stay.
+var contentKeys = []string{"db.query.parameter.", "db.operation.parameter.", "db.sql.bindings", "db.params", "db.redis.parameters",
+	"cloudflare.durable_object.query.bindings", "http.request.body.data", "http.response.body.data", "messaging.message.body.data",
+	"gen_ai.input.messages", "gen_ai.output.messages", "gen_ai.prompt", "gen_ai.completion", "gen_ai.request.messages",
+	"gen_ai.response.text", "gen_ai.response.tool_calls", "gen_ai.system_instructions", "gen_ai.tool.call.arguments",
+	"gen_ai.tool.call.result", "gen_ai.tool.input", "gen_ai.tool.message", "gen_ai.tool.output"}
+
 // contextKeys describe the machine and the runtime. Sentry SDKs repeat them
 // on every span; they are kept once per piece, as resource attributes.
 var contextKeys = []string{"app.", "browser.", "culture.", "device.", "os.", "process.", "runtime.", "host.", "container.", "k8s.", "cloud.",
@@ -146,14 +156,14 @@ func withoutUserinfo(addr string) string {
 }
 
 // attributes bounds and scrubs attributes. Those of the person behind the
-// request and those with a skipped prefix are left out.
+// request, the data it carried and those with a skipped prefix are left out.
 func (c *cleaner) attributes(in map[string]any, limit int, skip []string) map[string]any {
 	if len(in) == 0 {
 		return nil
 	}
 	keys := make([]string, 0, len(in))
 	for k := range in {
-		if !hasPrefix(k, personalKeys) && !hasPrefix(k, skip) {
+		if !hasPrefix(k, personalKeys) && !hasPrefix(k, contentKeys) && !hasPrefix(k, skip) {
 			keys = append(keys, k)
 		}
 	}
