@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/mcihad/kentos-izci/sdk/go v0.0.0
+	github.com/mcihad/kentos-izci/sdk/go v0.0.0-20261215061350-b94fea37b316
 )
 
 require (
@@ -16,4 +16,6 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
+// Only this repository builds with the replacement; applications resolve the
+// version above, so it must name a pushed commit.
 replace github.com/mcihad/kentos-izci/sdk/go => ../
