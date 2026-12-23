@@ -2,6 +2,9 @@
 
 Guide for coding agents and humans working **on** this repository. User-facing
 guides live in `docs/` (Turkish); this file is about building izci itself.
+Agents that connect **another application** to izci follow
+[INTEGRATION.md](INTEGRATION.md) (Turkish) instead; keep it correct when
+ingest endpoints, limits, tag mapping or recommended SDK settings change.
 
 ## What izci is
 

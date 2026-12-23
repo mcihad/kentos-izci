@@ -10,6 +10,7 @@
 
 ## Veri gönderme
 
+- [Uygulamaya entegrasyon](../INTEGRATION.md): yapay zekâ ajanları için platform platform adımlar, kurallar ve doğrulama
 - [Hata gönderme](ingest.md): gRPC, Connect, JSON; C#, TypeScript, Dart, Python örnekleri
 - [Go SDK](go-sdk.md)
 - [Sentry SDK'larıyla kullanım](sentry.md)

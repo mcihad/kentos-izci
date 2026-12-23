@@ -79,6 +79,34 @@ func TestLinksResolve(t *testing.T) {
 	}
 }
 
+// TestIntegrationGuideLinks checks INTEGRATION.md in the root of the
+// repository, the document agents follow to connect an application.
+func TestIntegrationGuideLinks(t *testing.T) {
+	raw, err := os.ReadFile("../INTEGRATION.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(raw)
+	for _, m := range linkRe.FindAllStringSubmatch(fenceRe.ReplaceAllString(text, ""), -1) {
+		file, frag, _ := strings.Cut(m[1], "#")
+		if strings.Contains(file, "://") {
+			continue
+		}
+		dest := text
+		if file != "" {
+			b, err := os.ReadFile(path.Join("..", file))
+			if err != nil {
+				t.Errorf("link to %s: %v", m[1], err)
+				continue
+			}
+			dest = string(b)
+		}
+		if frag != "" && !anchors(dest)[frag] {
+			t.Errorf("link to missing heading %s", m[1])
+		}
+	}
+}
+
 func TestLLMs(t *testing.T) {
 	index := LLMs("https://izci.example.com/", false)
 	if !strings.Contains(index, "(https://izci.example.com/docs/raw/kurulum)") || !strings.Contains(index, "https://izci.example.com/mcp") {

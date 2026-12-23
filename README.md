@@ -34,6 +34,7 @@ Ayrıntılar: [Kurulum ve ilk çalıştırma](docs/kurulum.md). Docker imajı (`
 
 Rehberler [`docs/`](docs/README.md) klasöründedir (Türkçe) ve çalışan her sunucunun **Belgeler** sayfasında da okunur. Öne çıkanlar:
 
+- **[Uygulamaya entegrasyon](INTEGRATION.md)**: bir uygulamayı İzci'ye bağlayacak yapay zekâ ajanları ve geliştiriciler için adım adım
 - [Hata gönderme](docs/ingest.md) · [Go SDK](docs/go-sdk.md) · [Sentry SDK'ları](docs/sentry.md)
 - [Arama dili](docs/arama.md) · [Gruplama](docs/gruplama.md)
 - [Telegram](docs/telegram.md) · [GitHub ve yapay zekâ](docs/yapay-zeka.md) · [MCP](docs/mcp.md)
